@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ukrainian needs four quantity forms:
+    one   — 1, 21, 31 … (n % 10 == 1 and n % 100 != 11)
+    few   — 2-4, 22-24 … (n % 10 in 2..4 and n % 100 not in 12..14)
+    many  — 0, 5-20, 25-30 …
+    other — fractional values
+-->
+<resources>
+
+    <plurals name="remove_n_chapters">
+        <item quantity="one">Видалити %1$d завантажений розділ?</item>
+        <item quantity="few">Видалити %1$d завантажені розділи?</item>
+        <item quantity="many">Видалити %1$d завантажених розділів?</item>
+        <item quantity="other">Видалити %1$d завантаженого розділу?</item>
+    </plurals>
+
+    <plurals name="chapters_plural">
+        <item quantity="one">%1$s розділ</item>
+        <item quantity="few">%1$s розділи</item>
+        <item quantity="many">%1$s розділів</item>
+        <item quantity="other">%1$s розділу</item>
+    </plurals>
+
+    <plurals name="category_plural">
+        <item quantity="one">%d категорія</item>
+        <item quantity="few">%d категорії</item>
+        <item quantity="many">%d категорій</item>
+        <item quantity="other">%d категорії</item>
+    </plurals>
+
+    <plurals name="for_n_titles">
+        <item quantity="one">Для %d тайтла</item>
+        <item quantity="few">Для %d тайтлів</item>
+        <item quantity="many">Для %d тайтлів</item>
+        <item quantity="other">Для %d тайтла</item>
+    </plurals>
+
+    <plurals name="notification_and_n_more">
+        <item quantity="one">і ще %1$d розділ</item>
+        <item quantity="few">і ще %1$d розділи</item>
+        <item quantity="many">і ще %1$d розділів</item>
+        <item quantity="other">і ще %1$d розділу</item>
+    </plurals>
+
+    <plurals name="_updates_pending">
+        <item quantity="one">%d оновлення очікує</item>
+        <item quantity="few">%d оновлення очікують</item>
+        <item quantity="many">%d оновлень очікують</item>
+        <item quantity="other">%d оновлення очікує</item>
+    </plurals>
+
+    <plurals name="extensions_updated_plural">
+        <item quantity="one">Розширення оновлено</item>
+        <item quantity="few">Оновлено %d розширення</item>
+        <item quantity="many">Оновлено %d розширень</item>
+        <item quantity="other">Оновлено %d розширення</item>
+    </plurals>
+
+    <plurals name="extension_updates_available">
+        <item quantity="one">Доступне оновлення розширення</item>
+        <item quantity="few">Доступні %d оновлення розширень</item>
+        <item quantity="many">Доступно %d оновлень розширень</item>
+        <item quantity="other">Доступно %d оновлення розширень</item>
+    </plurals>
+
+    <plurals name="pages_plural">
+        <item quantity="one">%1$d сторінка</item>
+        <item quantity="few">%1$d сторінки</item>
+        <item quantity="many">%1$d сторінок</item>
+        <item quantity="other">%1$d сторінки</item>
+    </plurals>
+
+    <plurals name="missing_chapters_warning">
+        <item quantity="one">Пропускаємо %d розділ: або джерело його не має, або його відфільтровано</item>
+        <item quantity="few">Пропускаємо %d розділи: або джерело їх не має, або їх відфільтровано</item>
+        <item quantity="many">Пропускаємо %d розділів: або джерело їх не має, або їх відфільтровано</item>
+        <item quantity="other">Пропускаємо %d розділу: або джерело його не має, або його відфільтровано</item>
+    </plurals>
+
+    <plurals name="next_unread_chapters">
+        <item quantity="one">Наступний непрочитаний розділ</item>
+        <item quantity="few">Наступні %d непрочитані розділи</item>
+        <item quantity="many">Наступні %d непрочитаних розділів</item>
+        <item quantity="other">Наступні %d непрочитаного розділу</item>
+    </plurals>
+
+    <plurals name="deleted_chapters">
+        <item quantity="one">Розділ було прибрано з джерела:\n%2$s\nВидалити його завантаження?</item>
+        <item quantity="few">%1$s розділи було прибрано з джерела:\n%2$s\n\nВидалити їхні завантаження?</item>
+        <item quantity="many">%1$s розділів було прибрано з джерела:\n%2$s\n\nВидалити їхні завантаження?</item>
+        <item quantity="other">%1$s розділу було прибрано з джерела:\n%2$s\n\nВидалити їхні завантаження?</item>
+    </plurals>
+
+    <plurals name="migrate_manga">
+        <item quantity="one">Мігрувати %1$d%2$s серію?</item>
+        <item quantity="few">Мігрувати %1$d%2$s серії?</item>
+        <item quantity="many">Мігрувати %1$d%2$s серій?</item>
+        <item quantity="other">Мігрувати %1$d%2$s серії?</item>
+    </plurals>
+
+    <plurals name="copy_manga">
+        <item quantity="one">Копіювати %1$d%2$s серію?</item>
+        <item quantity="few">Копіювати %1$d%2$s серії?</item>
+        <item quantity="many">Копіювати %1$d%2$s серій?</item>
+        <item quantity="other">Копіювати %1$d%2$s серії?</item>
+    </plurals>
+
+    <plurals name="manga_migrated">
+        <item quantity="one">%d серію мігровано</item>
+        <item quantity="few">%d серії мігровано</item>
+        <item quantity="many">%d серій мігровано</item>
+        <item quantity="other">%d серії мігровано</item>
+    </plurals>
+
+    <plurals name="restore_completed_message">
+        <item quantity="one">Завершено за %1$s з %2$s помилкою</item>
+        <item quantity="few">Завершено за %1$s з %2$s помилками</item>
+        <item quantity="many">Завершено за %1$s з %2$s помилками</item>
+        <item quantity="other">Завершено за %1$s з %2$s помилки</item>
+    </plurals>
+
+    <plurals name="cache_cleared">
+        <item quantity="one">Кеш очищено. Видалено %d файл</item>
+        <item quantity="few">Кеш очищено. Видалено %d файли</item>
+        <item quantity="many">Кеш очищено. Видалено %d файлів</item>
+        <item quantity="other">Кеш очищено. Видалено %d файлу</item>
+    </plurals>
+
+    <plurals name="cleanup_done">
+        <item quantity="one">Очищення завершено. Видалено %d теку</item>
+        <item quantity="few">Очищення завершено. Видалено %d теки</item>
+        <item quantity="many">Очищення завершено. Видалено %d тек</item>
+        <item quantity="other">Очищення завершено. Видалено %d теки</item>
+    </plurals>
+
+    <plurals name="_series_types">
+        <item quantity="one">%d тип серій</item>
+        <item quantity="few">%d типи серій</item>
+        <item quantity="many">%d типів серій</item>
+        <item quantity="other">%d типи серій</item>
+    </plurals>
+
+    <plurals name="_sources">
+        <item quantity="one">%d джерело</item>
+        <item quantity="few">%d джерела</item>
+        <item quantity="many">%d джерел</item>
+        <item quantity="other">%d джерела</item>
+    </plurals>
+
+    <plurals name="_statuses">
+        <item quantity="one">%d статус</item>
+        <item quantity="few">%d статуси</item>
+        <item quantity="many">%d статусів</item>
+        <item quantity="other">%d статуси</item>
+    </plurals>
+
+    <plurals name="_languages">
+        <item quantity="one">%d мова</item>
+        <item quantity="few">%d мови</item>
+        <item quantity="many">%d мов</item>
+        <item quantity="other">%d мови</item>
+    </plurals>
+
+    <plurals name="after_minutes">
+        <item quantity="one">Через %1$s хвилину</item>
+        <item quantity="few">Через %1$s хвилини</item>
+        <item quantity="many">Через %1$s хвилин</item>
+        <item quantity="other">Через %1$s хвилини</item>
+    </plurals>
+
+</resources>

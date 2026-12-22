@@ -1,0 +1,30 @@
+# Build outputs and caches
+build/
+**/build/
+.gradle/
+.kotlin/
+.superpowers/
+
+# Local machine configuration and signing secrets (never commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Signing artifacts
+*.idsig
+
+# Release binaries are attached to GitHub Releases, not committed to the source tree
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

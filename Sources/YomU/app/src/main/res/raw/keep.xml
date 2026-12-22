@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AGP 9 enables optimized resource shrinking by default, which would strip the
+     AboutLibraries JSON that is loaded at runtime from R.raw.aboutlibraries. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/aboutlibraries" />

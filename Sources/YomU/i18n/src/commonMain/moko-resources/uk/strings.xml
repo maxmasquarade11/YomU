@@ -1,0 +1,1187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_menu_overflow_description">Більше опцій</string>
+    <string name="action_bar_up_description">Вгору</string>
+
+    <string name="all_files_permission_required">Потрібен дозвіл на доступ до файлів</string>
+    <string name="external_storage_permission_notice">YomU потребує доступу до всіх файлів на Android 11, щоб завантажувати розділи, створювати автоматичні резервні копії та читати локальні серії. \n\nНа наступному екрані увімкніть \"Дозволити доступ до керування всіма файлами\".</string>
+    <string name="external_storage_download_notice">YomU потребує доступу до всіх файлів, щоб завантажувати розділи. Натисніть тут, потім увімкніть \"Дозволити доступ до керування всіма файлами\".</string>
+
+    <string name="onboarding_heading">Ласкаво просимо!</string>
+    <string name="onboarding_description">Оберімо кілька початкових налаштувань. Змінити їх можна будь-коли в налаштуваннях.</string>
+    <string name="onboarding_finish">Почати</string>
+    <string name="onboarding_storage_info">Оберіть теку, у якій %1$s зберігатиме завантажені розділи, резервні копії тощо.\n\nРекомендуємо виділити окрему теку.\n\nОбрана тека: %2$s</string>
+    <string name="onboarding_storage_action_select">Обрати теку</string>
+    <string name="onboarding_storage_help_info">Оновлюєтеся зі старішої версії й не знаєте, що обрати? Оберіть теку, якою керуєте ви самі, наприклад окрему теку YomU у внутрішній пам\'яті.</string>
+    <string name="onboarding_storage_help_action">Довідка про сховище</string>
+    <string name="onboarding_permission_type_required">Обов\'язково</string>
+    <string name="onboarding_permission_type_optional">Необов\'язково, але бажано</string>
+    <string name="onboarding_permission_install_apps">Дозвіл на встановлення застосунків</string>
+    <string name="onboarding_permission_install_apps_description">Щоб встановлювати оновлення застосунку.</string>
+    <string name="onboarding_permission_notifications">Дозвіл на сповіщення</string>
+    <string name="onboarding_permission_notifications_description">Отримуйте сповіщення про оновлення бібліотеки та інше.</string>
+    <string name="onboarding_permission_ignore_battery_opts">Фонове використання батареї</string>
+    <string name="onboarding_permission_ignore_battery_opts_description">Уникайте переривання довгих оновлень бібліотеки, завантажень і відновлення резервних копій.</string>
+    <string name="onboarding_permission_action_grant">Надати</string>
+
+    <string name="no_location_set">Розташування сховища не задано</string>
+    <string name="invalid_location">Недійсне розташування: %s</string>
+    <string name="invalid_location_generic">Недійсне розташування</string>
+
+    <!--Models-->
+
+    <!-- Manga Type -->
+    <string name="manga">Манга</string>
+    <string name="manhwa">Манхва</string>
+    <string name="manhua">Маньхуа</string>
+    <string name="comic">Комікс</string>
+
+    <!-- Series -->
+    <string name="library_entries">Записи бібліотеки</string>
+    <string name="not_started">Не розпочато</string>
+    <string name="in_progress">У процесі</string>
+    <string name="read">Прочитано</string>
+    <string name="title">Назва</string>
+    <string name="author">Автор</string>
+    <string name="artist">Художник</string>
+    <string name="description">Опис</string>
+    <string name="move_x_to">Перемістити %1$s до…</string>
+    <string name="add_x_to">Додати %1$s до…</string>
+
+    <!-- Status -->
+    <string name="ongoing">Виходить</string>
+    <string name="unknown">Невідомо</string>
+    <string name="unknown_status">Невідомий статус</string>
+    <string name="licensed">Ліцензовано</string>
+    <string name="completed">Завершено</string>
+    <string name="publishing_finished">Випуск завершено</string>
+    <string name="cancelled">Скасовано</string>
+    <string name="on_hiatus">На перерві</string>
+
+    <!-- Security -->
+    <string name="unlock_library">Розблокуйте, щоб відкрити бібліотеку</string>
+    <string name="unlock">Розблокувати</string>
+    <string name="lock_with_biometrics">Вимагати розблокування</string>
+    <string name="lock_when_idle">Блокувати за бездіяльності</string>
+
+    <!-- Chapters -->
+    <string name="chapters">Розділи</string>
+    <string name="new_chapters">Нові розділи</string>
+    <string name="unread">Непрочитані</string>
+    <string name="last_read_chapter_">Востаннє прочитано розділ %1$s</string>
+    <string name="chapter_">Розділ %1$s</string>
+    <string name="chapter_x_of_y">Розділ %1$d з %2$d</string>
+    <string name="page_x_of_y">Сторінка %1$d з %2$d</string>
+    <string name="all_chapters_read">Усі розділи прочитано</string>
+    <string name="bookmarked">У закладках</string>
+    <string name="not_bookmarked">Не в закладках</string>
+    <string name="marked_as_read">Позначено як прочитане</string>
+    <string name="marked_as_unread">Позначено як непрочитане</string>
+    <string name="removed_bookmark">Закладку видалено</string>
+    <string name="chapters_removed">Розділи видалено.</string>
+    <string name="chapter_not_found">Розділ не знайдено</string>
+    <string name="local_invalid_format">Недійсний формат розділу</string>
+    <string name="order_by">Порядок за</string>
+    <string name="no_chapters_error">Розділів не знайдено</string>
+    <string name="no_pages_found">Сторінок не знайдено</string>
+    <string name="remove_all_downloads">Видалити всі завантаження?</string>
+    <string name="no_chapters_to_delete">Немає розділів для видалення</string>
+    <string name="by_source_order">За порядком джерела</string>
+    <string name="by_chapter_number">За номером розділу</string>
+    <string name="by_update_date">За датою завантаження</string>
+    <string name="scanlators">Сканлейтери</string>
+
+    <!-- Category -->
+    <string name="category">Категорія</string>
+    <string name="categories">Категорії</string>
+    <string name="adding_category_to_queue">Додаємо %1$s до черги оновлення</string>
+    <string name="_already_in_queue">%1$s вже в черзі</string>
+    <string name="create_new_category">Створити нову категорію</string>
+    <string name="new_category">Нова категорія</string>
+    <string name="category_is_empty">Категорія порожня</string>
+    <string name="show_categories_while_filtering">Показувати порожні категорії під час фільтрування</string>
+    <string name="no_matches_for_filters_short">Немає збігів за вашими фільтрами</string>
+    <string name="default_category">Категорія за замовчуванням</string>
+    <string name="confirm_category_deletion">Видалити категорію?</string>
+    <string name="confirm_category_deletion_message">Записи з цієї категорії буде переміщено до категорії за замовчуванням.</string>
+    <string name="already_in_category">Запис уже в категорії</string>
+    <string name="add_categories">Додати категорії</string>
+    <string name="add_edit_categories">Додати/змінити категорії</string>
+    <string name="edit_categories">Змінити категорії</string>
+    <string name="manage_category">Керувати категорією</string>
+    <string name="move_to_categories">Перемістити до категорій</string>
+    <string name="category_with_name_exists">Категорія з такою назвою вже існує!</string>
+    <string name="category_cannot_be_blank">Назва категорії не може бути порожньою</string>
+    <string name="category_deleted">Категорію видалено</string>
+    <string name="long_press_category">Натисніть і утримуйте, щоб змінити категорію</string>
+    <string name="jump_to_category">Перейти до категорії</string>
+
+    <!-- Updates -->
+    <string name="update">Оновити</string>
+    <string name="updating_">Оновлюємо %1$s</string>
+    <string name="update_available">Доступне оновлення</string>
+    <string name="new_version_available">Доступна нова версія!</string>
+    <string name="new_beta_version_available">Доступна нова бета-версія!</string>
+    <string name="no_new_updates_available">Нових оновлень немає</string>
+    <string name="searching_for_updates">Шукаємо оновлення…</string>
+    <string name="release_page">Сторінка релізу</string>
+    <string name="could_not_install_update">Не вдалося встановити оновлення</string>
+    <string name="update_completed">Оновлення завершено</string>
+
+    <!-- Main Screens -->
+
+    <!-- Library -->
+    <string name="library">Бібліотека</string>
+    <string name="your_library">Ваша бібліотека</string>
+    <string name="updating_library">Оновлюємо бібліотеку</string>
+    <string name="not_selected">Не обрано</string>
+    <string name="selected">Обрано</string>
+    <string name="selected_">Обрано: %1$d</string>
+    <string name="local">Локальні</string>
+    <string name="library_search_hint">Пошук за назвою, тегами, джерелом</string>
+    <string name="library_is_empty_add_from_browse">Ваша бібліотека порожня — додайте серії з вкладки каталогів.</string>
+    <string name="no_matches_for_filters">Немає збігів за поточними фільтрами</string>
+    <string name="getting_started_guide">Посібник для початківців</string>
+    <string name="show_all_categories">Показувати всі категорії</string>
+    <string name="move_dynamic_to_bottom">Переміщати згорнуті динамічні категорії вниз</string>
+    <string name="show_number_of_items">Показувати кількість елементів</string>
+    <string name="when_grouping_by_sources_tags">Коли бібліотека згрупована за джерелами, статусом тощо.</string>
+    <string name="always_show_current_category">Завжди показувати поточну категорію</string>
+    <string name="category_hopper_long_press">Дія довгого натискання на перемикачі категорій</string>
+    <string name="expand_collapse_all_categories">Розгорнути/згорнути всі категорії</string>
+    <string name="open_random_series">Відкрити випадкову серію</string>
+    <string name="open_random_series_global">Відкрити випадкову серію (глобально)</string>
+    <string name="expand_all_categories">Розгорнути всі категорії</string>
+    <string name="collapse_all_categories">Згорнути всі категорії</string>
+    <string name="reorder_filters">Змінити порядок фільтрів</string>
+    <string name="_unread">%d непрочитаних</string>
+    <string name="search_globally">Шукати \"%1$s\" глобально</string>
+
+    <string name="read_progress">Прогрес читання</string>
+    <string name="series_type">Тип серії</string>
+    <string name="series">Серія</string>
+    <string name="group_library_by">Групувати бібліотеку за…</string>
+    <string name="tracking_status">Статус відстеження</string>
+    <string name="ungrouped">Без групування</string>
+
+    <!-- Library Sort -->
+    <string name="sort_by">Сортувати за</string>
+    <string name="total_chapters">Загальна кількість розділів</string>
+    <string name="date_added">Датою додавання</string>
+    <string name="last_read">Останнім читанням</string>
+    <string name="date_fetched">Датою отримання</string>
+    <string name="latest_chapter">Останнім розділом</string>
+    <string name="drag_and_drop">Перетягуванням</string>
+
+    <!-- Library Display -->
+    <string name="display_options">Параметри відображення</string>
+    <string name="can_be_found_in_library_filters">Також доступно, якщо розгорнути фільтри бібліотеки</string>
+    <string name="list">Список</string>
+    <string name="comfortable_grid">Зручна сітка</string>
+    <string name="cover_only_grid">Сітка лише з обкладинок</string>
+    <string name="compact_grid">Компактна сітка</string>
+    <string name="download_badge">Значки завантажень</string>
+    <string name="language_badge">Значки мови</string>
+    <string name="hide_start_reading_button">Приховати кнопку початку читання</string>
+    <string name="badges">Значки</string>
+    <string name="uniform_grid_covers">Однакові обкладинки в сітці</string>
+    <string name="use_staggered_grid">Використовувати ступінчасту сітку</string>
+    <string name="show_outline_around_covers">Показувати рамку навколо обкладинок</string>
+    <string name="grid_size">Розмір сітки</string>
+    <string name="_per_row">%d у рядку</string>
+    <string name="hide_unread_badges">Приховати значки непрочитаного</string>
+    <string name="show_unread_badges">Показувати значки непрочитаного</string>
+    <string name="show_unread_count">Показувати кількість непрочитаного</string>
+    <string name="tap_library_to_show_filters">Натисніть значок бібліотеки, щоб показати фільтри</string>
+    <string name="display_as">Показувати як</string>
+    <string name="hide_category_hopper">Приховати перемикач категорій</string>
+    <string name="more_library_settings">Більше налаштувань бібліотеки</string>
+    <string name="shift_one_page_over">Зсунути на одну сторінку</string>
+    <string name="shift_double_pages">Зсув подвійних сторінок</string>
+
+    <!-- Library update service notifications -->
+    <string name="allow_notifications_recommended">Радимо дозволити сповіщення, щоб бібліотека та застосунок залишалися актуальними.</string>
+    <string name="new_chapters_found">Знайдено нові розділи</string>
+    <string name="notification_size_warning">Великі оновлення можуть збільшити витрату батареї та сповільнити джерела. Натисніть, щоб дізнатися більше.</string>
+    <string name="download_queue_size_warning">Увага: масові завантаження можуть сповільнити джерела та/або призвести до блокування YomU. Натисніть, щоб дізнатися більше.</string>
+    <string name="notification_update_error">Не вдалося оновити: %1$d</string>
+    <string name="notification_update_skipped">Пропущено оновлень: %1$d</string>
+    <string name="skipped_reason_completed">Пропущено, бо серію завершено</string>
+    <string name="skipped_reason_not_caught_up">Пропущено, бо є непрочитані розділи</string>
+    <string name="skipped_reason_not_started">Пропущено, бо жодного розділу не прочитано</string>
+    <string name="skipped_reason_not_always_update">Пропущено, бо серія не потребує оновлень</string>
+    <string name="channel_errors">Помилки</string>
+    <string name="channel_skipped">Пропущено</string>
+
+    <!-- Library settings -->
+    <string name="library_update_frequency">Частота оновлення бібліотеки</string>
+    <string name="pref_library_update_manga_restriction">Пропускати оновлення тайтлів</string>
+    <string name="pref_update_only_completely_read">З непрочитаними розділами</string>
+    <string name="pref_update_only_non_completed">Зі статусом \"Завершено\"</string>
+    <string name="pref_update_only_started">Які ще не розпочато</string>
+    <string name="pref_update_only_completely_read_summary">Оновлювати серію лише якщо немає непрочитаних розділів (прочитано повністю)</string>
+    <string name="library_update_restriction">Обмеження пристрою</string>
+    <string name="library_update_restriction_summary">Оновлювати лише за виконання умов</string>
+    <string name="restrictions_">Обмеження: %1$s</string>
+    <string name="sort_by_ignoring_articles">Сортувати без урахування артиклів</string>
+    <string name="when_sorting_ignore_articles">Під час сортування за абеткою ігнорувати артиклі (a, an, the) на початку назви серії</string>
+    <string name="categories_to_include_in_global_update">Категорії для глобального оновлення</string>
+    <string name="include_in_global_update">Включити до глобального оновлення</string>
+    <string name="auto_refresh_covers">Автоматично оновлювати обкладинки</string>
+    <string name="auto_refresh_covers_summary">Оновлювати обкладинки в бібліотеці разом з оновленням бібліотеки</string>
+    <string name="global_updates">Глобальні оновлення</string>
+    <string name="display_buttons_bottom_reader">Кнопки внизу читалки</string>
+    <string name="certain_buttons_can_be_found">Деякі кнопки можна знайти в інших місцях, якщо вимкнути їх тут</string>
+    <string name="search_suggestions">Підказки пошуку</string>
+    <string name="search_tips_show_periodically">Підказки пошуку з\'являтимуться час від часу. Натисніть і утримуйте підказку, щоб виконати пошук.</string>
+    <string name="enable_chapter_swipe_action">Увімкнути дії свайпом на розділах</string>
+
+    <!-- Recents -->
+    <string name="recents">Нещодавнє</string>
+    <string name="updates_and_history">Оновлення та історія</string>
+    <string name="updates">Оновлення</string>
+    <string name="newly_added">Щойно додані</string>
+    <string name="history">Історія</string>
+    <string name="reset_chapter_history">Скинути історію розділу</string>
+    <string name="recent_updates">Нещодавні оновлення</string>
+    <string name="label_recent_updates">Оновлення</string>
+    <string name="this_will_remove_the_read_date_for_x_question">Це видалить дату прочитання \"%1$s\". Ви впевнені?</string>
+    <string name="reset_all_chapters_for_this_">Скинути всі розділи цієї %1$s</string>
+    <string name="last_read_">Востаннє прочитано %1$s</string>
+    <string name="read_">Прочитано %1$s</string>
+    <string name="updated_">Оновлено %1$s</string>
+    <string name="added_">Додано %1$s</string>
+    <string name="fetched_">Отримано %1$s</string>
+    <string name="updates_last_update_info">Бібліотеку востаннє оновлено: %s</string>
+    <string name="view_history">Переглянути історію</string>
+    <string name="view_all_updates">Переглянути всі оновлення</string>
+    <string name="show_more_chapters">Показати більше розділів</string>
+    <string name="collapse_grouped_chapters">Згорнути згруповані розділи</string>
+    <string name="search_recents">Пошук у нещодавньому…</string>
+    <string name="no_recent_read_updated_manga">Немає нещодавно прочитаних чи оновлених серій</string>
+    <string name="no_recent_chapters">Немає нещодавніх розділів</string>
+    <string name="no_recently_read_manga">Немає нещодавно прочитаних серій</string>
+    <string name="grouped">Згруповано</string>
+    <string name="reset_chapter_question">Скинути розділ?</string>
+    <string name="press_and_hold_to_also_reset">Натиснути й утримувати також скидає історію розділу</string>
+    <string name="show_download_button">Показувати кнопку завантаження</string>
+    <string name="clear_history_completed">Історію видалено</string>
+    <string name="clear_history_confirmation">Ви впевнені? Усю історію буде втрачено.</string>
+
+    <!-- Recents Settings -->
+    <string name="show_reset_history_button">Показувати кнопку скидання історії</string>
+    <string name="show_read_chapters_all">Показувати прочитані розділи у \"Згруповано\" та \"Усі\"</string>
+    <string name="show_title_first">Спочатку показувати назву</string>
+    <string name="a_while_ago">Деякий час тому</string>
+    <string name="show_updated_time">Показувати час оновлення</string>
+    <string name="sort_fetched_time">Сортувати за часом отримання</string>
+    <string name="group_chapters_together">Групувати розділи разом</string>
+    <string name="by_series">За серією</string>
+    <string name="by_week">За тижнем</string>
+    <string name="by_day">За днем</string>
+    <string name="uniform_covers">Однакові обкладинки</string>
+    <string name="affects_library_grid">Впливає на обкладинки в сітці бібліотеки</string>
+    <string name="only_unread">Лише непрочитані</string>
+    <string name="only_downloaded">Лише завантажені</string>
+    <string name="unread_or_downloaded">Непрочитані або завантажені</string>
+    <string name="clear_history">Очистити історію</string>
+    <string name="recents_long_tap_default">Показати чергу завантажень</string>
+    <string name="recents_long_tap_last_read">Відкрити останній прочитаний розділ</string>
+    <string name="recents_long_tap">Дія довгого натискання на \"Нещодавнє\"</string>
+
+    <!-- Browse -->
+    <string name="search_filters">Фільтри пошуку</string>
+    <string name="no_more_results">Більше результатів немає</string>
+    <string name="no_results_found">Нічого не знайдено</string>
+    <string name="local_source">Локальне джерело</string>
+    <string name="other">Інше</string>
+    <string name="global_search">Глобальний пошук…</string>
+    <string name="label_global_search">Глобальний пошук</string>
+    <string name="latest">Останні</string>
+    <string name="popular">Популярне</string>
+    <string name="browse">Каталоги</string>
+    <string name="in_library">У бібліотеці</string>
+    <string name="search_extensions">Пошук розширень…</string>
+    <string name="all_sources">Усі джерела</string>
+    <string name="sources">Джерела</string>
+    <string name="source_hidden">Джерело приховано</string>
+    <string name="last_used">Востаннє використане</string>
+    <string name="local_source_help_guide">Довідка про локальне джерело</string>
+    <string name="check_site_in_web">Перевірити сайт у WebView</string>
+    <string name="browse_long_tap_default">Відкрити меню розширень / міграції</string>
+    <string name="browse_long_tap_search">Відкрити глобальний пошук</string>
+    <string name="browse_long_tap">Дія довгого натискання на \"Каталоги\"</string>
+
+    <!-- Other Screens -->
+
+    <!-- Extensions -->
+    <string name="extensions">Розширення</string>
+    <string name="extension_updates">Оновлення розширень</string>
+    <string name="extension_updates_pending">Очікують оновлення розширень</string>
+    <string name="extension_info">Про розширення</string>
+    <string name="filter_languages">Фільтрувати мови</string>
+    <string name="obsolete">Застаріле</string>
+    <string name="pending">Очікує</string>
+    <string name="installing">Встановлення</string>
+    <string name="installed">Встановлено</string>
+    <string name="trust">Довіряти</string>
+    <string name="untrusted">Недовірене</string>
+    <string name="uninstall">Видалити</string>
+    <string name="ext_installer_shizuku_stopped">Shizuku не запущено</string>
+    <string name="ext_installer_shizuku_unavailable_dialog">Встановіть і запустіть Shizuku, щоб використовувати його як інсталятор розширень.</string>
+    <string name="ext_installer_pref">Інсталятор</string>
+    <string name="ext_installer_packageinstaller">За замовчуванням</string>
+    <string name="ext_installer_legacy">Застарілий</string>
+    <string name="ext_installer_summary">Дозволяє встановлювати розширення без запитів і вмикає автоматичні оновлення на пристроях до Android 12</string>
+    <string name="ext_installer_summary_legacy">Застарілий інсталятор ще не реалізовано, наразі використовується PackageInstaller (за замовчуванням)</string>
+    <string name="untrusted_extension">Недовірене розширення</string>
+    <string name="untrusted_extension_message">Шкідливі розширення можуть прочитати збережені дані для входу або виконати довільний код.\n\nДовіряючи цьому розширенню, ви приймаєте ці ризики.</string>
+    <string name="obsolete_extension_message">Це розширення більше недоступне.</string>
+    <string name="unofficial_extension_message">Це розширення не з офіційного списку розширень YomU.</string>
+    <string name="version_">Версія: %1$s</string>
+    <string name="language_">Мова: %1$s</string>
+    <string name="installed_">Встановлено %1$s</string>
+    <string name="unofficial">Неофіційне</string>
+    <string name="extensions_miui_warning">Щоб встановлювати розширення, потрібно вимкнути оптимізацію MIUI.</string>
+    <string name="may_contain_nsfw">Може містити вміст NSFW (18+)</string>
+    <string name="app_info">Про застосунок</string>
+    <string name="_must_be_enabled_first">Спершу потрібно увімкнути %1$s</string>
+    <string name="could_not_install_extension">Не вдалося встановити розширення</string>
+    <string name="update_all">Оновити все</string>
+    <string name="some_extensions_may_prompt">Деякі розширення все одно можуть спершу запитати підтвердження встановлення.</string>
+    <string name="updating_extensions">Оновлюємо розширення</string>
+    <string name="extensions_updated">Розширення оновлено</string>
+    <string name="action_revoke_all_extensions">Відкликати довіру до всіх розширень</string>
+    <string name="confirm_revoke_all_extensions">Відкликати довіру до всіх розширень?</string>
+
+    <!-- Reader -->
+    <string name="set_as_cover">Встановити як обкладинку</string>
+    <string name="reader_settings">Налаштування читалки</string>
+    <string name="set_as_default_for_all">Зробити типовим для всіх</string>
+    <string name="cover_updated">Обкладинку оновлено</string>
+    <string name="page_">Сторінка %1$d</string>
+    <string name="pages_">Сторінки %1$s</string>
+    <string name="next_chapter_not_found">Наступний розділ не знайдено</string>
+    <string name="decode_image_error">Не вдалося завантажити зображення</string>
+    <string name="use_image_as_cover">Використати це зображення як обкладинку?</string>
+    <string name="reading_mode">Режим читання</string>
+    <string name="changing_will_reset_reading_mode">Зміна цього параметра скине режим читання для цієї серії</string>
+    <string name="finished_chapter">Завершено:</string>
+    <string name="current_chapter">Поточний:</string>
+    <string name="next_title">Наступний:</string>
+    <string name="previous_title">Попередній:</string>
+    <string name="theres_no_next_chapter">Наступного розділу немає</string>
+    <string name="theres_no_previous_chapter">Попереднього розділу немає</string>
+    <string name="loading_pages">Завантаження сторінок…</string>
+    <string name="failed_to_load_pages_">Не вдалося завантажити сторінки: %1$s</string>
+    <string name="reading_">Читаємо %1$s</string>
+    <string name="long_strip">Довга стрічка</string>
+    <string name="next_page">Наступна сторінка</string>
+    <string name="previous_page">Попередня сторінка</string>
+    <string name="next_chapter">Наступний розділ</string>
+    <string name="previous_chapter">Попередній розділ</string>
+
+    <string name="set_first_page_as_cover">Зробити першу сторінку обкладинкою</string>
+    <string name="share_first_page">Поділитися першою сторінкою</string>
+    <string name="save_first_page">Зберегти першу сторінку</string>
+
+    <string name="set_second_page_as_cover">Зробити другу сторінку обкладинкою</string>
+    <string name="share_second_page">Поділитися другою сторінкою</string>
+    <string name="save_second_page">Зберегти другу сторінку</string>
+
+    <string name="share_combined_pages">Поділитися об\'єднаними сторінками</string>
+    <string name="save_combined_pages">Зберегти об\'єднані сторінки</string>
+
+    <!-- Reader settings -->
+    <string name="fullscreen">На весь екран</string>
+    <string name="animate_page_transitions">Анімувати перехід між сторінками</string>
+    <string name="enable_zoom_out">Дозволити зменшення масштабу</string>
+    <string name="double_tap_anim_speed">Швидкість анімації подвійного дотику</string>
+    <string name="show_page_number">Показувати номер сторінки</string>
+    <string name="true_32bit_color">32-бітний колір</string>
+    <string name="page_preload_amount">Кількість сторінок для передзавантаження</string>
+    <string name="amount_of_pages_to_preload">Скільки сторінок завантажувати наперед під час читання. Більші значення дають плавніше читання ціною більшого кешу й трафіку.</string>
+    <string name="reduces_banding_impacts_performance">Зменшує смугастість, але може вплинути на продуктивність</string>
+    <string name="invert_double_pages">Інвертувати подвійні сторінки</string>
+    <string name="zoom_double_page_spreads">Збільшувати подвійні розвороти</string>
+    <string name="navigate_pan">Панорамувати під час навігації</string>
+    <string name="split_double_pages_portrait">Розділяти подвійні сторінки в портреті</string>
+    <string name="crop_borders">Обрізати поля</string>
+    <string name="crop_borders_paged">Обрізати поля (посторінково)</string>
+    <string name="crop_borders_long_strip">Обрізати поля (довга стрічка)</string>
+    <string name="remove_crop">Прибрати обрізання</string>
+    <string name="use_custom_brightness">Власна яскравість</string>
+    <string name="grayscale">Відтінки сірого</string>
+    <string name="pref_inverted_colors">Інвертовані</string>
+    <string name="use_custom_color_filter">Власний колірний фільтр</string>
+    <string name="color_filter_blend_mode">Режим накладання колірного фільтра</string>
+    <string name="overlay">Перекриття</string>
+    <string name="multiply">Множення</string>
+    <string name="screen">Освітлення</string>
+    <string name="dodge_lighten">Освітлення / світліше</string>
+    <string name="burn_darken">Затемнення / темніше</string>
+    <string name="keep_screen_on">Не вимикати екран</string>
+    <string name="skip_read_chapters">Пропускати прочитані розділи</string>
+    <string name="skip_filtered_chapters">Пропускати відфільтровані розділи</string>
+    <string name="skip_dupe_chapters">Пропускати дублікати розділів</string>
+    <string name="navigation">Навігація</string>
+    <string name="volume_keys">Клавіші гучності</string>
+    <string name="invert_volume_keys">Інвертувати клавіші гучності</string>
+    <string name="background_color">Колір тла</string>
+    <string name="white">Білий</string>
+    <string name="gray_background">Сірий</string>
+    <string name="black">Чорний</string>
+    <string name="smart_by_page">Розумний (за сторінкою)</string>
+    <string name="smart_by_theme">Розумний (за темою)</string>
+    <string name="default_reading_mode">Типовий режим читання</string>
+    <string name="left_to_right_viewer">Зліва направо</string>
+    <string name="right_to_left_viewer">Справа наліво</string>
+    <string name="vertical_viewer">Вертикально</string>
+    <string name="continuous_vertical">Безперервно вертикально</string>
+    <string name="paged">Посторінково</string>
+    <string name="scale_type">Тип масштабування</string>
+    <string name="tap_zones">Зони дотику</string>
+    <string name="fit_screen">Вписати в екран</string>
+    <string name="stretch">Розтягнути</string>
+    <string name="fit_width">За шириною</string>
+    <string name="fit_height">За висотою</string>
+    <string name="original_size">Оригінальний розмір</string>
+    <string name="smart_fit">Розумне вписування</string>
+    <string name="zoom_start_position">Початкова позиція масштабу</string>
+    <string name="split_double_pages">Розділяти подвійні сторінки</string>
+    <string name="double_pages">Подвійні сторінки</string>
+    <string name="single_page">Одна сторінка</string>
+    <string name="switch_to_double">Перейти до подвійних сторінок</string>
+    <string name="switch_to_single">Перейти до однієї сторінки</string>
+    <string name="portrait">Портрет</string>
+    <string name="landscape">Ландшафт</string>
+    <string name="locked_portrait">Зафіксований портрет</string>
+    <string name="locked_landscape">Зафіксований ландшафт</string>
+    <string name="smart_based_on_page">Розумний (за сторінкою)</string>
+    <string name="smart_based_on_page_and_theme">Розумний (за сторінкою й темою)</string>
+    <string name="always_show_chapter_transition">Завжди показувати перехід між розділами</string>
+    <string name="auto_webtoon_detection">Автовизначення вебтуна (довга стрічка)</string>
+    <string name="if_disabled_transition_will_skip">Якщо вимкнено, сторінку переходу буде пропущено, коли наступний розділ уже завантажено</string>
+    <string name="pref_long_strip_side_padding">Бічні відступи</string>
+    <string name="long_strip_side_padding_0">Немає</string>
+    <string name="l_nav">L-подібна</string>
+    <string name="kindlish_nav">Як у Kindle</string>
+    <string name="edge_nav">По краях</string>
+    <string name="right_and_left_nav">Право і ліво</string>
+    <string name="invert_tapping">Інвертувати зони дотику</string>
+    <string name="none">Немає</string>
+    <string name="horizontally">Горизонтально</string>
+    <string name="vertically">Вертикально</string>
+    <string name="both_axes">По обох осях</string>
+    <string name="cutout_area_behavior">Поведінка в зоні вирізу</string>
+    <string name="pad_cutout_areas">Відступ від вирізу</string>
+    <string name="start_past_cutout">Починати за вирізом</string>
+    <string name="cutout_behavior_only_applies">Поведінка в зоні вирізу застосовується лише в портретній орієнтації з певними типами масштабування</string>
+    <string name="pref_legacy_cutout">Відкрити старі налаштування вирізу</string>
+    <string name="pref_legacy_cutout_info">На пристроях, старіших за Android 9.0, змінити налаштування вирізу можна лише вручну через системні налаштування</string>
+    <string name="pref_cutout_short">Показувати вміст у зоні вирізу</string>
+    <string name="cutout_ignore">Ігнорувати зону вирізу</string>
+    <string name="page_layout">Компонування сторінок</string>
+    <string name="automatic_can_still_switch">За автоматичного компонування ви все одно можете перемикати режими під час читання, не змінюючи це налаштування</string>
+    <string name="automatic_orientation">Автоматично (за орієнтацією)</string>
+    <string name="actions">Дії</string>
+    <string name="show_on_long_press">Показувати за довгим натисканням</string>
+    <string name="save_pages_separately">Зберігати сторінки в окремих теках</string>
+    <string name="create_folders_by_manga_title">Створює теки за назвою манґи</string>
+    <string name="pref_hide_threshold">Чутливість приховування меню під час прокручування</string>
+    <string name="pref_highest">Найвища</string>
+    <string name="pref_high">Висока</string>
+    <string name="pref_low">Низька</string>
+    <string name="pref_lowest">Найнижча</string>
+    <string name="pref_display_profile">Власний профіль дисплея</string>
+    <string name="pref_hardware_bitmap_threshold">Власний поріг апаратних растрів</string>
+    <string name="pref_hardware_bitmap_threshold_default">За замовчуванням (%d)</string>
+    <string name="pref_hardware_bitmap_threshold_summary">Якщо читалка показує порожнє зображення, поступово зменшуйте поріг.\nОбрано: %s</string>
+    <string name="pref_double_tap_zoom">Подвійний дотик для масштабування</string>
+
+    <!-- Manga details -->
+    <string name="about_this_">Про цю %1$s</string>
+    <string name="start_reading">Почати читати</string>
+    <string name="start_reading_chapter_">Почати читати розділ %1$s</string>
+    <string name="continue_reading_chapter_">Продовжити з розділу %1$s</string>
+    <string name="continue_reading">Продовжити читання</string>
+    <string name="chapters_">Розділи %1$s</string>
+    <string name="volume_">Том %1$d</string>
+    <string name="season_">Сезон %1$d</string>
+    <string name="added_to_library">Додано до бібліотеки</string>
+    <string name="add_to_library">Додати до бібліотеки</string>
+    <string name="removed_from_library">Видалено з бібліотеки</string>
+    <string name="show_">Показати %1$s</string>
+    <string name="must_view_details_before_migration">Перед міграцією потрібно відкрити сторінку з деталями цього запису</string>
+    <string name="confirm_manga_add_duplicate">У вашій бібліотеці вже є запис з такою назвою, але з іншого джерела (%1$s).\n\nВсе одно продовжити?</string>
+    <string name="_copied_to_clipboard">%1$s скопійовано до буфера обміну</string>
+    <string name="source_not_installed_">Джерело не встановлено: %1$s</string>
+    <string name="no_description">Опису немає</string>
+    <string name="mark_all_chapters_as_read">Позначити всі розділи як прочитані?</string>
+    <string name="mark_all_chapters_as_unread">Позначити всі розділи як непрочитані?</string>
+    <string name="remove_from_library">Видалити з бібліотеки</string>
+    <string name="select_starting_chapter">Оберіть початковий розділ</string>
+    <string name="select_ending_chapter">Оберіть кінцевий розділ</string>
+    <string name="search_chapters">Пошук розділів</string>
+    <string name="custom_range">Власний діапазон</string>
+    <string name="all_chapters">Усі розділи</string>
+    <string name="all_unread_chapters">Усі непрочитані розділи</string>
+    <string name="all_read_chapters">Усі прочитані розділи</string>
+    <string name="all_but_bookmarked_chapters">Усі, крім розділів у закладках</string>
+    <string name="add_x_to_library">Додати %1$s до бібліотеки?</string>
+    <string name="show_all">Показати все</string>
+    <string name="show_bookmarked_chapters">Показувати розділи із закладками</string>
+    <string name="show_downloaded_chapters">Показувати завантажені розділи</string>
+    <string name="show_unread_chapters">Показувати непрочитані розділи</string>
+    <string name="show_read_chapters">Показувати прочитані розділи</string>
+    <string name="hide_chapter_titles">Приховати назви розділів</string>
+    <string name="sort_by_source_s_order">Сортувати за порядком джерела</string>
+    <string name="sort_by_chapter_number">Сортувати за номером розділу</string>
+    <string name="newest_first">Від нових до старих</string>
+    <string name="oldest_first">Від старих до нових</string>
+    <string name="add_tag">Додати тег</string>
+    <string name="clear_tags">Очистити теги</string>
+    <string name="reset_tags">Скинути теги</string>
+    <string name="reset_cover">Скинути обкладинку</string>
+    <string name="failed_to_update_cover">Не вдалося оновити обкладинку</string>
+    <string name="must_be_in_library_to_edit">Щоб редагувати, серія має бути у вашій бібліотеці</string>
+    <string name="remember_this_choice">Запам\'ятати цей вибір</string>
+    <string name="source_not_installed">Джерело не встановлено</string>
+    <string name="cover_saved">Обкладинку збережено</string>
+    <string name="share_cover">Поділитися обкладинкою</string>
+    <string name="error_saving_cover">Помилка збереження обкладинки</string>
+    <string name="error_sharing_cover">Помилка надсилання обкладинки</string>
+    <string name="app_settings">Налаштування застосунку</string>
+    <string name="source_settings">Налаштування джерела</string>
+    <string name="custom_manga_info">Власна інформація про серію</string>
+    <string name="all_read_manga">Усі прочитані серії</string>
+    <string name="set_as_default">Зробити типовим</string>
+    <string name="filter_groups">Фільтрувати групи сканлейтерів</string>
+
+    <!-- Tracking -->
+    <string name="tracking">Відстеження</string>
+    <string name="tracked">Відстежується</string>
+    <string name="not_tracked">Не відстежується</string>
+    <string name="services">Сервіси</string>
+    <string name="tracking_info">Одностороння синхронізація прогресу читання із сервісами відстеження. Налаштуйте відстеження для окремих записів через кнопку відстеження.</string>
+    <string name="enhanced_services">Розширені сервіси</string>
+    <string name="enhanced_tracking_info">Сервіси з додатковими можливостями для певних джерел. Записи відстежуються автоматично після додавання до бібліотеки.</string>
+    <string name="update_tracking_after_reading">Оновлювати відстеження після читання</string>
+    <string name="update_tracking_marked_read">Оновлювати відстеження при позначенні прочитаним</string>
+    <string name="reading">Читаю</string>
+    <string name="currently_reading">Зараз читаю</string>
+    <string name="dropped">Покинуто</string>
+    <string name="on_hold">Відкладено</string>
+    <string name="plan_to_read">Планую прочитати</string>
+    <string name="want_to_read">Хочу прочитати</string>
+    <string name="paused">Призупинено</string>
+    <string name="rereading">Перечитую</string>
+    <string name="reading_list">Список читання</string>
+    <string name="wish_list">Список бажаного</string>
+    <string name="complete_list">Завершені</string>
+    <string name="on_hold_list">Відкладені</string>
+    <string name="unfinished_list">Незавершені</string>
+    <string name="score">Оцінка</string>
+    <string name="status">Статус</string>
+    <string name="started">Розпочато</string>
+    <string name="type">Тип</string>
+
+    <string name="refresh_tracking">Оновити відстеження</string>
+    <string name="add_tracking">Додати відстеження</string>
+    <string name="select_an_entry">Оберіть запис</string>
+    <string name="source_unsupported">Джерело не підтримується</string>
+    <string name="no_match_found">Збігів не знайдено</string>
+    <string name="remove_tracking">Прибрати відстеження із застосунку</string>
+    <string name="cannot_remove_tracking_while_offline">Трекер не можна прибрати з %1$s без підключення до мережі</string>
+    <string name="remove_tracking_from_">Також прибрати з %1$s</string>
+    <string name="remove_previous_tracker">Прибрати попередній трекер?</string>
+    <string name="remove_x_from_service_and_add_y">Прибрати %1$s з %2$s і додати %3$s</string>
+    <string name="keep_both_on_service">Залишити обидва на %1$s і замінити лише локально</string>
+    <string name="update_tracking_scoring_type">Оновити тип оцінювання %1$s</string>
+    <string name="scoring_type_updated">Тип оцінювання оновлено</string>
+    <string name="could_not_update_scoring_">Не вдалося оновити тип оцінювання: %1$s</string>
+    <string name="started_reading_date">Дата початку читання</string>
+    <string name="finished_reading_date">Дата завершення читання</string>
+    <string name="myanimelist_relogin">Будь ласка, увійдіть до MAL знову</string>
+    <string name="use_suggested_date">Використати запропоновану дату</string>
+    <string name="failed_to_update_">Не вдалося оновити %1$s</string>
+
+    <!-- Migration -->
+    <string name="select_sources">Оберіть джерела</string>
+    <string name="source_migration">Міграція джерел</string>
+    <string name="migration">Міграція</string>
+    <string name="skip_pre_migration">Пропустити підготовку до міграції</string>
+    <string name="select_a_source_then_item_to_migrate">Оберіть джерело, потім оберіть елемент для міграції</string>
+    <string name="data_to_include_in_migration">Дані, які включити до міграції</string>
+    <string name="search_parameter_eg">Параметр пошуку (напр. language:english)</string>
+    <string name="include_extra_search_parameter">Додавати додатковий параметр під час пошуку</string>
+    <string name="use_most_chapters">Використати джерело з найбільшою кількістю розділів (повільніше)</string>
+    <string name="use_first_source">Використати перше джерело з альтернативою</string>
+    <string name="skip_this_step_next_time">Пропустити цей крок наступного разу</string>
+    <string name="to_show_again_setting_sources">Щоб показати цей екран знову, перейдіть до Налаштування → Джерела.</string>
+    <string name="latest_">Останнє: %1$s</string>
+    <string name="migrating_to">мігрує до</string>
+    <string name="dont_migrate">Не мігрувати</string>
+    <string name="search_manually">Шукати вручну</string>
+    <string name="migrate_now">Мігрувати зараз</string>
+    <string name="copy_now">Копіювати зараз</string>
+    <string name="migrate">Мігрувати</string>
+    <string name="migrate_">Мігрувати %1$s</string>
+    <string name="copy_value">Копіювати</string>
+    <string name="no_chapters_found_for_migration">Розділів не знайдено, цю серію не можна використати для міграції</string>
+    <string name="no_alternatives_found">Альтернатив не знайдено</string>
+    <string name="stop_migrating">Зупинити міграцію?</string>
+    <string name="skipping_">(пропускаємо %1$d)</string>
+
+    <!-- Settings -->
+    <string name="settings">Налаштування</string>
+    <string name="general">Загальні</string>
+    <string name="reader">Читалка</string>
+    <string name="appearance">Вигляд</string>
+    <string name="advanced">Додатково</string>
+    <string name="about">Про застосунок</string>
+    <string name="help">Довідка</string>
+    <string name="search_settings">Пошук у налаштуваннях</string>
+
+    <string name="turn_on_">Увімкнути %s</string>
+    <string name="turn_off_">Вимкнути %s</string>
+    <string name="incognito_mode">Режим анонімності</string>
+    <string name="pauses_reading_history">Призупиняє історію читання</string>
+
+    <!-- General settings -->
+    <string name="app_theme">Тема застосунку</string>
+    <string name="light_theme">Світла тема</string>
+    <string name="dark_theme">Темна тема</string>
+    <string name="dark">Темна</string>
+    <string name="amoled_black">AMOLED-чорний</string>
+    <string name="classic_blue">Класичний синій</string>
+    <string name="midnight_dusk">Опівнічні сутінки</string>
+    <string name="spring_blossom">Весняне цвітіння</string>
+    <string name="strawberry_daiquiri">Полуничний дайкірі</string>
+    <string name="a_brighter_you">Яскравіший ти (динамічна)</string>
+    <string name="a_calmer_you">Спокійніший ти (динамічна)</string>
+    <string name="chocolate_strawberries">Полуниця в шоколаді</string>
+    <string name="teal_ocean">Бірюзовий океан</string>
+    <string name="sapphire_dusk">Сапфірові сутінки</string>
+    <string name="lavender">Лаванда</string>
+    <string name="violet">Фіолетова</string>
+    <string name="hot_pink">Яскраво-рожева</string>
+    <string name="lime_time">Час лайма</string>
+    <string name="flat_lime">Плаский лайм</string>
+    <string name="white_theme">Чисто біла</string>
+    <string name="locale">Мова</string>
+    <string name="last_used_library_recents">Останній використаний (Бібліотека або Нещодавнє)</string>
+    <string name="system_default">Системна</string>
+    <string name="date_format">Формат дати</string>
+    <string name="check_for_updates">Перевірити оновлення</string>
+    <string name="app_updates">Оновлення застосунку</string>
+    <string name="updated_to_">Оновлено до v%1$s</string>
+    <string name="secure_screen">Захищений екран</string>
+    <string name="secure_screen_summary">Захищений екран приховує вміст застосунку під час перемикання між застосунками й блокує знімки екрана</string>
+    <string name="hide_bottom_nav">Автоматично приховувати нижню навігацію</string>
+    <string name="side_nav_icon_alignment">Вирівнювання значків бічної навігації</string>
+    <string name="use_side_navigation">Використовувати бічну навігацію</string>
+    <string name="default_behavior">Типова поведінка</string>
+    <string name="by_default_side_nav_info">За замовчуванням бічна навігація використовується на деяких телефонах і малих планшетах у ландшафтній орієнтації та завжди на великих планшетах</string>
+    <string name="follow_system_theme">Слідувати системній темі</string>
+    <string name="pure_black_dark_mode">Чисто чорна темна тема</string>
+    <string name="details_page">Сторінка деталей</string>
+    <string name="theme_buttons_based_on_cover">Кольори кнопок за обкладинкою</string>
+    <string name="toolbar">Панель інструментів</string>
+    <string name="expanded_toolbar">Розгорнута панель</string>
+    <string name="show_larger_toolbar">Показувати більшу, розгорнуту панель угорі більшості сторінок (на малих екранах не показується незалежно від налаштування)</string>
+    <string name="hides_on_scroll">Ховається під час прокручування</string>
+    <string name="hide_notification_content">Приховувати вміст сповіщень</string>
+    <string name="security">Безпека</string>
+    <string name="starting_screen">Початковий екран</string>
+    <string name="back_to_start">Назад на початок</string>
+    <string name="notifications">Сповіщення</string>
+    <string name="pref_manage_notifications">Керувати сповіщеннями</string>
+    <string name="pressing_back_to_start">Кнопка \"Назад\" повертає на початковий екран</string>
+    <string name="language_requires_app_restart">Деякі мови можуть потребувати перезапуску застосунку для коректного відображення</string>
+
+    <string name="app_shortcuts">Ярлики застосунку</string>
+    <string name="show_recent_sources">Показувати нещодавно використані джерела</string>
+    <string name="show_recent_series">Показувати нещодавні серії</string>
+    <string name="includes_recently_read_updated_added">Включає нещодавно прочитані, оновлені та додані серії</string>
+    <string name="series_opens_new_chapters">Ярлики серій відкривають нові розділи</string>
+    <string name="no_new_chapters_open_details">Якщо нових розділів немає, натомість відкриються деталі серії</string>
+
+    <!-- Storage -->
+    <string name="data_and_storage">Дані та сховище</string>
+    <string name="storage_location">Розташування сховища</string>
+    <string name="storage_usage">Використання сховища</string>
+    <string name="available_disk_space_info">Доступно: %1$s / Усього: %2$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Резервна копія</string>
+    <string name="backup_and_restore">Резервне копіювання та відновлення</string>
+    <string name="create_backup">Створити резервну копію</string>
+    <string name="can_be_used_to_restore">Можна використати, щоб відновити поточну бібліотеку</string>
+    <string name="restore_backup">Відновити з резервної копії</string>
+    <string name="restore_from_backup_file">Відновити бібліотеку з файлу резервної копії</string>
+    <string name="restore_in_progress">Відновлення вже триває</string>
+    <string name="backup_in_progress">Резервне копіювання вже триває</string>
+    <string name="backup_location">Розташування резервних копій</string>
+    <string name="automatic_backups">Автоматичні резервні копії</string>
+    <string name="backup_frequency">Частота резервного копіювання</string>
+    <string name="max_auto_backups">Максимум автоматичних копій</string>
+    <string name="invalid_backup_file">Недійсний файл резервної копії</string>
+    <string name="invalid_backup_file_type">Недійсний тип файлу резервної копії: %1$s\nВін має закінчуватися на \".proto.gz\" або \".json\".</string>
+    <string name="backup_has_no_manga">Резервна копія не містить жодного запису.</string>
+    <string name="backup_failed">Не вдалося створити резервну копію</string>
+    <string name="empty_backup_error">Немає записів бібліотеки для резервного копіювання</string>
+    <string name="backup_created">Резервну копію створено</string>
+    <string name="restore_completed">Відновлення завершено</string>
+    <string name="restore_error">Не вдалося відновити з резервної копії</string>
+    <string name="restore_missing_sources">Відсутні джерела:</string>
+    <string name="restore_missing_trackers">Трекери, до яких не виконано вхід:</string>
+    <string name="restore_content_full">Дані з файлу резервної копії буде відновлено.\n\nПісля цього потрібно встановити відсутні розширення та увійти до сервісів відстеження, щоб ними користуватися.</string>
+    <string name="restoring_backup_canceled">Відновлення скасовано</string>
+    <string name="backup_restore_invalid_uri">Помилка: порожній URI</string>
+    <string name="creating_backup">Створюємо резервну копію</string>
+    <string name="backup_info">Автоматичні резервні копії наполегливо рекомендуються. Варто також зберігати копії в інших місцях.</string>
+    <string name="what_should_backup">Що ви хочете зберегти в резервній копії?</string>
+    <string name="restoring_backup">Відновлюємо з резервної копії</string>
+    <string name="restore_duration">%02d хв, %02d с</string>
+    <string name="restore_miui_warning">Резервне копіювання та відновлення можуть працювати некоректно, якщо вимкнено оптимізацію MIUI.</string>
+    <string name="progress">Прогрес</string>
+    <string name="complete">Завершено</string>
+    <string name="not_logged_into_">Не виконано вхід до %1$s</string>
+    <string name="backup_private_pref">Включати чутливі налаштування (напр. токени входу до трекерів)</string>
+    <string name="last_auto_backup_info">Остання автоматична копія: %s</string>
+
+    <!-- Advanced section -->
+    <string name="clear_chapter_cache">Очистити кеш розділів</string>
+    <string name="force_download_cache_refresh">Оновити кеш завантажень</string>
+    <string name="force_download_cache_refresh_summary">Примусово перерахує кеш завантажень. Корисно, якщо ви змінювали завантаження поза застосунком і хочете, щоб він їх побачив</string>
+
+    <string name="data_management">Керування даними</string>
+    <string name="crash_logs">Журнали збоїв</string>
+    <string name="dump_crash_logs">Вивантажити журнали збоїв</string>
+    <string name="saves_error_logs">Зберігає журнали помилок у файл, щоб поділитися з розробниками</string>
+    <string name="about_dont_kill_my_app">Деякі виробники додатково обмежують застосунки й завершують фонові служби. На цьому сайті є докладніше про те, як це виправити.</string>
+    <string name="crash_log_saved">Журнали збоїв збережено</string>
+    <string name="pref_external_local_source">Сканувати зовнішні сховища на наявність записів</string>
+    <string name="network">Мережа</string>
+    <string name="user_agent_string">Типовий рядок user agent</string>
+    <string name="error_user_agent_string_invalid">Недійсний рядок user agent</string>
+    <string name="disabled">Вимкнено</string>
+    <string name="requires_app_restart">Потребує перезапуску застосунку</string>
+    <string name="used_">Використано: %1$s</string>
+    <string name="cache_delete_error">Під час очищення сталася помилка</string>
+    <string name="clear_cookies">Очистити cookies</string>
+    <string name="cookies_cleared">Cookies очищено</string>
+    <string name="pref_clear_webview_data">Очистити дані WebView</string>
+    <string name="webview_data_deleted">Дані WebView очищено</string>
+    <string name="clear_database">Очистити базу даних</string>
+    <string name="clear_database_source_item_count">%1$d записів поза бібліотекою в базі даних</string>
+    <string name="clear_database_summary">Видалити історію записів, яких немає у вашій бібліотеці</string>
+    <string name="clear_database_confirmation">Ви впевнені? Прочитані розділи та прогрес записів поза бібліотекою буде втрачено</string>
+    <string name="clear_db_exclude_read">Залишити записи з прочитаними розділами</string>
+    <string name="clear_database_completed">Записи видалено</string>
+    <string name="database_clean">База даних чиста</string>
+    <string name="refresh_library_metadata">Оновити метадані бібліотеки</string>
+    <string name="updates_covers_genres_desc">Оновлює обкладинки, жанри, опис і статус записів</string>
+    <string name="refresh_tracking_metadata">Оновити метадані відстеження</string>
+    <string name="updates_tracking_details">Оновлює статус, оцінку та останній прочитаний розділ із сервісів відстеження</string>
+    <string name="clean_up_downloaded_chapters">Прибрати завантажені розділи</string>
+    <string name="delete_unused_chapters">Видалити неіснуючі, частково завантажені та прочитані теки розділів</string>
+    <string name="clean_orphaned_downloads">Прибрати осиротілі</string>
+    <string name="clean_read_downloads">Прибрати прочитані</string>
+    <string name="clean_read_manga_not_in_library">Прибрати записи поза бібліотекою</string>
+    <string name="starting_cleanup">Починаємо очищення</string>
+    <string name="no_folders_to_cleanup">Немає тек для очищення</string>
+    <string name="disable_battery_optimization">Вимкнути оптимізацію батареї</string>
+    <string name="disable_if_issues_with_updating">Вимкніть, якщо виникають проблеми з оновленням або відновленням бібліотеки</string>
+    <string name="battery_optimization_disabled">Оптимізацію батареї вже вимкнено</string>
+    <string name="clean_up_cached_covers">Прибрати кешовані обкладинки</string>
+    <string name="delete_old_covers_in_library_used_">Видалити старі й невикористовувані кешовані обкладинки записів вашої бібліотеки, які були оновлені.\nЗараз використано: %1$s</string>
+    <string name="clear_cached_covers_non_library">Очистити кешовані обкладинки поза бібліотекою</string>
+    <string name="delete_all_covers__not_in_library_used_">Видалити всі кешовані обкладинки, яких немає у вашій бібліотеці \nЗараз використано: %1$s</string>
+    <string name="most_entries">Найбільше записів</string>
+    <string name="select_uninstalled_sources">Обрати видалені джерела</string>
+    <string name="label_background_activity">Фонова активність</string>
+
+    <!-- Browse Settings -->
+    <string name="pref_global_search">Глобальний пошук</string>
+    <string name="check_for_extension_updates">Перевіряти оновлення розширень</string>
+    <string name="auto_update_extensions">Автоматично оновлювати розширення</string>
+    <string name="notify_extension_updated">Сповіщати про оновлення розширення</string>
+    <string name="some_extensions_may_not_update">Деякі розширення можуть не оновлюватися автоматично, якщо їх встановлено поза цим застосунком</string>
+    <string name="only_search_pinned_when">Шукати лише в закріплених джерелах</string>
+    <string name="hide_in_library_items">Приховувати записи, які вже є в бібліотеці</string>
+    <string name="match_pinned_sources">Відповідати закріпленим джерелам</string>
+    <string name="match_enabled_sources">Відповідати увімкненим джерелам</string>
+    <string name="only_enable_pinned_for_migration">Вмикати для міграції лише закріплені джерела</string>
+    <string name="only_enable_enabled_for_migration">Вмикати для міграції лише поточні увімкнені джерела</string>
+    <string name="use_last_saved_migration_preferences">Використовувати останні збережені налаштування та джерела для масової міграції</string>
+    <string name="migration_sources_changed">Джерела міграції змінено</string>
+    <string name="you_can_migrate_in_library">Мігрувати також можна, обравши записи у вашій бібліотеці</string>
+    <string name="source_migration_guide">Довідка з міграції джерел</string>
+    <string name="nsfw_sources">Джерела NSFW (18+)</string>
+    <string name="show_in_sources_and_extensions">Показувати у списках джерел і розширень</string>
+    <string name="does_not_prevent_unofficial_nsfw">Це не завадить неофіційним або хибно позначеним розширенням показувати вміст NSFW (18+) у застосунку.</string>
+
+    <!-- Extension repos -->
+    <string name="source_repos">Репозиторії розширень</string>
+    <string name="label_add_repo">Додати новий репозиторій</string>
+    <string name="action_add_repo">Додати репозиторій</string>
+    <string name="invalid_repo_url">Недійсна URL-адреса репозиторію</string>
+    <string name="repo_already_exists">Репозиторій уже існує!</string>
+    <string name="information_empty_repos">Ви ще не додали жодного репозиторію.</string>
+    <string name="confirm_delete_repo_title">Видалити репозиторій?</string>
+
+    <string name="confirm_delete_repo">Ви впевнені, що хочете видалити репозиторій \"%s\"?</string>
+    <string name="action_replace_repo">Замінити</string>
+    <string name="action_replace_repo_title">Відбиток ключа підпису вже існує</string>
+    <string name="action_replace_repo_message">Репозиторій %1$s має той самий відбиток ключа підпису, що й %2$s.\nЯкщо це очікувано, %2$s буде замінено; інакше зверніться до супровідника репозиторію.</string>
+
+    <!-- About section -->
+    <string name="version">Версія</string>
+    <string name="build_time">Час збірки</string>
+    <string name="diagnostics">Діагностика</string>
+    <string name="send_crash_report">Надсилати звіти про збої</string>
+    <string name="helps_fix_bugs">Допомагає виправляти помилки. Чутливі дані не надсилаються</string>
+    <string name="whats_new">Що нового</string>
+    <string name="faq_and_guides">Питання й відповіді та посібники</string>
+    <string name="whats_new_this_release">Що нового в цьому випуску</string>
+    <string name="help_translate">Допомогти з перекладом</string>
+    <string name="helpful_translation_links">Корисні посилання для перекладачів</string>
+    <string name="website">Вебсайт</string>
+    <string name="open_source_licenses">Ліцензії відкритого коду</string>
+    <string name="action_open_repo">Відкрити репозиторій коду</string>
+    <string name="open_in_browser_fail">Не вдалося відкрити посилання</string>
+
+    <!-- Login/Logout dialog -->
+    <string name="log_in_to_">Увійти до %1$s</string>
+    <string name="username">Ім\'я користувача</string>
+    <string name="email">Адреса електронної пошти</string>
+    <string name="password">Пароль</string>
+    <string name="log_in">Увійти</string>
+    <string name="log_out">Вийти</string>
+    <string name="log_out_from_">Вийти з %1$s?</string>
+
+    <string name="successfully_logged_in">Вхід виконано</string>
+    <string name="username_must_not_be_blank">Ім\'я користувача або пароль не можуть бути порожніми</string>
+
+    <string name="successfully_logged_out">Ви вийшли з облікового запису</string>
+
+    <!-- Downloads -->
+    <string name="downloads">Завантаження</string>
+    <string name="download_queue">Черга завантажень</string>
+    <string name="downloading_">Завантажуємо: %1$s</string>
+    <string name="cancel_all">Скасувати все</string>
+    <string name="move_series_to_top">Перемістити серію вгору</string>
+    <string name="move_series_to_bottom">Перемістити серію вниз</string>
+    <string name="downloads_swipe_tutorial">Завантаження можна скасувати, змахнувши їх убік\nЗмахніть цю підказку, щоб прибрати її</string>
+    <string name="cancel_all_for_series">Скасувати все для цієї серії</string>
+    <string name="downloaded">Завантажено</string>
+    <string name="not_downloaded">Не завантажено</string>
+    <string name="downloading">Завантаження</string>
+    <string name="download">Завантажити</string>
+    <string name="start_downloading_now">Почати завантаження зараз</string>
+    <string name="remove_download">Видалити завантаження</string>
+    <string name="remove_downloads">Видалити завантаження</string>
+    <string name="downloading_progress">Завантаження (%1$d/%2$d)</string>
+    <string name="invalid_download_location">Недійсне розташування завантажень</string>
+    <string name="download_paused">Завантаження призупинено</string>
+    <string name="nothing_is_downloading">Зараз нічого не завантажується</string>
+    <string name="download_complete">Завантаження завершено</string>
+    <string name="download_error">Помилка завантаження</string>
+    <string name="manage_whats_downloading">Керувати тим, що завантажується</string>
+    <string name="visit_recents_for_download_queue">Перейдіть на вкладку \"Нещодавнє\", щоб відкрити чергу завантажень. Швидше — подвійним дотиком або довгим натисканням</string>
+    <string name="couldnt_download_low_space">Не вдалося завантажити розділи через брак місця на диску</string>
+    <string name="download_notifier_split_page_not_found">Сторінку %d не знайдено під час розділення</string>
+    <string name="download_notifier_split_failed">Не вдалося розділити завантажене зображення</string>
+    <string name="download_with_id">Автоматично додавати ID</string>
+    <string name="download_with_id_details">Може виправити конфлікти між завантаженими розділами з однаковими назвами</string>
+
+    <!-- Download Notification -->
+    <string name="could_not_download_unexpected_error">Не вдалося завантажити розділ через неочікувану помилку</string>
+    <string name="no_wifi_connection">Немає з\'єднання Wi-Fi</string>
+    <string name="no_network_connection">Немає з\'єднання з мережею</string>
+
+    <!-- Downloads settings -->
+    <string name="download_location">Розташування завантажень</string>
+    <string name="only_download_over_wifi">Завантажувати лише через Wi-Fi</string>
+    <string name="remove_when_marked_as_read">Видаляти при позначенні прочитаним</string>
+    <string name="allow_deleting_bookmarked_chapters">Дозволити видаляти розділи із закладками</string>
+    <string name="remove_after_read">Видаляти після прочитання</string>
+    <string name="pref_remove_exclude_categories">Виключені категорії</string>
+    <string name="custom_location">Власне розташування</string>
+    <string name="last_read_chapter">Останній прочитаний розділ</string>
+    <string name="second_to_last">Передостанній розділ</string>
+    <string name="third_to_last">Третій з кінця розділ</string>
+    <string name="fourth_to_last">Четвертий з кінця розділ</string>
+    <string name="fifth_to_last">П\'ятий з кінця розділ</string>
+    <string name="download_ahead">Завантажувати наперед</string>
+    <string name="auto_download_while_reading">Автозавантаження під час читання</string>
+    <string name="download_ahead_info">Працює лише для записів у бібліотеці та якщо поточний і наступний розділи вже завантажено</string>
+    <string name="download_new_chapters">Завантажувати нові розділи</string>
+    <string name="categories_to_include_in_download">Категорії для завантаження</string>
+    <string name="delete_removed_chapters">Видаляти прибрані розділи</string>
+    <string name="delete_downloaded_if_removed_online">Видаляти завантажені розділи, якщо джерело прибрало їх онлайн</string>
+    <string name="ask_on_chapters_page">Видаляти під час глобальних оновлень, питати на сторінці розділів</string>
+    <string name="always_keep">Завжди залишати</string>
+    <string name="always_delete">Завжди видаляти</string>
+    <string name="automatic_removal">Автоматичне видалення</string>
+    <string name="save_chapters_as_cbz">Зберігати як архів CBZ</string>
+    <string name="split_tall_images">Розділяти високі зображення</string>
+    <string name="split_tall_images_summary">Покращує продуктивність читалки</string>
+
+    <!-- Stats -->
+    <string name="stat">Показник</string>
+    <string name="stats">Статистика</string>
+    <string name="statistics">Статистика</string>
+    <string name="statistics_details">Детальна статистика</string>
+    <string name="titles_in_library">Тайтлів у бібліотеці</string>
+    <string name="chapters_read">Прочитаних розділів</string>
+    <string name="mean_tracking_score">Середня оцінка відстеження</string>
+    <string name="tracked_titles">Відстежуваних тайтлів</string>
+    <string name="downloaded_chapters">Завантажених розділів</string>
+    <string name="tags">Теги</string>
+    <string name="local_titles">Локальних тайтлів</string>
+    <string name="titles_in_global_update">Тайтлів у глобальному оновленні</string>
+    <string name="trackers">Трекери</string>
+    <string name="read_duration">Тривалість читання</string>
+    <string name="read_duration_info">Час у читалці, за історією розділів</string>
+    <string name="manga_status_distribution">Розподіл за статусом</string>
+    <string name="manga_score_distribution">Розподіл за оцінкою</string>
+    <string name="view_detailed_statistics">Переглянути детальну статистику</string>
+    <string name="count">Кількість</string>
+    <string name="not_rated">Без оцінки</string>
+    <string name="source">Джерело</string>
+    <string name="tracker">Трекер</string>
+    <string name="length">Довжина</string>
+    <string name="start_year">Рік початку</string>
+    <string name="no_data_for_filters">Даних за поточними фільтрами не знайдено</string>
+
+    <!-- Time -->
+    <string name="manual">Вручну</string>
+    <string name="every_6_hours">Кожні 6 годин</string>
+    <string name="every_12_hours">Кожні 12 годин</string>
+    <string name="daily">Щодня</string>
+    <string name="every_2_days">Кожні 2 дні</string>
+    <string name="every_3_days">Кожні 3 дні</string>
+    <string name="weekly">Щотижня</string>
+
+    <!-- File Picker Titles -->
+    <string name="select_cover_image">Оберіть зображення обкладинки</string>
+    <string name="select_backup_file">Оберіть файл резервної копії</string>
+    <string name="file_picker_error">Застосунок для вибору файлів не знайдено</string>
+    <string name="file_picker_uri_permission_unsupported">Не вдалося отримати постійний доступ до теки. Застосунок може працювати неправильно.</string>
+
+    <!-- Webview -->
+    <string name="failed_to_bypass_cloudflare">Не вдалося обійти Cloudflare</string>
+    <string name="information_cloudflare_help">Натисніть тут, щоб дізнатися про Cloudflare</string>
+    <string name="please_update_webview">Оновіть застосунок WebView для кращої сумісності</string>
+    <string name="information_webview_required">Для роботи застосунку потрібен WebView</string>
+    <string name="webview_is_required">Для YomU потрібен WebView</string>
+    <string name="action_webview_back">Назад</string>
+    <string name="action_webview_forward">Вперед</string>
+    <string name="action_webview_refresh">Оновити</string>
+
+    <!-- App widget -->
+    <string name="appwidget_updates_description">Переглядайте нещодавно оновлені записи бібліотеки</string>
+    <string name="appwidget_unavailable_locked">Віджет недоступний, коли увімкнено блокування застосунку</string>
+
+    <!-- Miscellaneous -->
+    <string name="add">Додати</string>
+    <string name="apply">Застосувати</string>
+    <string name="add_to_">Додати до %1$s</string>
+    <string name="added_to_">Додано до %1$s</string>
+    <string name="all">Усі</string>
+    <string name="alphabetically">За абеткою</string>
+    <string name="always">Завжди</string>
+    <string name="always_ask">Завжди питати</string>
+    <string name="ascending">За зростанням</string>
+    <string name="automatic">Автоматично</string>
+    <string name="back">Назад</string>
+    <string name="bottom">Внизу</string>
+    <string name="cancel">Скасувати</string>
+    <string name="center">По центру</string>
+    <string name="change">Змінити</string>
+    <string name="charging">Заряджається</string>
+    <string name="battery_not_low">Батарея не розряджена</string>
+    <string name="clear">Очистити</string>
+    <string name="clear_filters">Очистити фільтри</string>
+    <string name="close">Закрити</string>
+    <string name="common">Загальне</string>
+    <string name="cover_of_image">Обкладинка серії</string>
+    <string name="create">Створити</string>
+    <string name="date">Дата</string>
+    <string name="descending">За спаданням</string>
+    <string name="default_value">За замовчуванням</string>
+    <string name="delete">Видалити</string>
+    <string name="deleted_">Видалено: %1$s</string>
+    <string name="display">Відображення</string>
+    <string name="download_unread">Завантажити непрочитані</string>
+    <string name="drag_handle">Маркер перетягування</string>
+    <string name="edit">Змінити</string>
+    <string name="enable">Увімкнути</string>
+    <string name="enabled">Увімкнено</string>
+    <string name="exclude_">Виключити: %s</string>
+    <string name="fast">Швидко</string>
+    <string name="filter">Фільтр</string>
+    <string name="forward">Вперед</string>
+    <string name="free">Вільно</string>
+    <string name="hide">Приховати</string>
+    <string name="ignore">Ігнорувати</string>
+    <string name="include_">Включити: %s</string>
+    <string name="install">Встановити</string>
+    <string name="keep">Залишити</string>
+    <string name="keep_in_">Залишити в %1$s</string>
+    <string name="learn_why">Дізнатися чому</string>
+    <string name="left">Ліворуч</string>
+    <string name="less">Менше</string>
+    <string name="loading">Завантаження…</string>
+    <string name="lock">Заблокувати</string>
+    <string name="mark_all_as_read">Позначити все як прочитане</string>
+    <string name="mark_all_as_unread">Позначити все як непрочитане</string>
+    <string name="mark_as_read">Позначити як прочитане</string>
+    <string name="mark_as_unread">Позначити як непрочитане</string>
+    <string name="mark_range_as_read">Позначити діапазон розділів як прочитані</string>
+    <string name="mark_range_as_unread">Позначити діапазон розділів як непрочитані</string>
+    <string name="mark_previous_as_read">Позначити попередні розділи як прочитані</string>
+    <string name="mark_previous_as_unread">Позначити попередні розділи як непрочитані</string>
+    <string name="menu">меню</string>
+    <string name="more">Більше</string>
+    <string name="move_to_bottom">Перемістити вниз</string>
+    <string name="move_to_top">Перемістити вгору</string>
+    <string name="move_to_">Перемістити до %1$s</string>
+    <string name="moved_to_">Переміщено до %1$s</string>
+    <string name="name">Назва</string>
+    <string name="recently_updated">Нещодавно оновлені</string>
+    <string name="recently_installed">Нещодавно встановлені</string>
+    <string name="language">Мова</string>
+    <string name="never">Ніколи</string>
+    <string name="just_now">Щойно</string>
+    <string name="newest">Найновіші</string>
+    <string name="next">Далі</string>
+    <string name="no_animation">Без анімації</string>
+    <string name="normal">Звичайна</string>
+    <string name="oldest">Найстаріші</string>
+    <string name="open">Відкрити</string>
+    <string name="open_in_app">Відкрити в застосунку</string>
+    <string name="open_in_browser">Відкрити в браузері</string>
+    <string name="open_log">Відкрити журнал</string>
+    <string name="open_in_webview">Відкрити у WebView</string>
+    <string name="options">Параметри</string>
+    <string name="pause">Призупинити</string>
+    <string name="picture_saved">Зображення збережено</string>
+    <string name="pin">Закріпити</string>
+    <string name="pinned">Закріплені</string>
+    <string name="preview">Перегляд</string>
+    <string name="previous">Назад</string>
+    <string name="remove">Прибрати</string>
+    <string name="remove_from_">Прибрати з %1$s</string>
+    <string name="reorder">Змінити порядок</string>
+    <string name="reset">Скинути</string>
+    <string name="restore">Відновити</string>
+    <string name="resume">Продовжити</string>
+    <string name="retry">Повторити</string>
+    <string name="right">Праворуч</string>
+    <string name="rotation">Обертання</string>
+    <string name="default_orientation">Типова орієнтація</string>
+    <string name="orientation">Орієнтація</string>
+    <string name="save">Зберегти</string>
+    <string name="search">Пошук</string>
+    <string name="search_">Пошук %1$s</string>
+    <string name="select_all">Обрати все</string>
+    <string name="select_none">Зняти вибір</string>
+    <string name="select_inverse">Інвертувати вибір</string>
+    <string name="selection">Вибір</string>
+    <string name="share">Поділитися</string>
+    <string name="sort">Сортування</string>
+    <string name="sort_and_filter">Сортування та фільтр</string>
+    <string name="start">Почати</string>
+    <string name="stop">Зупинити</string>
+    <string name="tag">Тег</string>
+    <string name="tap_to_see_details">Натисніть, щоб побачити деталі</string>
+    <string name="tap_to_learn_more">Натисніть, щоб дізнатися більше</string>
+    <string name="top">Вгорі</string>
+    <string name="undo">Скасувати</string>
+    <string name="unknown_error">Невідома помилка</string>
+    <string name="unpin">Відкріпити</string>
+    <string name="use_default">Використати типове</string>
+    <string name="view_all">Переглянути все</string>
+    <string name="view_chapters">Переглянути розділи</string>
+    <string name="warning">Увага</string>
+    <string name="webtoon">Вебтун</string>
+    <string name="internal_error">Внутрішня помилка: %s</string>
+    <string name="content_type">Тип вмісту</string>
+
+    <!-- Crash screen -->
+    <string name="crash_screen_title">Сталася неочікувана помилка</string>
+    <string name="crash_screen_description">У %s сталася неочікувана помилка. Радимо зробити знімок цього повідомлення, вивантажити журнали збоїв і поділитися ними в GitHub Issue.</string>
+    <string name="crash_screen_restart_application">Перезапустити застосунок</string>
+
+    <string name="over_wifi_only">Лише через Wi-Fi</string>
+    <string name="over_any_network">Через будь-яку мережу</string>
+    <string name="dont_auto_update">Не оновлювати автоматично</string>
+
+    <string name="refresh">Оновити</string>
+
+    <!-- Auto-filled missing translations -->
+    <string name="app_name" translatable="false">YomU</string>
+    <string name="app_short_name" translatable="false">YomU</string>
+    <string name="app_normalized_name" translatable="false">YomU</string>
+    <string name="ext_installer_shizuku" translatable="false">Shizuku</string>
+    <string name="ext_installer_private" translatable="false">Private</string>
+    <string name="nsfw_short">18+</string>
+    <string name="red_initial">Ч</string>
+    <string name="green_initial">З</string>
+    <string name="blue_initial">С</string>
+    <string name="alpha_initial">А</string>
+    <string name="long_strip_side_padding_5">5%</string>
+    <string name="long_strip_side_padding_10">10%</string>
+    <string name="long_strip_side_padding_15">15%</string>
+    <string name="long_strip_side_padding_20">20%</string>
+    <string name="long_strip_side_padding_25">25%</string>
+    <string name="anilist" translatable="false">AniList</string>
+    <string name="myanimelist" translatable="false">MyAnimeList</string>
+    <string name="kitsu" translatable="false">Kitsu</string>
+    <string name="bangumi" translatable="false">Bangumi</string>
+    <string name="shikimori" translatable="false">Shikimori</string>
+    <string name="manga_updates" translatable="false">MangaUpdates</string>
+    <string name="komga" translatable="false">Komga</string>
+    <string name="kavita" translatable="false">Kavita</string>
+    <string name="suwayomi" translatable="false">Suwayomi</string>
+    <string name="yotsuba">Йоцуба</string>
+    <string name="tako">Тако</string>
+    <string name="yin">Інь</string>
+    <string name="yang">Ян</string>
+    <string name="doki">Доки</string>
+    <string name="doh">DNS через HTTPS</string>
+    <string name="cloudflare" translatable="false">Cloudflare</string>
+    <string name="google" translatable="false">Google</string>
+    <string name="ad_guard" translatable="false">AdGuard</string>
+    <string name="quad9" translatable="false">Quad9</string>
+    <string name="aliDNS" translatable="false">AliDNS</string>
+    <string name="dnsPod" translatable="false">DNSPod</string>
+    <string name="dns_360" translatable="false">360</string>
+    <string name="quad_101" translatable="false">Quad 101</string>
+    <string name="beta">БЕТА</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="sfw">SFW</string>
+    <string name="nsfw">NSFW</string>
+    <string name="personal_build">Персональна збірка</string>
+    <string name="tap_to_copy_info">Натисніть, щоб скопіювати</string>
+
+    <string name="settings_general_summary">Мова, стартовий екран, сповіщення</string>
+    <string name="settings_appearance_summary">Тема, кольори, шрифти</string>
+    <string name="settings_library_summary">Сітка, сортування, оновлення</string>
+    <string name="settings_reader_summary">Режим читання, жести, сторінки</string>
+    <string name="settings_downloads_summary">Папка, черга, якість</string>
+    <string name="settings_browse_summary">Джерела та розширення</string>
+    <string name="settings_tracking_summary">Сервіси обліку прочитаного</string>
+    <string name="settings_data_summary">Резервні копії, сховище, очищення</string>
+    <string name="settings_security_summary">Блокування застосунку та інкогніто</string>
+    <string name="settings_advanced_summary">Тонке налаштування для досвідчених</string>
+    <string name="settings_about_summary">Версія, збірка, ліцензії</string>
+
+    <string name="effects">Ефекти</string>
+    <string name="confetti_on_add_to_library">Конфеті при додаванні до бібліотеки</string>
+    <string name="confetti_on_add_to_library_summary">Короткий спалах частинок, коли тайтл додається до бібліотеки</string>
+</resources>
