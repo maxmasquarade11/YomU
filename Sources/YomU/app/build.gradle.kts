@@ -1,6 +1,7 @@
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsPlugin
 import com.google.gms.googleservices.GoogleServicesPlugin
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Properties
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -76,23 +77,48 @@ val buildTime: String by lazy {
 val supportedAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 // YomU release signing.
-// Create `keystore.properties` in the PROJECT ROOT (next to settings.gradle.kts):
-//     storeFile=yomu.jks
-//     storePassword=...
-//     keyAlias=yomu
-//     keyPassword=...
-// If the file is absent the release build falls back to the debug key so that
-// `assembleStandardRelease` still produces an installable APK.
-val keystorePropsFile = rootProject.file("keystore.properties")
+// The shared signing folder is `X:\opencode\signing\yomu` (outside version control):
+//     yomu.jks
+//     keystore.properties (storeFile=yomu.jks, storePassword=..., keyAlias=yomu, keyPassword=...)
+// Lookup order: `-PyomuSigningDir=...` / `YOMU_SIGNING_DIR`, then the project root and parent
+// directories (`keystore.properties` or `signing/yomu/keystore.properties`).
+// If absent, the release build falls back to the debug key so `assembleStandardRelease`
+// still produces an installable APK.
+fun findKeystoreProperties(): File? {
+    val explicit = providers.gradleProperty("yomuSigningDir").orNull?.takeIf { it.isNotBlank() }
+        ?: System.getenv("YOMU_SIGNING_DIR")?.takeIf { it.isNotBlank() }
+    if (explicit != null) {
+        val path = file(explicit)
+        val candidate = if (path.isDirectory) File(path, "keystore.properties") else path
+        if (candidate.exists()) return candidate
+    }
+    var dir: File? = rootProject.projectDir
+    repeat(5) {
+        val current = dir ?: return null
+        val direct = File(current, "keystore.properties")
+        if (direct.exists()) return direct
+        val shared = File(current, "signing/yomu/keystore.properties")
+        if (shared.exists()) return shared
+        dir = current.parentFile
+    }
+    return null
+}
+
+val keystorePropsFile = findKeystoreProperties()
 val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+    if (keystorePropsFile != null) keystorePropsFile.inputStream().use { load(it) }
+}
+val keystoreFile = keystorePropsFile?.let { propsFile ->
+    val raw = keystoreProps.getProperty("storeFile").orEmpty()
+    val path = File(raw)
+    if (path.isAbsolute) path else File(propsFile.parentFile, raw)
 }
 
 android {
     signingConfigs {
         create("yomu") {
-            if (keystorePropsFile.exists()) {
-                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+            if (keystorePropsFile != null && keystoreFile != null && keystoreFile.exists()) {
+                storeFile = keystoreFile
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
@@ -144,7 +170,7 @@ android {
             versionNameSuffix = "-d${commitCount}"
         }
         getByName("release") {
-            signingConfig = if (keystorePropsFile.exists()) {
+            signingConfig = if (keystorePropsFile != null && keystoreFile?.exists() == true) {
                 signingConfigs.getByName("yomu")
             } else {
                 signingConfigs.getByName("debug")
