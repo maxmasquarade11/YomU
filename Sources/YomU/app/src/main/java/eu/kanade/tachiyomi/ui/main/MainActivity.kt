@@ -1535,9 +1535,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
     }
 
-    // YomU: there is no public release feed for this fork, so the old "what's new in this
-    // release" entry pointed at an empty URL and would have thrown ActivityNotFoundException.
-    // The sheet now just acknowledges the version bump.
+    // Short localized release notes for the post-update sheet. Add a resource and a
+    // VERSION_CODE branch for each release; other builds get the generic fallback.
     private fun whatsNewSheet() = MaterialMenuSheet(
         this,
         listOf(
@@ -1548,10 +1547,16 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             ),
         ),
         title = getString(MR.strings.updated_to_, BuildConfig.VERSION_NAME),
+        description = whatsNewText(),
         showDivider = true,
         selectedId = 0,
         onMenuItemClicked = { _, _ -> true },
     )
+
+    private fun whatsNewText(): String = when (BuildConfig.VERSION_CODE) {
+        2 -> getString(MR.strings.whats_new_1_0_1)
+        else -> getString(MR.strings.whats_new_default, BuildConfig.VERSION_NAME)
+    }
 
     private inner class GestureListener : GestureDetector.SimpleOnGestureListener() {
         private var startingX = 0f

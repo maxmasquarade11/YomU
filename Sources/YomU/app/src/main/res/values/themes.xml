@@ -31,6 +31,31 @@
         <item name="colorOnBackground">@color/colorOnBackground</item>
         <item name="colorBackgroundFloating">?colorSurface</item>
 
+        <!-- YomU: keep Material3 1.14 surface/container roles on the active theme instead of
+             the purple baseline. Cards, dialogs, menus and snackbars use these roles. -->
+        <item name="colorSurfaceContainerLowest">?colorSurface</item>
+        <item name="colorSurfaceContainerLow">?colorSurface</item>
+        <item name="colorSurfaceContainer">?colorSurface</item>
+        <item name="colorSurfaceContainerHigh">?colorSurface</item>
+        <item name="colorSurfaceContainerHighest">?colorSurface</item>
+        <item name="colorSurfaceBright">?colorSurface</item>
+        <item name="colorSurfaceDim">?colorSurface</item>
+        <item name="colorSurfaceInverse">?colorOnSurface</item>
+        <item name="colorOnSurfaceInverse">?colorSurface</item>
+        <item name="colorOutlineVariant">?colorOutline</item>
+        <item name="colorPrimaryFixed">?colorPrimaryContainer</item>
+        <item name="colorPrimaryFixedDim">?colorPrimary</item>
+        <item name="colorOnPrimaryFixed">?colorOnPrimaryContainer</item>
+        <item name="colorOnPrimaryFixedVariant">?colorOnPrimaryContainer</item>
+        <item name="colorSecondaryFixed">?colorSecondaryContainer</item>
+        <item name="colorSecondaryFixedDim">?colorSecondary</item>
+        <item name="colorOnSecondaryFixed">?colorOnSecondaryContainer</item>
+        <item name="colorOnSecondaryFixedVariant">?colorOnSecondaryContainer</item>
+        <item name="colorTertiaryFixed">?colorTertiaryContainer</item>
+        <item name="colorTertiaryFixedDim">?colorTertiary</item>
+        <item name="colorOnTertiaryFixed">?colorOnTertiaryContainer</item>
+        <item name="colorOnTertiaryFixedVariant">?colorOnTertiaryContainer</item>
+
         <item name="colorTertiary">@color/download_badge</item>
         <item name="colorOnTertiary">@color/black</item>
         <item name="colorTertiaryContainer">@color/tachiyomi_tertiaryContainer</item>
@@ -114,6 +139,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryFlatLime</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <style name="Theme.Tachiyomi.MidnightDusk">
@@ -133,6 +161,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryMidnightDusk</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <style name="Theme.Tachiyomi.SapphireDusk">
@@ -156,6 +187,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondarySapphireDusk</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <style name="Theme.Tachiyomi.Lavender">
@@ -180,6 +214,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryLavender</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <style name="Theme.Tachiyomi.Strawberries">
@@ -197,6 +234,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryStrawberries</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <!--== Tako Theme ==-->
@@ -221,6 +261,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryTako</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <!--== Yotsuba Theme ==-->
@@ -230,6 +273,7 @@
         <item name="colorPrimaryInverse">@color/primaryInverseYotsuba</item>
         <item name="colorOnPrimary">@color/onPrimaryYotsuba</item>
         <item name="colorSecondary">@color/secondaryYotsuba</item>
+        <item name="colorOnSecondary">@color/onSecondaryYotsuba</item>
         <item name="colorControlHighlight">@color/rippleColorYotsuba</item>
         <item name="colorSecondaryVariant">@color/secondaryVariantYotsuba</item>
         <!-- YomU: containers follow this theme's accent instead of the base theme's blue -->
@@ -237,6 +281,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryYotsuba</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <!--== Yin Yang theme ==-->
@@ -257,6 +304,9 @@
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryYinYang</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
 
     <!--== Doki Theme ==-->
@@ -271,12 +321,15 @@
         <item name="colorSecondaryVariant">@color/secondaryVariantDoki</item>
         <item name="colorSurface">@color/backgroundDoki</item>
         <item name="background">@color/backgroundDoki</item>
-        <item name="colorOnTertiary">@color/colorOnDownloadBadgeDayNight</item>
+        <item name="colorOnTertiary">@color/onPrimaryDoki</item>
         <!-- YomU: containers follow this theme's accent instead of the base theme's blue -->
         <item name="colorPrimaryContainer">@color/containerPrimaryDoki</item>
         <item name="colorOnPrimaryContainer">?colorOnBackground</item>
         <item name="colorSecondaryContainer">@color/containerSecondaryDoki</item>
         <item name="colorOnSecondaryContainer">?colorOnBackground</item>
+        <item name="colorSurfaceVariant">?colorPrimaryVariant</item>
+        <item name="colorTertiaryContainer">?colorSecondaryContainer</item>
+        <item name="colorOnTertiaryContainer">?colorOnSecondaryContainer</item>
 </style>
     <style name="Theme.Tachiyomi.Monet"/>
 

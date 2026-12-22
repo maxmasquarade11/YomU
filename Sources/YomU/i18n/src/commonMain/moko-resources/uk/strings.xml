@@ -1184,4 +1184,13 @@
     <string name="effects">Ефекти</string>
     <string name="confetti_on_add_to_library">Конфеті при додаванні до бібліотеки</string>
     <string name="confetti_on_add_to_library_summary">Короткий спалах частинок, коли тайтл додається до бібліотеки</string>
+
+    <string name="github">GitHub</string>
+    <string name="github_repository">Репозиторій на GitHub</string>
+    <string name="github_repository_summary">Вихідний код на GitHub</string>
+    <string name="github_releases">Релізи</string>
+    <string name="github_releases_summary">Останні APK та список змін</string>
+    <string name="check_for_updates_summary">Перевірити нові версії в GitHub Releases</string>
+    <string name="whats_new_1_0_1">• Виправлено кольори у світлих, темних і кольорових темах\n• Прибрано зайву лінію в «Додатковій інформації»\n• Додано перевірку оновлень і посилання на GitHub\n• Розширення Keiyoushi тепер довірені автоматично</string>
+    <string name="whats_new_default">Встановлено версію %1$s.</string>
 </resources>

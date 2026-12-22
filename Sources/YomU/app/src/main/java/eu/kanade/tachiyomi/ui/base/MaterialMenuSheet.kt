@@ -38,6 +38,7 @@ class MaterialMenuSheet(
     maxHeight: Int? = null,
     showDivider: Boolean = false,
     subtitle: String? = null,
+    description: String? = null,
     onMenuItemClicked: (MaterialMenuSheet, Int) -> Boolean,
 ) : E2EBottomSheetDialog<BottomMenuSheetBinding>(activity) {
 
@@ -86,6 +87,8 @@ class MaterialMenuSheet(
         binding.toolbarTitle.text = title
         binding.toolbarSubtitle.isVisible = subtitle != null
         binding.toolbarSubtitle.text = subtitle
+        binding.menuSheetDescription.isVisible = !description.isNullOrBlank()
+        binding.menuSheetDescription.text = description
 
         if (selectedId != null) {
             val pos = max(items.indexOfFirst { it.id == selectedId }, 0)

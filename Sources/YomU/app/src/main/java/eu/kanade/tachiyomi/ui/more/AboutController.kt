@@ -3,12 +3,14 @@ package eu.kanade.tachiyomi.ui.more
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.text.method.LinkMovementMethod
 import android.view.View
 import android.widget.TextView
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.preference.PreferenceScreen
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.BuildConfig
@@ -16,6 +18,7 @@ import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.AppUpdateNotifier
 import eu.kanade.tachiyomi.data.updater.AppUpdateResult
+import eu.kanade.tachiyomi.data.updater.GITHUB_REPO
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.addThenInit
@@ -67,6 +70,7 @@ class AboutController : SettingsLegacyController() {
             preference {
                 key = "pref_check_for_updates"
                 titleMRes = MR.strings.check_for_updates
+                summary = context.getString(MR.strings.check_for_updates_summary)
                 onClick {
                     if (activity!!.isOnline()) {
                         checkVersion()
@@ -101,6 +105,22 @@ class AboutController : SettingsLegacyController() {
         }
 
         preferenceCategory {
+            titleMRes = MR.strings.github
+            preference {
+                key = "pref_github_repo"
+                titleMRes = MR.strings.github_repository
+                summary = context.getString(MR.strings.github_repository_summary)
+                onClick { openUrl("https://github.com/$GITHUB_REPO") }
+            }
+            preference {
+                key = "pref_github_releases"
+                titleMRes = MR.strings.github_releases
+                summary = context.getString(MR.strings.github_releases_summary)
+                onClick { openUrl("https://github.com/$GITHUB_REPO/releases") }
+            }
+        }
+
+        preferenceCategory {
             preference {
                 key = "pref_oss"
                 titleMRes = MR.strings.open_source_licenses
@@ -109,6 +129,13 @@ class AboutController : SettingsLegacyController() {
                     router.pushController(AboutLicenseController().withFadeTransaction())
                 }
             }
+        }
+    }
+
+    private fun openUrl(url: String) {
+        val activity = activity ?: return
+        runCatching {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         }
     }
 
@@ -166,6 +193,7 @@ class AboutController : SettingsLegacyController() {
 
             val isOnA12 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val isBeta = args.getBoolean(IS_BETA, false)
+            val downloadUrl = args.getString(URL_KEY).orEmpty()
             return activity!!.materialAlertDialog()
                 .setTitle(
                     if (isBeta) {
@@ -175,12 +203,21 @@ class AboutController : SettingsLegacyController() {
                     },
                 )
                 .setMessage(info)
-                .setPositiveButton(if (isOnA12) MR.strings.update else MR.strings.download) { _, _ ->
-                    val appContext = applicationContext
-                    if (appContext != null) {
-                        // Start download
-                        val url = args.getString(URL_KEY) ?: ""
-                        AppDownloadInstallJob.start(appContext, url, true)
+                .setPositiveButton(
+                    when {
+                        downloadUrl.isBlank() -> MR.strings.release_page
+                        isOnA12 -> MR.strings.update
+                        else -> MR.strings.download
+                    },
+                ) { _, _ ->
+                    if (downloadUrl.isNotBlank()) {
+                        applicationContext?.let { AppDownloadInstallJob.start(it, downloadUrl, true) }
+                    } else {
+                        AppUpdateNotifier.releasePageUrl?.let { releaseUrl ->
+                            runCatching {
+                                activity?.startActivity(Intent(Intent.ACTION_VIEW, releaseUrl.toUri()))
+                            }
+                        }
                     }
                 }
                 .setNegativeButton(MR.strings.ignore, null)

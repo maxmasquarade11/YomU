@@ -17,9 +17,27 @@
         app:layout_constraintEnd_toEndOf="parent"
         android:clipToPadding="false"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/title_layout">
+        app:layout_constraintTop_toBottomOf="@id/menu_sheet_description">
 
     </androidx.recyclerview.widget.RecyclerView>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/menu_sheet_description"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:paddingStart="24dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="16dp"
+        android:textAppearance="?textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface"
+        android:visibility="gone"
+        tools:text="Short release notes"
+        tools:visibility="visible"
+        app:layout_constraintBottom_toTopOf="@id/menu_sheet_recycler"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/title_layout" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/title_layout"
@@ -32,7 +50,7 @@
         android:elevation="0dp"
         android:focusable="true"
         android:orientation="horizontal"
-        app:layout_constraintBottom_toTopOf="@id/menu_sheet_recycler"
+        app:layout_constraintBottom_toTopOf="@id/menu_sheet_description"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">

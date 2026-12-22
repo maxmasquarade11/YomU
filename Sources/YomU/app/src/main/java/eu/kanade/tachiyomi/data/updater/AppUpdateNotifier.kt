@@ -76,11 +76,13 @@ internal class AppUpdateNotifier(private val context: Context) {
             clearActions()
             val isOnA12 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             // Download action
-            addAction(
-                AR.drawable.stat_sys_download_done,
-                context.getString(if (isOnA12) MR.strings.update else MR.strings.download),
-                NotificationReceiver.startAppUpdatePendingJob(context, url, true),
-            )
+            if (url.isNotBlank()) {
+                addAction(
+                    AR.drawable.stat_sys_download_done,
+                    context.getString(if (isOnA12) MR.strings.update else MR.strings.download),
+                    NotificationReceiver.startAppUpdatePendingJob(context, url, true),
+                )
+            }
             addReleasePageAction()
         }
         notificationBuilder.show()

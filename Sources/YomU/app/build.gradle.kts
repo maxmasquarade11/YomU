@@ -55,7 +55,7 @@ fun runCommand(command: String): String {
 
 // YomU 1.15: проход производительности — 5 патчей (см. AUDIT.md в корне комплекта).
 // versionCode инкрементируется вместе с каждым выпуском, чтобы обновление ставилось поверх 1.14.
-val _versionName = "1.0"
+val _versionName = "1.0.1"
 val betaCount by lazy {
     val betaTags = runCommand("git tag -l --sort=refname v${_versionName}-b*")
 
@@ -106,7 +106,7 @@ android {
         // R-class / source package — changing it would break the whole build).
         // Keep this value constant forever so future YomU builds update in place.
         applicationId = "app.yomu"
-        versionCode = 1
+        versionCode = 2
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -115,7 +115,7 @@ android {
         buildConfigField("String", "BETA_COUNT", "\"${betaCount}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${commitHash}\"")
         buildConfigField("String", "BUILD_TIME", "\"${buildTime}\"")
-        buildConfigField("Boolean", "INCLUDE_UPDATER", "false")
+        buildConfigField("Boolean", "INCLUDE_UPDATER", "true")
         buildConfigField("Boolean", "BETA", "false")
         buildConfigField("Boolean", "NIGHTLY", "false")
 
@@ -188,8 +188,6 @@ android {
 
     productFlavors {
         create("standard") {
-            // YomU: in-app update checking is permanently disabled (personal build,
-            // not distributed). BuildConfig.INCLUDE_UPDATER stays false everywhere.
             dimension = "default"
         }
         create("dev") {

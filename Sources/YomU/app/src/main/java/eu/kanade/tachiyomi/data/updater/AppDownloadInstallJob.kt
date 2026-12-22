@@ -142,7 +142,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
 
         try {
             // Download the new update.
-            val call = network.client.newCachelessCallWithProgress(GET(url), progressListener)
+            val call = network.client.newCachelessCallWithProgress(GET(url, githubHeaders(DOWNLOAD_ACCEPT)), progressListener)
             runningCall = call
             val response = call.await()
             if (isStopped) {

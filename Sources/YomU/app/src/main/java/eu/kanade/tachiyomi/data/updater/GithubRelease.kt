@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.updater
 
-import android.os.Build
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -27,16 +26,11 @@ data class GithubRelease(
      */
     val downloadLink: String
         get() {
-            val apkVariant = when (Build.SUPPORTED_ABIS[0]) {
-                "arm64-v8a" -> "-arm64-v8a"
-                "armeabi-v7a" -> "-armeabi-v7a"
-                "x86" -> "-x86"
-                "x86_64" -> "-x86_64"
-                else -> ""
-            }
-
-            return assets.find { it.downloadLink.contains("yokai$apkVariant-") }?.downloadLink
-                ?: assets[0].downloadLink
+            val apkAssets = assets.filter { it.downloadLink.endsWith(".apk", ignoreCase = true) }
+            val apkAsset = apkAssets.firstOrNull {
+                it.downloadLink.contains("universal", ignoreCase = true)
+            } ?: apkAssets.firstOrNull()
+            return apkAsset?.downloadLink.orEmpty()
         }
 
     /**

@@ -1202,4 +1202,13 @@
     <string name="effects">Effects</string>
     <string name="confetti_on_add_to_library">Confetti when adding to library</string>
     <string name="confetti_on_add_to_library_summary">A short burst of particles when a title is added to your library</string>
+
+    <string name="github">GitHub</string>
+    <string name="github_repository">GitHub repository</string>
+    <string name="github_repository_summary">Source code on GitHub</string>
+    <string name="github_releases">Releases</string>
+    <string name="github_releases_summary">Latest APK and release notes</string>
+    <string name="check_for_updates_summary">Check GitHub Releases for a new version</string>
+    <string name="whats_new_1_0_1">• Fixed colors on light, dark and color themes\n• Removed the stray line in About\n• Added GitHub update checks and GitHub links\n• Keiyoushi extensions are trusted automatically</string>
+    <string name="whats_new_default">Version %1$s installed.</string>
 </resources>

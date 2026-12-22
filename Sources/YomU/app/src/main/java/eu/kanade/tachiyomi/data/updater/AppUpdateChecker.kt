@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.serialization.json.Json
+import okhttp3.Headers
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.base.models.Version
@@ -24,14 +25,7 @@ class AppUpdateChecker(
     private val preferences: PreferencesHelper = Injekt.get(),
 ) {
 
-    @Suppress("UNREACHABLE_CODE", "UNUSED_PARAMETER")
     suspend fun checkForUpdate(context: Context, isUserPrompt: Boolean = false, doExtrasAfterNewUpdate: Boolean = true): AppUpdateResult {
-        // YomU: in-app update checking is permanently disabled. This is a private build that is
-        // not distributed, so there is no release feed to poll. Returning early here guarantees
-        // no network request is ever made, independent of BuildConfig.INCLUDE_UPDATER gating
-        // at the call sites.
-        return AppUpdateResult.NoNewUpdate
-
         // Limit checks to once a day at most
         if (!isUserPrompt && Date().time < preferences.lastAppCheck().get() + TimeUnit.DAYS.toMillis(1)) {
             return AppUpdateResult.NoNewUpdate
@@ -41,7 +35,7 @@ class AppUpdateChecker(
             val result = with(json) {
                 if (preferences.checkForBetas().get()) {
                     networkService.client
-                        .newCall(GET("https://api.github.com/repos/$GITHUB_REPO/releases"))
+                        .newCall(GET("https://api.github.com/repos/$GITHUB_REPO/releases", githubHeaders(API_ACCEPT)))
                         .await()
                         .parseAs<List<GithubRelease>>(json)
                         .let { githubReleases ->
@@ -66,7 +60,7 @@ class AppUpdateChecker(
                         }
                 } else {
                     networkService.client
-                        .newCall(GET("https://api.github.com/repos/$GITHUB_REPO/releases/latest"))
+                        .newCall(GET("https://api.github.com/repos/$GITHUB_REPO/releases/latest", githubHeaders(API_ACCEPT)))
                         .await()
                         .parseAs<GithubRelease>(json)
                         .let {
@@ -111,8 +105,12 @@ val RELEASE_TAG: String by lazy {
     }
 }
 
-// YomU: no upstream release feed. Kept only so the (unreachable) legacy code below still
-// compiles; nothing here is ever requested at runtime.
-val GITHUB_REPO: String = ""
+val GITHUB_REPO: String = "maxmasquarade11/YomU"
 
-val RELEASE_URL = ""
+const val API_ACCEPT: String = "application/vnd.github+json"
+const val DOWNLOAD_ACCEPT: String = "application/octet-stream"
+
+internal fun githubHeaders(accept: String): Headers = Headers.Builder()
+    .add("Accept", accept)
+    .add("X-GitHub-Api-Version", "2022-11-28")
+    .build()

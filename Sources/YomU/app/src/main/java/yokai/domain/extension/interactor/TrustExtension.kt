@@ -11,8 +11,13 @@ class TrustExtension(
     private val sourcePreferences: SourcePreferences,
 ) {
     suspend fun isTrustedByRepo(fingerprints: List<String>): Boolean {
-        val trustedFingerprints = extensionRepoRepository.getAll().map { it.signingKeyFingerprint }.toHashSet()
-        return trustedFingerprints.any { fingerprints.contains(it) }
+        val trustedFingerprints = extensionRepoRepository.getAll()
+            .map { it.signingKeyFingerprint }.toHashSet()
+        // Keiyoushi extensions are signed with the repository's published key. Keep that key
+        // trusted even when the repo list is empty (fresh install / restored backup without
+        // extension_repos), so Keiyoushi-signed APKs never require manual trust.
+        trustedFingerprints += BUILT_IN_TRUSTED_FINGERPRINTS
+        return fingerprints.any { it in trustedFingerprints }
     }
 
     suspend fun isTrusted(pkgInfo: PackageInfo, fingerprints: List<String>): Boolean {
@@ -30,5 +35,15 @@ class TrustExtension(
 
     fun revokeAll() {
         sourcePreferences.trustedExtensions().delete()
+    }
+
+    companion object {
+        /**
+         * Keiyoushi extension signing certificate SHA-256 (lowercase hex), also published as
+         * `signingKey` in the Keiyoushi `index.pb` / `signingKeyFingerprint` in repo.json.
+         */
+        private val BUILT_IN_TRUSTED_FINGERPRINTS = setOf(
+            "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2",
+        )
     }
 }
