@@ -1,6 +1,6 @@
 [versions]
 aboutlibraries = "15.3.0"
-chucker = "3.5.2"
+chucker = "4.4.0"
 flexible-adapter = "5.1.0"
 flexible-adapter-ui = "1.0.0"
 fast_adapter = "5.7.0"
@@ -13,8 +13,9 @@ shizuku = "13.1.5"
 sqlite = "2.4.0"
 sqldelight = "2.4.1"
 junit = "5.11.3"
+junit-platform = "1.11.3"
 kermit = "2.2.0"
-koin = "4.0.0"
+koin = "4.2.2"
 leakcanary = "2.14"
 voyager = "2.2.21-1.10.3"
 
@@ -25,10 +26,11 @@ chucker-library-no-op = { module = "com.github.ChuckerTeam.Chucker:library-no-op
 chucker-library = { module = "com.github.ChuckerTeam.Chucker:library", version.ref = "chucker" }
 coil3-bom = { module = "io.coil-kt.coil3:coil-bom", version = "3.6.3" }
 coil3 = { module = "io.coil-kt.coil3:coil" }
+coil3-compose = { module = "io.coil-kt.coil3:coil-compose" }
 coil3-svg = { module = "io.coil-kt.coil3:coil-svg" }
 coil3-gif = { module = "io.coil-kt.coil3:coil-gif" }
 coil3-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp" }
-compose-theme-adapter3 = { module = "com.google.accompanist:accompanist-themeadapter-material3", version = "0.33.2-alpha" }
+material-kolor = { module = "com.materialkolor:material-kolor-material3", version = "6.1.0" }
 conductor = { module = "com.bluelinelabs:conductor", version = "4.0.0-preview-4" }
 conductor-support-preference = { module = "com.github.tachiyomiorg:conductor-support-preference", version = "3.0.0" }
 conscrypt = { module = "org.conscrypt:conscrypt-android", version = "2.5.2" }
@@ -65,8 +67,9 @@ mpandroidchart = { module = "com.github.PhilJay:MPAndroidChart", version = "v3.1
 java-nat-sort = { module = "com.github.gpanther:java-nat-sort", version = "natural-comparator-1.1" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.24.1" }
 junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
 junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
-junit-android = { module = "androidx.test.ext:junit", version = "1.2.1" }
+junit-android = { module = "androidx.test.ext:junit", version = "1.3.0" }
 mockk = { module = "io.mockk:mockk", version = "1.13.13" }
 
 moko-resources = { module = "dev.icerock.moko:resources", version.ref = "moko" }
@@ -121,12 +124,12 @@ sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 [bundles]
 db = [ "sqldelight-coroutines" ]
 db-android = [ "sqldelight-android-driver", "sqldelight-android-paging" ]
-coil = [ "coil3", "coil3-svg", "coil3-gif", "coil3-okhttp" ]
+coil = [ "coil3", "coil3-compose", "coil3-svg", "coil3-gif", "coil3-okhttp" ]
 logging = [ "kermit" ]
 # FIXME: Uncomment once SQLDelight support KMP AndroidX SQLiteDriver
 #sqlite = [ "sqlite", "sqlite-ktx" ]
 sqlite = [ "sqlite-ktx" ]
 test = [ "junit-api", "kotest-assertions", "mockk" ]
 test-android = [ "junit-android" ]
-test-runtime = [ "junit-engine" ]
+test-runtime = [ "junit-engine", "junit-platform-launcher" ]
 voyager = ["voyager-navigator", "voyager-transitions", "voyager-screenmodel"]

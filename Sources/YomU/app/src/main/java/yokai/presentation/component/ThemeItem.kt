@@ -1,8 +1,11 @@
 package yokai.presentation.component
 
-import android.R as AR
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -28,25 +31,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.google.accompanist.themeadapter.material3.createMdc3Theme
-import eu.kanade.tachiyomi.R
-import yokai.i18n.*
-import yokai.util.lang.getString
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.isInNightMode
+import yokai.i18n.*
 import yokai.presentation.theme.HalfAlpha
 import yokai.presentation.theme.SecondaryItemAlpha
 import yokai.presentation.theme.Size
+import yokai.presentation.theme.buildYokaiColorScheme
 
 private data class ContextTheme(
     val colorScheme: ColorScheme,
@@ -55,21 +57,17 @@ private data class ContextTheme(
     val isDarkTheme: Boolean,
 )
 
-private fun Context.colorSchemeFromAdapter(theme: Themes, isDarkTheme: Boolean): ContextTheme {
+private fun Context.colorSchemeFromTheme(theme: Themes, isDarkTheme: Boolean): ContextTheme {
     val configuration = Configuration(this.resources.configuration)
     configuration.uiMode =
         if (isDarkTheme) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
     val themeContext = this.createConfigurationContext(configuration)
     themeContext.setTheme(theme.styleRes)
 
-    @Suppress("DEPRECATION") val colorScheme =
-        createMdc3Theme(
-            context = themeContext,
-            layoutDirection = LayoutDirection.Ltr,
-            setTextColors = true,
-            readTypography = false,
-        )
-            .colorScheme!!
+    val colorScheme = themeContext.buildYokaiColorScheme(
+        isDark = isDarkTheme,
+        isAmoled = false,
+    )
 
     val themeMatchesApp =
         if (this.isInNightMode()) {
@@ -84,7 +82,9 @@ private fun Context.colorSchemeFromAdapter(theme: Themes, isDarkTheme: Boolean):
 @Composable
 fun ThemeItem(theme: Themes, isDarkTheme: Boolean, selected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
-    val contextTheme = context.colorSchemeFromAdapter(theme, isDarkTheme)
+    val contextTheme = remember(context, theme, isDarkTheme) {
+        context.colorSchemeFromTheme(theme, isDarkTheme)
+    }
 
     ThemeItemNaive(contextTheme = contextTheme, selected = selected, onClick = onClick)
 }
@@ -97,13 +97,13 @@ private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, onClic
             selected,
             selectedColor = MaterialTheme.colorScheme.primary,
             contextTheme.isThemeMatchesApp,
-            onClick
+            onClick,
         )
 
         Text(
             text = stringResource(if (contextTheme.isDarkTheme) contextTheme.theme.darkNameRes else contextTheme.theme.nameRes),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }
@@ -116,12 +116,22 @@ fun ThemePreviewItem(
     themeMatchesApp: Boolean,
     onClick: () -> Unit,
 ) {
-    val actualSelectedColor =
-        when {
-            themeMatchesApp && selected -> colorScheme.primary
-            selected -> selectedColor.copy(alpha = HalfAlpha)
-            else -> Color.Transparent
-        }
+    val targetBorderColor = when {
+        themeMatchesApp && selected -> colorScheme.primary
+        selected -> selectedColor.copy(alpha = HalfAlpha)
+        else -> Color.Transparent
+    }
+    val actualSelectedColor by animateColorAsState(targetValue = targetBorderColor, label = "theme_border_color")
+    val borderWidth by animateDpAsState(
+        targetValue = if (selected) Size.tiny else 1.dp,
+        animationSpec = spring(),
+        label = "theme_border_width",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.0f else 0.96f,
+        animationSpec = spring(),
+        label = "theme_scale",
+    )
 
     val padding = 6
     val outer = 26
@@ -130,9 +140,13 @@ fun ThemePreviewItem(
         onClick = onClick,
         modifier = Modifier
             .height(180.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         shape = RoundedCornerShape(outer.dp),
-        border = BorderStroke(width = Size.tiny, color = actualSelectedColor),
+        border = BorderStroke(width = borderWidth, color = actualSelectedColor),
     ) {
         OutlinedCard(
             modifier = Modifier
@@ -168,7 +182,7 @@ fun ThemePreviewItem(
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = stringResource(MR.strings.selected),
-                            tint = selectedColor
+                            tint = selectedColor,
                         )
                     }
                 }

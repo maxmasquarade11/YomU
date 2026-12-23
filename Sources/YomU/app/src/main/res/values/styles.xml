@@ -68,9 +68,20 @@
 
     <style name="Tachiyomi.PreferenceTheme" parent="@style/PreferenceThemeOverlay">
         <item name="switchPreferenceCompatStyle">@style/Widget.Tachiyomi.SwitchPreferenceCompat</item>
+        <item name="preferenceCategoryStyle">@style/Widget.Tachiyomi.PreferenceCategory</item>
+        <item name="preferenceStyle">@style/Widget.Tachiyomi.Preference</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.PreferenceCategory" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/preference_category_yomu</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.Preference" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_item_yomu</item>
     </style>
 
     <style name="Widget.Tachiyomi.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_item_yomu</item>
         <item name="widgetLayout">@layout/preference_widget_material_switch</item>
     </style>
 
@@ -224,7 +235,7 @@
              ("Группировать", "Обновления") wrapped to two lines, which also doubled the height of the
              whole tab row. "auto" keeps the current equal-width look when the labels fit and falls
              back to scrolling when they don't, so nothing wraps. -->
-        <item name="tabMode">auto</item>
+        <item name="tabMode">fixed</item>
         <item name="tabIndicatorAnimationMode">elastic</item>
         <item name="tabIndicatorFullWidth">true</item>
     </style>

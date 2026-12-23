@@ -32,17 +32,17 @@
         <item name="colorBackgroundFloating">?colorSurface</item>
 
         <!-- YomU: keep Material3 1.14 surface/container roles on the active theme instead of
-             the purple baseline. Cards, dialogs, menus and snackbars use these roles. -->
-        <item name="colorSurfaceContainerLowest">?colorSurface</item>
+             the purple baseline, with subtle elevation hierarchy for cards and sheets. -->
+        <item name="colorSurfaceContainerLowest">?background</item>
         <item name="colorSurfaceContainerLow">?colorSurface</item>
-        <item name="colorSurfaceContainer">?colorSurface</item>
-        <item name="colorSurfaceContainerHigh">?colorSurface</item>
-        <item name="colorSurfaceContainerHighest">?colorSurface</item>
+        <item name="colorSurfaceContainer">?colorPrimaryVariant</item>
+        <item name="colorSurfaceContainerHigh">?colorPrimaryVariant</item>
+        <item name="colorSurfaceContainerHighest">?colorSurfaceVariant</item>
         <item name="colorSurfaceBright">?colorSurface</item>
-        <item name="colorSurfaceDim">?colorSurface</item>
+        <item name="colorSurfaceDim">?background</item>
         <item name="colorSurfaceInverse">?colorOnSurface</item>
         <item name="colorOnSurfaceInverse">?colorSurface</item>
-        <item name="colorOutlineVariant">?colorOutline</item>
+        <item name="colorOutlineVariant">@color/divider</item>
         <item name="colorPrimaryFixed">?colorPrimaryContainer</item>
         <item name="colorPrimaryFixedDim">?colorPrimary</item>
         <item name="colorOnPrimaryFixed">?colorOnPrimaryContainer</item>
@@ -119,6 +119,12 @@
         <item name="colorPrimaryVariant">@color/md_black_1000</item>
         <item name="background">@color/md_black_1000</item>
         <item name="readerBackground">@color/md_black_1000</item>
+        <item name="colorSurfaceContainerLowest">@color/md_black_1000</item>
+        <item name="colorSurfaceContainerLow">#09090B</item>
+        <item name="colorSurfaceContainer">#0D0D10</item>
+        <item name="colorSurfaceContainerHigh">#121215</item>
+        <item name="colorSurfaceContainerHighest">#18181C</item>
+        <item name="colorOutlineVariant">#1EFFFFFF</item>
     </style>
 
     <style name="Theme.Tachiyomi.FlatLime">

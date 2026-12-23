@@ -44,7 +44,7 @@ object ThemeUtil {
 
     fun isPitchBlack(context: Context): Boolean {
         val preferences: PreferencesHelper by injectLazy()
-        return context.isInNightMode() && preferences.themeDarkAmoled().get()
+        return context.isDarkMode(preferences) && preferences.themeDarkAmoled().get()
     }
 
     fun readerBackgroundColor(theme: Int, default: Int = Color.WHITE): Int {
@@ -77,7 +77,11 @@ fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: Pr
     val useAmoled = isDarkMode(preferences) && preferences.themeDarkAmoled().get()
     if (oldTheme != null && useAmoled) {
         val array = oldTheme.obtainStyledAttributes(intArrayOf(R.attr.background))
-        val bg = array.getColor(0, 0)
+        val bg = try {
+            array.getColor(0, 0)
+        } finally {
+            array.recycle()
+        }
         if (bg == Color.BLACK) {
             return oldTheme
         }
@@ -88,10 +92,15 @@ fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: Pr
     return theme
 }
 
-fun Context.isDarkMode(preferences: PreferencesHelper) =
-    applicationContext.isInNightMode() || preferences.nightMode().get() == AppCompatDelegate.MODE_NIGHT_YES
+fun Context.isDarkMode(preferences: PreferencesHelper): Boolean {
+    return when (preferences.nightMode().get()) {
+        AppCompatDelegate.MODE_NIGHT_YES -> true
+        AppCompatDelegate.MODE_NIGHT_NO -> false
+        else -> applicationContext.isInNightMode()
+    }
+}
 
-fun Context.getPrefTheme(preferences: PreferencesHelper): Themes {
+fun Context.getPrefTheme(preferences: PreferencesHelper, retry: Boolean = true): Themes {
     // Using a try catch in case I start to remove themes
     return try {
         (
@@ -102,7 +111,11 @@ fun Context.getPrefTheme(preferences: PreferencesHelper): Themes {
             }
             ).get()
     } catch (e: Exception) {
-        ThemeUtil.convertNewThemes(preferences.context)
-        getPrefTheme(preferences)
+        if (retry) {
+            ThemeUtil.convertNewThemes(preferences.context)
+            getPrefTheme(preferences, retry = false)
+        } else {
+            Themes.DEFAULT
+        }
     }
 }

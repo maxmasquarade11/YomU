@@ -56,7 +56,7 @@ fun runCommand(command: String): String {
 
 // YomU 1.15: проход производительности — 5 патчей (см. AUDIT.md в корне комплекта).
 // versionCode инкрементируется вместе с каждым выпуском, чтобы обновление ставилось поверх 1.14.
-val _versionName = "1.0.1"
+val _versionName = "1.0.2"
 val betaCount by lazy {
     val betaTags = runCommand("git tag -l --sort=refname v${_versionName}-b*")
 
@@ -132,7 +132,7 @@ android {
         // R-class / source package — changing it would break the whole build).
         // Keep this value constant forever so future YomU builds update in place.
         applicationId = "app.yomu"
-        versionCode = 2
+        versionCode = 3
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -262,7 +262,7 @@ dependencies {
     implementation(platform(compose.bom))
     implementation(compose.bundles.compose)
     debugImplementation(compose.ui.tooling)
-    implementation(libs.compose.theme.adapter3)
+    implementation(libs.material.kolor)
     implementation(compose.webview)
 
     implementation(libs.flexbox)
@@ -381,6 +381,7 @@ tasks {
             "-opt-in=kotlin.ExperimentalStdlibApi",
             "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi",
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
             "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi",
             "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
             "-opt-in=androidx.compose.animation.ExperimentalAnimationApi",
