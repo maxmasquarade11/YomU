@@ -20,7 +20,6 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import androidx.multidex.MultiDex
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import coil3.ImageLoader
@@ -142,12 +141,13 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
         val scope = ProcessLifecycleOwner.get().lifecycleScope
 
-        networkPreferences.verboseLogging().changes()
-            .onEach { enabled ->
-                // FlexibleAdapter.enableLogs(if (enabled) Level.VERBOSE else Level.SUPPRESS)
-                Logger.setToDefault(buildLogWritersToAdd(storageManager.getLogsDirectory(), enabled))
-            }
-            .launchIn(scope)
+        scope.launchIO {
+            networkPreferences.verboseLogging().changes()
+                .collect { enabled ->
+                    // FlexibleAdapter.enableLogs(if (enabled) Level.VERBOSE else Level.SUPPRESS)
+                    Logger.setToDefault(buildLogWritersToAdd(storageManager.getLogsDirectory(), enabled))
+                }
+        }
 
         basePreferences.crashReport().changes()
             .onEach {
@@ -159,7 +159,9 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
             }
             .launchIn(scope)
 
-        setupNotificationChannels()
+        scope.launchIO {
+            setupNotificationChannels()
+        }
 
         // Off the main thread: parses one preference entry per library manga. Every accessor
         // calls ensureLoaded() as its first step, so nothing can observe a partially filled map.
@@ -249,7 +251,6 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        MultiDex.install(this)
     }
 
     override fun onLowMemory() {

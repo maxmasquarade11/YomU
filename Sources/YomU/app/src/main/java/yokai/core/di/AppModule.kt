@@ -66,6 +66,8 @@ fun appModule(app: Application) = module {
                     setPragma(db, "foreign_keys = ON")
                     setPragma(db, "journal_mode = WAL")
                     setPragma(db, "synchronous = NORMAL")
+                    setPragma(db, "temp_store = MEMORY")
+                    setPragma(db, "cache_size = -8000")
                 }
 
                 private fun setPragma(db: SupportSQLiteDatabase, pragma: String) {

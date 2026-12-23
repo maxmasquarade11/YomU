@@ -5,10 +5,10 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.changehandler.AnimatorChangeHandler
 import com.bluelinelabs.conductor.changehandler.FadeChangeHandler
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 
 /**
  * A variation of the original [FadeChangeHandler] that will cross fade two views, but keep
@@ -28,7 +28,8 @@ class FadeChangeHandler : AnimatorChangeHandler {
         toAddedToContainer: Boolean,
     ): Animator {
         val animator = AnimatorSet()
-        animator.interpolator = FastOutSlowInInterpolator()
+        animator.interpolator = CrossFadeChangeHandler.EMPHASIZED_DECELERATE
+        animator.duration = if (isPush) 220L else 180L
         if (to != null) {
             val start = if (toAddedToContainer) 0F else to.alpha
             animator.play(ObjectAnimator.ofFloat(to, View.ALPHA, start, 1f))

@@ -220,11 +220,17 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     fun getEstimatedLayout(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean, ignoreSearch: Boolean = false): Int {
         val hasLargeToolbar = includeLargeToolbar && useLargeToolbar && (!compactSearchMode || ignoreSearch)
         val appBarHeight = attrToolbarHeight * (if (includeSearchToolbar && hasLargeToolbar) 2 else 1)
-        val widthMeasureSpec = MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, MeasureSpec.AT_MOST)
-        val heightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        bigTitleView?.measure(widthMeasureSpec, heightMeasureSpec)
-        val textHeight = max(bigTitleView?.height ?: 0, bigTitleView?.measuredHeight ?: 0) +
-            (bigTitleView?.marginTop?.plus(bigView?.paddingBottom ?: 0) ?: 0)
+        val titleHeight = bigTitleView?.let { titleView ->
+            if (titleView.height > 0) {
+                titleView.height
+            } else {
+                val widthMeasureSpec = MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, MeasureSpec.AT_MOST)
+                val heightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+                titleView.measure(widthMeasureSpec, heightMeasureSpec)
+                titleView.measuredHeight
+            }
+        } ?: 0
+        val textHeight = titleHeight + (bigTitleView?.marginTop?.plus(bigView?.paddingBottom ?: 0) ?: 0)
         return appBarHeight + (if (hasLargeToolbar) textHeight else 0) +
             if (includeTabs) 48.dpToPx else 0
     }

@@ -114,11 +114,11 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
     companion object {
         // Splash screen
-        private const val SPLASH_MIN_DURATION = 500 // ms
+        private const val SPLASH_MIN_DURATION = 0 // ms
         // YomU: was 5000. The splash waited for the first library emission, so a large library on
         // a slow device kept the logo on screen for seconds. The grid now appears with its own
         // progress indicator instead of hiding behind the splash.
-        private const val SPLASH_MAX_DURATION = 1500 // ms
+        private const val SPLASH_MAX_DURATION = 1000 // ms
         private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
     }
 }

@@ -7,9 +7,9 @@ import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.changehandler.AnimatorChangeHandler
@@ -33,10 +33,13 @@ class CrossFadeChangeHandler : AnimatorChangeHandler {
         toAddedToContainer: Boolean,
     ): Animator {
         val animatorSet = AnimatorSet()
-        animatorSet.interpolator = FastOutSlowInInterpolator()
+        animatorSet.interpolator = EMPHASIZED_DECELERATE
         if (to != null) {
             val start = if (toAddedToContainer) 0F else to.alpha
             animatorSet.play(ObjectAnimator.ofFloat(to, View.ALPHA, start, 1f))
+            if (isPush) {
+                // Keep pure GPU-composited alpha + translationX (avoid full-screen scale rasterization)
+            }
         }
         if (from != null) {
             animatorSet.play(ObjectAnimator.ofFloat(from, View.ALPHA, 0f))
@@ -86,19 +89,19 @@ class CrossFadeChangeHandler : AnimatorChangeHandler {
             }
         }
         animatorSet.duration = if (isPush) {
-            200
+            200L
         } else {
-            try {
-                from?.let {
-                    val startX = from.width.toFloat() * 0.2f
-                    ((startX - it.x) / startX) * 150f
-                }?.roundToLong()
-            } catch (e: IllegalArgumentException) {
-                null
-            } ?: 150
+            from?.takeIf { it.width > 0 }?.let {
+                val startX = it.width.toFloat() * 0.2f
+                (((startX - it.x) / startX) * 150f).roundToLong().coerceIn(0L, 150L)
+            } ?: 150L
         }
-        animatorSet.doOnCancel { to?.x = 0f }
-        animatorSet.doOnEnd { to?.x = 0f }
+        animatorSet.doOnCancel {
+            to?.x = 0f
+        }
+        animatorSet.doOnEnd {
+            to?.x = 0f
+        }
         if (!isPush && from?.x != null && from.x != 0f &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         ) {
@@ -113,8 +116,15 @@ class CrossFadeChangeHandler : AnimatorChangeHandler {
 
     override fun resetFromView(from: View) {
         from.translationX = 0f
+        from.alpha = 1f
+        from.scaleX = 1f
+        from.scaleY = 1f
     }
 
     override fun copy(): ControllerChangeHandler =
         CrossFadeChangeHandler(animationDuration, removesFromViewOnPush)
+
+    companion object {
+        val EMPHASIZED_DECELERATE = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+    }
 }

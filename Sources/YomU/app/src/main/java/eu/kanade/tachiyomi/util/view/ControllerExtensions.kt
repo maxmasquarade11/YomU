@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.ui.main.TabbedInterface
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.util.system.ImageUtil
+import eu.kanade.tachiyomi.util.system.ThemeUtil
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
@@ -323,6 +324,7 @@ fun Controller.scrollViewWith(
     var lastY = 0f
     var fakeToolbarView: View? = null
     val preferences: PreferencesHelper by injectLazy()
+    var hideBottomNavOnScroll = preferences.hideBottomNavOnScroll().get()
     var fakeBottomNavView: View? = null
     if (!customPadding) {
         recycler.updatePaddingRelative(
@@ -420,6 +422,7 @@ fun Controller.scrollViewWith(
                 super.onChangeStart(controller, changeHandler, changeType)
                 isInView = changeType.isEnter
                 if (changeType.isEnter) {
+                    hideBottomNavOnScroll = preferences.hideBottomNavOnScroll().get()
                     activityBinding?.appBar?.hideBigView(
                         this@scrollViewWith is SmallToolbarInterface,
                         setTitleAlpha = this@scrollViewWith !is MangaDetailsController,
@@ -518,7 +521,7 @@ fun Controller.scrollViewWith(
                 activityBinding?.appBar?.updateAppBarAfterY(recycler)
                 activityBinding?.bottomNav?.let { bottomNav ->
                     if (bottomNav.isVisible && isInView) {
-                        if (preferences.hideBottomNavOnScroll().get()) {
+                        if (hideBottomNavOnScroll) {
                             bottomNav.translationY += dy
                             bottomNav.translationY = MathUtils.clamp(
                                 bottomNav.translationY,
@@ -551,6 +554,7 @@ fun Controller.scrollViewWith(
     }
 
     fun onScrollIdle() {
+        hideBottomNavOnScroll = preferences.hideBottomNavOnScroll().get()
         val activityBinding = activityBinding ?: return
         if (isControllerVisible && statusBarHeight > -1 &&
             activity != null && activityBinding.appBar.height > 0 &&
@@ -732,11 +736,22 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
         (this as? FloatingSearchInterface)?.showFloatingBar() == true && !includeTabView
     if (!isControllerVisible) return
     if (floatingBar) {
-        (activityBinding?.cardView as? CardView)?.setCardBackgroundColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+        val colorSurface = context.getResourceColor(R.attr.colorSurface)
+        val secondary = context.getResourceColor(R.attr.colorSecondary)
+        val isAmoled = ThemeUtil.isPitchBlack(context)
+        val searchBg = if (isAmoled) {
+            ColorUtils.blendARGB(Color.BLACK, secondary, 0.07f)
+        } else {
+            ColorUtils.blendARGB(colorSurface, secondary, 0.08f)
+        }
+        val searchStroke = ColorUtils.setAlphaComponent(secondary, if (isAmoled) 44 else 36)
+        (activityBinding?.cardView as? com.google.android.material.card.MaterialCardView)?.apply {
+            setCardBackgroundColor(searchBg)
+            strokeColor = searchStroke
+        }
         if (this !is SmallToolbarInterface && activityBinding?.appBar?.useLargeToolbar == true &&
             activityBinding?.appBar?.compactSearchMode != true
         ) {
-            val colorSurface = context.getResourceColor(R.attr.colorSurface)
             val color = ColorUtils.blendARGB(
                 colorSurface,
                 ColorUtils.setAlphaComponent(colorSurface, 0),
@@ -744,11 +759,15 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
             )
             activityBinding?.appBar?.backgroundColor = color
         } else {
-            activityBinding?.appBar?.backgroundColor = Color.TRANSPARENT
+            activityBinding?.appBar?.backgroundColor =
+                ColorUtils.setAlphaComponent(colorSurface, (value.coerceIn(0f, 1f) * 0.94f * 255).roundToInt())
         }
         if (activityBinding?.appBar?.isInvisible != true) {
-            activity?.window?.statusBarColor =
+            activity?.window?.statusBarColor = if (value > 0f) {
+                ColorUtils.setAlphaComponent(colorSurface, (0.94f * 255).roundToInt())
+            } else {
                 context.getResourceColor(AR.attr.statusBarColor)
+            }
         }
     } else {
         val color = ColorUtils.blendARGB(
