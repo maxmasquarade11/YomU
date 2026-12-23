@@ -1,5 +1,3 @@
-import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsPlugin
-import com.google.gms.googleservices.GoogleServicesPlugin
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
@@ -15,8 +13,6 @@ plugins {
     alias(kotlinx.plugins.serialization)
     alias(kotlinx.plugins.parcelize)
     alias(libs.plugins.aboutlibraries.android)
-    alias(libs.plugins.firebase.crashlytics) apply false
-    alias(libs.plugins.google.services) apply false
 }
 
 // AboutLibraries fetches SPDX license texts over plain HTTP with no timeout,
@@ -25,17 +21,6 @@ plugins {
 aboutLibraries {
     offlineMode = true
 }
-
-// Crashlytics/Google Services are tied to the upstream project's own Firebase
-// project (see app/src/standard/google-services.json — it only lists upstream's
-// own eu.kanade.tachiyomi.* package names). Since this build uses a different
-// applicationId (eu.kanade.tachiyomi.mod.*), those package names never match and
-// processStandardDebugGoogleServices fails the build. Disabled for personal builds;
-// re-enable and supply your own google-services.json if you want crash reporting.
-// if (gradle.startParameter.taskRequests.toString().contains("standard", true)) {
-//     apply<CrashlyticsPlugin>()
-//     apply<GoogleServicesPlugin>()
-// }
 
 fun runCommand(command: String): String {
     // Tolerant runner: if the command fails (e.g. git is not installed, or this
@@ -54,9 +39,7 @@ fun runCommand(command: String): String {
     }
 }
 
-// YomU 1.15: проход производительности — 5 патчей (см. AUDIT.md в корне комплекта).
-// versionCode инкрементируется вместе с каждым выпуском, чтобы обновление ставилось поверх 1.14.
-val _versionName = "1.0.2"
+val _versionName = "1.0.3"
 val betaCount by lazy {
     val betaTags = runCommand("git tag -l --sort=refname v${_versionName}-b*")
 
@@ -132,7 +115,7 @@ android {
         // R-class / source package — changing it would break the whole build).
         // Keep this value constant forever so future YomU builds update in place.
         applicationId = "app.yomu"
-        versionCode = 3
+        versionCode = 4
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -170,10 +153,21 @@ android {
             versionNameSuffix = "-d${commitCount}"
         }
         getByName("release") {
-            signingConfig = if (keystorePropsFile != null && keystoreFile?.exists() == true) {
-                signingConfigs.getByName("yomu")
-            } else {
-                signingConfigs.getByName("debug")
+            val hasReleaseKeystore = keystorePropsFile != null && keystoreFile?.exists() == true
+            val allowDebugReleaseSigning = providers.gradleProperty("yomuAllowDebugReleaseSigning")
+                .orNull?.toBoolean() == true
+            val releaseTaskRequested = gradle.startParameter.taskNames.any {
+                it.contains("Release", ignoreCase = true)
+            }
+            if (!hasReleaseKeystore && !allowDebugReleaseSigning && releaseTaskRequested) {
+                throw GradleException(
+                    "Release signing keystore not configured. Pass -PyomuSigningDir=<dir> or -PyomuAllowDebugReleaseSigning=true.",
+                )
+            }
+            signingConfig = when {
+                hasReleaseKeystore -> signingConfigs.getByName("yomu")
+                allowDebugReleaseSigning -> signingConfigs.getByName("debug")
+                else -> null
             }
             isShrinkResources = true
             isMinifyEnabled = true
@@ -272,11 +266,6 @@ dependencies {
 
     // Android X libraries
     implementation(androidx.bundles.androidx)
-
-    implementation(platform(libs.firebase))
-
-    implementation(libs.firebase.analytics)
-    implementation(libs.firebase.crashlytics)
 
     // ReactiveX
     implementation(libs.rxandroid)

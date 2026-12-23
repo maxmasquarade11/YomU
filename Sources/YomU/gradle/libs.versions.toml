@@ -40,9 +40,6 @@ disklrucache = { module = "com.jakewharton:disklrucache", version = "2.0.2" }
 fastadapter-extensions-binding = { module = "com.mikepenz:fastadapter-extensions-binding", version.ref = "fast_adapter" }
 fastadapter = { module = "com.mikepenz:fastadapter", version.ref = "fast_adapter" }
 konfetti-xml = { module = "nl.dionsegijn:konfetti-xml", version.ref = "konfetti" }
-firebase = { module = "com.google.firebase:firebase-bom", version = "33.7.0" }
-firebase-analytics = { module = "com.google.firebase:firebase-analytics-ktx" }
-firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics-ktx" }
 flexbox = { module = "com.google.android.flexbox:flexbox", version = "3.0.0" }
 flexible-adapter-ui = { module = "eu.davidea:flexible-adapter-ui", version.ref = "flexible-adapter-ui" }
 flexible-adapter = { module = "eu.davidea:flexible-adapter", version.ref = "flexible-adapter" }
@@ -114,8 +111,6 @@ voyager-screenmodel = { module = "cafe.adriel.voyager:voyager-screenmodel", vers
 [plugins]
 aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }
 aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }
-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version = "3.0.2" }
-google-services = { id = "com.google.gms.google-services", version = "4.4.2" }
 gradle-versions = { id = "com.github.ben-manes.versions", version = "0.67.0" }
 kotlinter = { id = "org.jmailen.kotlinter", version = "5.7.0" }
 moko = { id = "dev.icerock.mobile.multiplatform-resources", version.ref = "moko" }

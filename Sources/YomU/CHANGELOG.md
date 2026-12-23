@@ -1,64 +1,86 @@
 # Changelog
 
+Russian version: [CHANGELOG.ru.md](../../CHANGELOG.ru.md)
+
+## 1.0.3
+
+### Security
+- Added a confirmation dialog before adding a repository from `tachiyomi://add-repo?url=...` deep links; fixed warm deep-link handling in `MainActivity` by limiting the `!isTaskRoot` finish guard to `ACTION_MAIN` + `CATEGORY_LAUNCHER`.
+- Removed automatic tracker logout (`Anilist`, `Bangumi`, `MyAnimeList`, `Shikimori`) on empty or invalid OAuth callbacks.
+- Validated external URLs in `ReaderActivity` (`Intent.ACTION_VIEW`, `http`/`https` scheme, non-blank host).
+- Restricted `DisableIncognitoReceiver` (`RECEIVER_NOT_EXPORTED`, `setPackage`), set `CrashActivity` to `android:exported="false"`, and enabled `android.webkit.WebView.EnableSafeBrowsing`.
+
+### Fixed
+- Removed the forced `< 141` migration version reset in `App.kt`.
+- Removed the 2-minute `callTimeout` during update downloads in `AppDownloadInstallJob`, fixed stream/session cleanup, handled unknown `contentLength`, and abandoned install sessions on error.
+- Made `GithubRelease.info` nullable and added ABI-aware APK selection (`arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64` -> `universal` -> first `.apk`); fixed `-rc` and `-beta` prerelease ordering in `Version.kt` and expanded unit tests (`AppUpdateCheckerTest`, `GithubReleaseTest`).
+- Stopped `ExtensionManager` from clearing available extensions and update count on network failures, fixed `isObsolete` overwrite, and reduced private extension matching to O(n) on `Dispatchers.IO`.
+- Migrated `ReaderViewModel` to `viewModelScope` with cancellable chapter loading, fixed directory creation when saving or sharing spreads, and recycled intermediate `Bitmap` instances.
+- Added crash report persistence for background `LinkageError` in `GlobalExceptionHandler` and cached category names in `LibraryCategoryAdapter`.
+
+### Changed
+- Redesigned the manga details header (`manga_header_item.xml`, `MangaHeaderHolder.kt`): blurred backdrop, `118dp` cover with `16dp` corners, status/source pills, full-width primary reading button under the hero, balanced action row, and synopsis card with gradient fade.
+- Redesigned the extension repositories screen: localized title, paste/clear actions, one-tap Keiyoushi preset, and repository cards with copy URL and delete actions.
+- Redesigned the extensions bottom sheet and cards: removed the clipped double border when collapsed, faded the translucent `tabHighlightBackground` indicator with sheet progress, offset the update dot away from tab text, added tonal `Update all` and sort pills, `OBSOLETE`/`18+` badges, and an always-visible repositories toolbar action.
+- Removed unused Firebase Analytics/Crashlytics plugins, dependencies, and `CrashlyticsLogWriter`.
+- Hardened release signing in `app/build.gradle.kts` (requires `-PyomuSigningDir` or `-PyomuAllowDebugReleaseSigning=true`).
+- Moved the GitHub Actions CI workflow to the repository root (`.github/workflows/ci.yml`) and bumped the version to `1.0.3` (`versionCode 4`).
+
 ## 1.0.2
 
 ### Changed
-- Обновил зависимости: AndroidX (`appcompat 1.8.0`, `browser 1.10.0`, `constraintlayout 2.2.1`, `swiperefreshlayout 1.2.0`, `recyclerview 1.4.0`, `window 1.5.1`), `kotlinx-collections-immutable 0.5.2`, `koin 4.2.2`, `chucker 4.4.0`, `androidx.test.ext:junit 1.3.0`.
-- Заменил устаревший `accompanist-themeadapter-material3` на `material-kolor-material3 6.1.0` и добавил `coil3-compose` из существующего BOM Coil 3.
-- Перевёл Compose-тему на MaterialKolor и Material 3 Expressive (`MotionScheme.expressive()`) с плавной анимацией смены цветовой схемы и карточек выбора тем.
-- Переработал карточки выбора манга-парсеров и расширений: добавил скруглённые M3-карточки, подложки под иконки, подпись языка/статуса, тональную кнопку `Latest`, выделение закреплённых и последних источников.
-- Разнёс роли `colorSurfaceContainer*` и `colorOutlineVariant` в теме для корректного разделения карточек, диалогов и шторок на светлой, тёмной, AMOLED и цветных темах.
-- Обновил анимации переходов экранов на emphasized decelerate и добавил отклик нажатия на карточках и кнопке закрепления.
+- Updated dependencies: AndroidX (`appcompat 1.8.0`, `browser 1.10.0`, `constraintlayout 2.2.1`, `swiperefreshlayout 1.2.0`, `recyclerview 1.4.0`, `window 1.5.1`), `kotlinx-collections-immutable 0.5.2`, `koin 4.2.2`, `chucker 4.4.0`, `androidx.test.ext:junit 1.3.0`.
+- Replaced deprecated `accompanist-themeadapter-material3` with `material-kolor-material3 6.1.0` and added `coil3-compose` from the existing Coil 3 BOM.
+- Migrated the Compose theme to MaterialKolor and Material 3 Expressive (`MotionScheme.expressive()`) with smooth color-scheme transitions and updated theme picker cards.
+- Redesigned source and extension cards with rounded Material 3 surfaces, icon containers, language/status subtitles, tonal `Latest` button, and distinct styling for pinned and last-used sources.
+- Separated `colorSurfaceContainer*` and `colorOutlineVariant` theme roles across light, dark, AMOLED, and colored themes.
+- Updated screen transitions to emphasized decelerate and added press feedback on cards and pin buttons.
 
 ### Fixed
-- Восстановил `Project.generatedBuildDir` в `buildSrc`, чтобы чистый клон собирался без ошибок в `:i18n`.
-- Убрал жёстко заданный `LayoutDirection.Rtl` и небезопасный `!!` в теме Compose.
-- Исправил гонку иконок в `SourceHolder` при переиспользовании ViewHolder и некорректные `android:src` у текста свайп-подложки в `source_item.xml`.
-- Скрыл свайп-подложки `start_view` / `end_view` в `source_item.xml` до начала свайпа и сделал фон карточек непрозрачным, чтобы красный фон не просвечивал вокруг карточек.
-- Добавил отдельные роли `colorSurfaceContainer*` и `colorOutlineVariant` для AMOLED-темы и подложку статус-бара при прокрутке, чтобы заголовки секций не наезжали на часы и системные иконки.
-- Убрал дублирующую подпись у локального источника в списке парсеров.
-- Убрал метку «Бета» у настройки «Показывать контент в области выреза», старых настроек выреза и «Автодобавление id».
-- Переработал цвет строки поиска на AMOLED: заменил серый фон на тёмный с лёгким оттенком акцента темы и тонкой обводкой.
-- Переработал блоки дополнительной информации в настройках (`preference_info_yomu.xml`) в аккуратные M3-карточки без лишнего отступа.
-- Обновил оформление читалки: скруглённую панель навигации, шторку глав, строки глав и индикатор страницы.
-- Переработал экран статистики и карточки детальной статистики в сетку из M3-карточек (Bento) с выделением основных метрик и графиков.
-- Исправил выравнивание языка, версии, даты и бейджа `18+` в карточках расширений по одной базовой линии.
-- Переработал экран «Доп. информация»: перенёс карточку версии наверх, перевёл её на тёмную поверхность с нейтральной обводкой, убрал подпись «Персональная сборка» и добавил иконки ко всем пунктам.
-- Переработал экран «Недавние» и «Обновления»: обновил карточки глав, раскрытые подглавы и заголовки секций в стиле M3.
-- Убрал разделитель между карточками в «Недавних», перенёс строку времени последнего обновления под заголовок секции без обрезания и лишних отступов.
-- Убрал вкладки «Группировать» и «Все» в «Недавних» (оставил «История» и «Обновления»).
-- Сделал показ окна «Обновлено до vX» строго один раз при обновлении версии.
-- Убрал дублирующий заголовок в шторке расширений и упростил экран добавления репозиториев (кнопка вставки из буфера обмена и карточки M3).
-- Добавил скрытые категории в настройках библиотеки.
-- Добавил выбор стороны кнопки быстрого чтения на обложках в библиотеке (слева/справа).
-- Добавил динамический акцент ползунка в читалке от цвета обложки (с переключателем в настройках читалки).
-- Добавил чипы сохранённых поисков в каталоге парсера.
-- Убрал замедления интерфейса: кешировал цвета карточек в `SourceAdapter`, убрал лишние touch-анимации при скролле, убрал полноэкранный `scale` в `CrossFadeChangeHandler` и `animateColorScheme` при монтировании Compose-экранов.
-- Исправил утечку корутин в `SourcePresenter.onDestroy()` и кеширование `enabledLanguages` в `SourceAdapter`.
-- Исправил возможный отрицательный `duration` и сброс `alpha`/`scale` в `CrossFadeChangeHandler`.
-- Добавил `recycle()` для `TypedArray` и защиту от рекурсии в `ThemeUtil`, зажал `appBar.alpha` в `BrowseController` в диапазоне `0f..1f`.
-- Исправил наложение чёрного AMOLED-фона на светлую тему при включённом системном тёмном режиме (`ThemeUtil.isDarkMode` / `isPitchBlack`).
-- Доработал оформление карточки манги, списка глав, библиотеки (карточка продолжения чтения, сетка, заголовки категорий), строки поиска в парсере и экранов настроек.
-- Убрал разделительную линию между карточками в «Расширениях» (`RecyclerWithScrollerView`).
-- Выровнял сегментированный переключатель вкладок в «Недавних» (симметричная концентрическая обводка пилюли) и убрал лишний пустой отступ над заголовком даты (`DateItem`).
-- Ускорил холодный запуск (среднее время на `RMX3851` снизилось с `1140 мс` до `899 мс`, минимум `649 мс`): убрал искусственную задержку сплэш-скрина, вынес инициализацию логов и каналов уведомлений с главного потока, убрал лишний `MultiDex.install`.
-- Ускорил работу с БД (`temp_store = MEMORY`, `cache_size = -8000`) и прокрутку 120 Гц: убрал `bigTitleView.measure()` на каждый кадр скролла, закэшировал чтение настроек при прокрутке, добавил `setItemViewCacheSize(20)`, кэширование параметров/иконок/цветов в `LibraryGridHolder`, `RecentMangaHolder`, `ExtensionHolder`, `ChapterUtil` и ленивую загрузку скрытых глав в «Недавних».
-- Снизил потребление памяти на старте (`TOTAL PSS`: `105.4 МБ → 79.7 МБ`).
+- Restored `Project.generatedBuildDir` in `buildSrc` so clean clones build `:i18n` without errors.
+- Removed hardcoded `LayoutDirection.Rtl` and unsafe `!!` in the Compose theme.
+- Fixed icon race conditions in `SourceHolder` during ViewHolder reuse and invalid `android:src` attributes on swipe-backdrop text in `source_item.xml`.
+- Hid `start_view` / `end_view` swipe backdrops in `source_item.xml` until swipe starts and made card backgrounds opaque.
+- Added distinct `colorSurfaceContainer*` and `colorOutlineVariant` roles for AMOLED and a status-bar scrim on scroll so section headers do not clash with system icons.
+- Removed duplicate subtitle text on the local source item.
+- Removed Beta labels from display cutout settings and auto-ID settings.
+- Replaced the grey AMOLED search bar background with a dark surface subtly tinted by the theme accent and outlined.
+- Redesigned settings info cards (`preference_info_yomu.xml`) into compact Material 3 cards.
+- Updated reader chrome: rounded navigation bar, chapters sheet, chapter rows, and page indicator.
+- Redesigned statistics and detailed statistics screens into a Material 3 Bento card grid.
+- Baseline-aligned language, version, date, and `18+` badge on extension cards.
+- Redesigned the About screen: moved the version card to the top on a dark surface with a neutral stroke, removed the personal build label, and added icons to all rows.
+- Redesigned Recents and Updates screens: updated chapter cards, expanded sub-chapters, and section headers.
+- Removed the divider between Recents cards and moved the last-updated timestamp under the section header without clipping or excess spacing.
+- Removed the Group and All tabs in Recents, keeping History and Updates.
+- Restricted the "Updated to vX" sheet to appear once per version.
+- Removed the duplicate header in the extensions bottom sheet and simplified adding repositories with clipboard paste and Material 3 cards.
+- Added hidden categories in library settings.
+- Added quick-read button side selection (left/right) on library covers.
+- Added dynamic cover-accent tinting for the reader slider with a toggle in reader settings.
+- Added saved search chips in parser browse.
+- Reduced UI jank: cached card colors in `SourceAdapter`, removed redundant touch animations during scroll, removed full-screen `scale` in `CrossFadeChangeHandler`, and avoided `animateColorScheme` on Compose screen mount.
+- Fixed a coroutine leak in `SourcePresenter.onDestroy()` and cached `enabledLanguages` in `SourceAdapter`.
+- Fixed potential negative `duration` and `alpha`/`scale` resets in `CrossFadeChangeHandler`.
+- Added `TypedArray.recycle()` and recursion guards in `ThemeUtil`; clamped `appBar.alpha` in `BrowseController` to `0f..1f`.
+- Fixed AMOLED black backgrounds bleeding into light themes when system dark mode is enabled (`ThemeUtil.isDarkMode` / `isPitchBlack`).
+- Polished manga details, chapter list, library (continue reading card, grid, category headers), parser search bar, and settings screens.
+- Removed the divider line between extension cards (`RecyclerWithScrollerView`).
+- Aligned the segmented tab switcher in Recents with concentric pill borders and removed extra top spacing above `DateItem`.
+- Improved cold start time (`1140 ms` -> `899 ms` avg, `649 ms` min): removed the artificial splash delay, moved log directory and notification channel initialization off the main thread, and removed redundant `MultiDex.install`.
+- Sped up SQLite (`temp_store = MEMORY`, `cache_size = -8000`) and 120 Hz scrolling: eliminated per-frame `bigTitleView.measure()`, cached scroll-time preference reads, set `setItemViewCacheSize(20)`, cached params/icons/colors in `LibraryGridHolder`, `RecentMangaHolder`, `ExtensionHolder`, and `ChapterUtil`, and deferred hidden sub-chapter inflation in Recents.
+- Reduced idle startup memory (`TOTAL PSS`: `105.4 MB` -> `79.7 MB`).
 
 ## 1.0.1
 
 ### Fixed
-- Themes: Material 3 surface containers, cards, dialogs, menus and snackbars now use the selected
-  theme colors on light, dark, AMOLED and colored themes.
-- Theme contrast: corrected text and icon contrast on Flat Lime, Teal/Sapphire, Lavender, Tako,
-  Yotsuba and Doki.
+- Themes: Material 3 surface containers, cards, dialogs, menus and snackbars now use the selected theme colors on light, dark, AMOLED and colored themes.
+- Theme contrast: corrected text and icon contrast on Flat Lime, Teal/Sapphire, Lavender, Tako, Yotsuba and Doki.
 - About: removed the divider line inside the version card.
-- Extensions: Keiyoushi-signed extensions are trusted automatically after a fresh install or backup
-  restore.
+- Extensions: Keiyoushi-signed extensions are trusted automatically after a fresh install or backup restore.
 
 ### Added
-- GitHub update checks: automatic daily check, manual check in About, update dialog, APK download
-  and install.
+- GitHub update checks: automatic daily check, manual check in About, update dialog, APK download and install.
 - GitHub repository and Releases links in About.
 - Localized update notes on the "Updated to" sheet (English, Russian, Ukrainian).
 
@@ -67,15 +89,10 @@
 Initial release.
 
 ### Changes
-- Reader: paged and continuous modes, double pages, page splitting, border cropping, colour filters,
-  brightness, fullscreen, tap zones and volume-key navigation; top bar and bottom navigation overlay;
-  page slider with dots and page label; page indicator that fades after two seconds; chapter progress
-  in the chapters sheet; last-page resume for read chapters.
-- Performance: fewer offscreen decoded pages, capped parallel fetch/decode workers, cover memory
-  cache limited to 10% of heap, deterministic bitmap release.
+- Reader: paged and continuous modes, double pages, page splitting, border cropping, colour filters, brightness, fullscreen, tap zones and volume-key navigation; top bar and bottom navigation overlay; page slider with dots and page label; page indicator that fades after two seconds; chapter progress in the chapters sheet; last-page resume for read chapters.
+- Performance: fewer offscreen decoded pages, capped parallel fetch/decode workers, cover memory cache limited to 10% of heap, deterministic bitmap release.
 - Library: "Continue reading" item for the most recent unfinished chapter.
 - Manga details: cover-color accent, genre chips, chapter rows.
 - Sources: compact source rows and Latest action.
-- Extensions: support for the current Keiyoushi repository layout (`index.pb` without `repo.json`)
-  and legacy JSON repositories; obsolete status cleared after repository refresh.
+- Extensions: support for the current Keiyoushi repository layout (`index.pb` without `repo.json`) and legacy JSON repositories; obsolete status cleared after repository refresh.
 - Toolchain: AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.21, Compose BOM 2026.11.01, compileSdk 37.2.

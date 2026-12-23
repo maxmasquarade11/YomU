@@ -3,7 +3,7 @@
   <h1>YomU</h1>
   <p>Android manga reader built on the Tachiyomi/Mihon ecosystem.</p>
   <p>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.2-blue" alt="Version" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.3-blue" alt="Version" /></a>
     <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84" alt="Android" /></a>
     <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.4-7f52ff" alt="Kotlin" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-lightgrey" alt="License" /></a>
@@ -20,12 +20,12 @@ downloads, statistics and local/remote backups.
 | Area | Summary |
 |---|---|
 | **Reader** | Paged (RTL/LTR/vertical) and continuous/webtoon modes, double pages, splitting, border crop, colour filters, custom brightness, tap zones, volume keys, dynamic cover-accent slider, rounded navigation bar and chapters sheet. |
-| **Library** | Grid and list layouts, categories, hidden categories, search, filters, sorting, continue reading card, configurable quick-read button side (left/right). |
+| **Library** | Grid and list layouts, categories, hidden categories, search, filters, sorting, continue reading card, redesigned manga details header, configurable quick-read button side (left/right). |
 | **Recents & Updates** | Two-tab segmented switcher (History and Updates), grouped sub-chapters, swipe actions, library update timestamp. |
-| **Sources & Extensions** | Material 3 source and extension cards, saved search chips in parser browse, Keiyoushi `index.pb` and legacy JSON repositories, automatic trust for Keiyoushi-signed extensions, clipboard paste when adding repos. |
+| **Sources & Extensions** | Material 3 source and extension cards, clean collapsed peek bar and M3 pill tab highlight, saved search chips in parser browse, Keiyoushi `index.pb` and legacy JSON repositories, automatic trust for Keiyoushi-signed extensions, redesigned repositories screen (one-tap Keiyoushi preset, copy/paste, confirmation prompt for `tachiyomi://add-repo` links). |
 | **Themes** | Material 3 Expressive and MaterialKolor schemes across light, dark, AMOLED and colored themes with separated surface container and outline roles. |
 | **Statistics** | Bento grid layout with key reading metrics and breakdown cards. |
-| **Updates** | Automatic daily and manual GitHub Releases check, in-app APK download and install, one-time changelog sheet per version. |
+| **Updates** | Automatic daily and manual GitHub Releases check, ABI-aware APK selection and download without a 2-minute timeout, one-time changelog sheet per version. |
 
 ## Stack
 
@@ -62,7 +62,7 @@ YomU reads `index.pb` directly; `repo.json` and `index.min.json` are not require
 - **120 Hz scrolling:** eliminated per-frame `bigTitleView.measure()` and scroll-time preference reads, set `setItemViewCacheSize(20)` on primary lists, cached theme colors/icons/layout params in ViewHolders, deferred hidden chapter inflation in Recents.
 - **Memory:** cover memory cache capped at 10% of heap; decoded reader page bitmaps released offscreen and on close.
 
-Measured on `RMX3851` (120 Hz, `8.33 ms` frame budget), comparing `1.0.2` baseline vs final build:
+Measured at 120 Hz (`8.33 ms` frame budget), comparing `1.0.2` baseline vs final build:
 
 | Metric | Baseline | Final `1.0.2` |
 |---|---|---|
@@ -78,7 +78,7 @@ Download the universal APK from [GitHub Releases](https://github.com/maxmasquara
 Included ABIs: `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`.
 
 ```bash
-adb install -r YomU-1.0.2-universal.apk
+adb install -r YomU-1.0.3-universal.apk
 ```
 
 ## Build from source
@@ -100,13 +100,20 @@ cd Sources\YomU
 
 Output: `Sources/YomU/app/build/outputs/apk/standard/release/app-standard-universal-release.apk`.
 
-Release signing uses a local keystore configuration outside the repository. Configure your own signing key via `-PyomuSigningDir=<path>` or in `app/build.gradle.kts`.
+Release signing uses a local keystore configuration outside the repository. Release builds require `-PyomuSigningDir=<path>` (or `-PyomuAllowDebugReleaseSigning=true` for local unsigned testing).
+
+Run unit tests with:
+
+```bash
+cd Sources/YomU
+./gradlew :app:testStandardDebugUnitTest
+```
 
 ## Project structure
 
 ```text
 Sources/YomU/      Android application sources (Kotlin, Jetpack Compose, XML)
-CHANGELOG.md       Release notes
+CHANGELOG.md, CHANGELOG.ru.md  Release notes (EN / RU)
 LICENSE, NOTICE    License and third-party notices
 ```
 
