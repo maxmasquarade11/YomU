@@ -363,7 +363,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
         onBackPressedDispatcher.addCallback(backPressedCallback!!)
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
-        if (!isTaskRoot && this !is SearchActivity) {
+        if (!isTaskRoot &&
+            this !is SearchActivity &&
+            intent?.action == Intent.ACTION_MAIN &&
+            intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
             finish()
             return
         }
@@ -1017,7 +1021,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 try {
                     val result = updateChecker.checkForUpdate(this@MainActivity)
                     if (result is AppUpdateResult.NewUpdate) {
-                        val body = result.release.info
+                        val body = result.release.info.orEmpty()
                         val url = result.release.downloadLink
                         val isBeta = result.release.preRelease == true
 
@@ -1558,6 +1562,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     private fun whatsNewText(): String = when (BuildConfig.VERSION_CODE) {
         2 -> getString(MR.strings.whats_new_1_0_1)
         3 -> getString(MR.strings.whats_new_1_0_2)
+        4 -> getString(MR.strings.whats_new_1_0_3)
         else -> getString(MR.strings.whats_new_default, BuildConfig.VERSION_NAME)
     }
 

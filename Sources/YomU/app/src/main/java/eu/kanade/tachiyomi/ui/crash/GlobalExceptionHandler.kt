@@ -50,6 +50,7 @@ class GlobalExceptionHandler private constructor(
             exception is LinkageError &&
             exception !is ExceptionInInitializerError
         ) {
+            persistCrashReport(thread, exception)
             Logger.e(exception) { "Recovered from a background LinkageError (likely an outdated extension/source)" }
             Handler(Looper.getMainLooper()).post {
                 applicationContext.toast(

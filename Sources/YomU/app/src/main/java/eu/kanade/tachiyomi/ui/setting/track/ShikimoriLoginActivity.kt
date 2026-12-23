@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.setting.track
 
 import android.net.Uri
 import androidx.lifecycle.lifecycleScope
+import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.util.system.launchIO
 class ShikimoriLoginActivity : BaseOAuthLoginActivity() {
 
@@ -13,7 +14,7 @@ class ShikimoriLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackManager.shikimori.logout()
+            Logger.w { "Shikimori OAuth callback missing code; keeping existing session" }
             returnToSettings()
         }
     }

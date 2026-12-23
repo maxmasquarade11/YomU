@@ -31,8 +31,6 @@ import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.util.DebugLogger
-import com.google.firebase.crashlytics.ktx.crashlytics
-import com.google.firebase.ktx.Firebase
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager
 import eu.kanade.tachiyomi.core.preference.Preference
@@ -68,7 +66,6 @@ import org.koin.core.context.startKoin
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.core.CrashlyticsLogWriter
 import yokai.core.RollingUniFileLogWriter
 import yokai.core.di.appModule
 import yokai.core.di.domainModule
@@ -149,16 +146,6 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
                 }
         }
 
-        basePreferences.crashReport().changes()
-            .onEach {
-                try {
-                    Firebase.crashlytics.setCrashlyticsCollectionEnabled(it)
-                } catch (e: Exception) {
-                    // Probably already enabled/disabled
-                }
-            }
-            .launchIn(scope)
-
         scope.launchIO {
             setupNotificationChannels()
         }
@@ -198,7 +185,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
                         val pendingIntent = PendingIntent.getBroadcast(
                             this@App,
                             0,
-                            Intent(ACTION_DISABLE_INCOGNITO_MODE),
+                            Intent(ACTION_DISABLE_INCOGNITO_MODE).setPackage(packageName),
                             PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
                         )
                         setContentIntent(pendingIntent)
@@ -229,7 +216,6 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
             Preference.appStateKey("last_version_code"),
             0,
         )
-        if (preference.get() < 141) preference.set(0)
 
         Logger.i { "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE}" }
         Migrator.initialize(
@@ -277,7 +263,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
                     this@App,
                     this,
                     IntentFilter(ACTION_DISABLE_INCOGNITO_MODE),
-                    ContextCompat.RECEIVER_EXPORTED,
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 registered = true
             }
@@ -341,13 +327,6 @@ fun buildLogWritersToAdd(
     logPath: UniFile?,
     isVerbose: Boolean,
 ) = buildList {
-    // YomU: the Firebase/Crashlytics Gradle plugins are disabled for this fork (there is no
-    // google-services.json for applicationId "app.yomu"), so Firebase never initialises.
-    // CrashlyticsLogWriter would therefore throw-and-swallow an exception on EVERY Info-or-higher
-    // log line in a release build — a silent but constant performance drain. Not registered.
-    // To re-enable: add your own google-services.json, re-enable the plugins in app/build.gradle.kts,
-    // then restore `if (!BuildConfig.DEBUG) add(CrashlyticsLogWriter())` here.
-
     if (logPath != null) add(RollingUniFileLogWriter(logPath = logPath, isVerbose = isVerbose))
 }
 

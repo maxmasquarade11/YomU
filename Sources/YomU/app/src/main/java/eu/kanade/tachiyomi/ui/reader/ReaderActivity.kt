@@ -1961,9 +1961,14 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     private fun handleIntentAction(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_VIEW) return false
         val uri = intent.data ?: return false
+        val scheme = uri.scheme
+        if ((!scheme.equals("http", ignoreCase = true) && !scheme.equals("https", ignoreCase = true)) || uri.host.isNullOrBlank()) {
+            return false
+        }
         if (!viewModel.canLoadUrl(uri)) {
-            openInBrowser(intent.data!!.toString(), true)
+            openInBrowser(uri.toString(), true)
             finishAfterTransition()
             return true
         }

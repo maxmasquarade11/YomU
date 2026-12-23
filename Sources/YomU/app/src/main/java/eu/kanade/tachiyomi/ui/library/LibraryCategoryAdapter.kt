@@ -160,6 +160,7 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
     suspend fun performFilterAsync() {
         // Positions (and their bubble texts) are invalidated with the dataset.
         bubbleTextCache.clear()
+        mangaCategoryNameCache.clear()
         val s = getFilter(String::class.java)
         val includeContinue = s.isNullOrBlank() && continueItem?.entry != null
         if (s.isNullOrBlank()) {
@@ -206,6 +207,7 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
      * so all data shown in a bubble is still single-source-of-truth per refresh.
      */
     private var bubbleTextCache: MutableMap<Int, String> = HashMap()
+    private val mangaCategoryNameCache: MutableMap<Long, String> = HashMap()
 
     override fun onCreateBubbleText(position: Int): String {
         return bubbleTextCache.getOrPut(position) { computeBubbleText(position) }
@@ -227,10 +229,12 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                 } else {
                     when (getSort(position)) {
                         LibrarySort.DragAndDrop -> {
-                            if (item.header.category.isDynamic && item.manga.id != null) {
-                                // FIXME: Don't do blocking
-                                val category = runBlocking { getCategories.awaitByMangaId(item.manga.id!!) }.firstOrNull()?.name
-                                category ?: context.getString(MR.strings.default_value)
+                            val mangaId = item.manga.id
+                            if (item.header.category.isDynamic && mangaId != null) {
+                                mangaCategoryNameCache.getOrPut(mangaId) {
+                                    runBlocking { getCategories.awaitByMangaId(mangaId) }.firstOrNull()?.name
+                                        ?: context.getString(MR.strings.default_value)
+                                }
                             } else {
                                 val title = item.manga.title
                                 if (preferences.removeArticles().get()) {

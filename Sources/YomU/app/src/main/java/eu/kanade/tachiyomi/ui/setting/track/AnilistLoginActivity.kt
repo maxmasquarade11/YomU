@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.setting.track
 
 import android.net.Uri
 import androidx.lifecycle.lifecycleScope
+import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.util.system.launchIO
 
 class AnilistLoginActivity : BaseOAuthLoginActivity() {
@@ -15,7 +16,7 @@ class AnilistLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackManager.aniList.logout()
+            Logger.w { "AniList OAuth callback missing access token; keeping existing session" }
             returnToSettings()
         }
     }
