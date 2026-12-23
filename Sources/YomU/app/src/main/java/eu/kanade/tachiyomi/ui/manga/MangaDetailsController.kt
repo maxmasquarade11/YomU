@@ -447,6 +447,7 @@ class MangaDetailsController :
             MangaDetailsDivider(view.context),
         )
         binding.recycler.setHasFixedSize(true)
+        binding.recycler.setItemViewCacheSize(20)
         val appbarHeight = activityBinding?.appBar?.attrToolbarHeight ?: 0
         val offset = 10.dpToPx
         binding.swipeRefresh.setDistanceToTriggerSync(70.dpToPx)

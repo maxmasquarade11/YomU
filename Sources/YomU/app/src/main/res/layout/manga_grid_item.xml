@@ -19,6 +19,7 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card"
             android:layout_width="match_parent"
+            app:cardCornerRadius="12dp"
             app:strokeColor="@color/library_stroke_selector"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
@@ -166,14 +167,15 @@
             android:layout_marginEnd="6dp"
             android:layout_marginBottom="4dp"
             android:orientation="vertical"
-            android:layout_height="31sp">
+            android:layout_height="34sp">
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/title"
                 style="?textAppearanceBodySmall"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                app:lineHeight="15sp"
+                android:fontFamily="sans-serif-medium"
+                app:lineHeight="16sp"
                 android:maxLines="2"
                 android:textColor="@color/library_comfortable_title_selector"
                 app:layout_constraintBottom_toTopOf="@+id/subtitle"

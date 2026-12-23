@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/reader_chapter_layout"
     android:layout_width="match_parent"
-    android:layout_height="60dp"
+    android:layout_height="64dp"
     android:background="@drawable/transparent_item_selector"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent"
@@ -18,7 +18,9 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="12dp"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
+        android:textSize="14.5sp"
         app:layout_constraintBottom_toTopOf="@id/chapter_subtitle"
         app:layout_constraintEnd_toStartOf="@id/bookmark_button"
         app:layout_constraintStart_toStartOf="parent"
@@ -34,6 +36,8 @@
         android:layout_marginBottom="12dp"
         android:ellipsize="end"
         android:maxLines="1"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/bookmark_button"
         app:layout_constraintStart_toStartOf="parent"
@@ -42,8 +46,8 @@
 
     <FrameLayout
         android:id="@+id/bookmark_button"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_marginEnd="12dp"
         android:background="@drawable/round_ripple"
         android:clickable="true"
@@ -55,8 +59,8 @@
 
         <ImageView
             android:id="@+id/bookmark_image"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_bookmark_border_24dp"
             app:tint="@color/material_on_background_disabled" />
@@ -84,6 +88,7 @@
         android:max="100"
         android:progressTint="?attr/colorSecondary"
         android:progressBackgroundTint="?attr/colorSurfaceVariant"
+        app:trackCornerRadius="4dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/bookmark_button"

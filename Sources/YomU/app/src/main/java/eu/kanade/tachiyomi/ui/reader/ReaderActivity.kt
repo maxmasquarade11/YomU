@@ -1236,6 +1236,18 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      * and the binding.toolbar title.
      */
     private fun setManga(manga: Manga) {
+        if (preferences.readerDynamicTheme().get()) {
+            val accent = eu.kanade.tachiyomi.util.manga.MangaCoverMetadata.getVibrantColor(manga.id)
+                ?: eu.kanade.tachiyomi.util.manga.MangaCoverMetadata.getColors(manga.id)?.first
+            if (accent != null) {
+                val csl = android.content.res.ColorStateList.valueOf(accent)
+                binding.readerNav.pageSeekbar.thumbTintList = csl
+                binding.readerNav.pageSeekbar.trackActiveTintList = csl
+                binding.readerNav.pageSeekbar.haloTintList = android.content.res.ColorStateList.valueOf(
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 48),
+                )
+            }
+        }
         val prevViewer = viewer
         val noDefault = manga.viewer_flags == -1
         val mangaViewer = viewModel.getMangaReadingMode()

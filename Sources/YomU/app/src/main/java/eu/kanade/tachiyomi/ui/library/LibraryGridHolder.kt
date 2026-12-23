@@ -43,6 +43,11 @@ class LibraryGridHolder(
 ) : LibraryHolder(view, adapter) {
 
     private val binding = MangaGridItemBinding.bind(view)
+    private val isCompact = compact
+    private val defaultBgColor = view.context.getResourceColor(R.attr.background)
+    private val defaultTextColor = view.context.getResourceColor(R.attr.colorOnBackground)
+    private var lastShowOutline: Boolean? = null
+    private var lastPlayGravity: Int = -1
 
     /**
      * Cover identity whose request is currently attached to the thumbnail, and whether it
@@ -62,11 +67,6 @@ class LibraryGridHolder(
         } else {
             binding.compactTitle.isVisible = false
             binding.gradient.isVisible = false
-            listOf(binding.playLayout, binding.playButton).forEach {
-                it.updateLayoutParams<FrameLayout.LayoutParams> {
-                    gravity = Gravity.BOTTOM or Gravity.END
-                }
-            }
         }
     }
 
@@ -78,16 +78,30 @@ class LibraryGridHolder(
      */
     override fun onSetValues(item: LibraryItem) {
         // Update the title and subtitle of the manga.
-        setCards(adapter.showOutline, binding.card, binding.unreadDownloadBadge.root)
+        if (lastShowOutline != adapter.showOutline) {
+            lastShowOutline = adapter.showOutline
+            setCards(adapter.showOutline, binding.card, binding.unreadDownloadBadge.root)
+        }
         binding.playButton.transitionName = "library chapter $bindingAdapterPosition transition"
+        val alignStart = adapter.startReadingButtonLeft
+        val horizontalGravity = if (alignStart) Gravity.START else Gravity.END
+        val verticalGravity = if (isCompact) Gravity.TOP else Gravity.BOTTOM
+        val playGravity = verticalGravity or horizontalGravity
+        if (lastPlayGravity != playGravity) {
+            lastPlayGravity = playGravity
+            binding.playLayout.updateLayoutParams<FrameLayout.LayoutParams> {
+                gravity = playGravity
+            }
+            binding.playButton.updateLayoutParams<FrameLayout.LayoutParams> {
+                gravity = playGravity
+            }
+        }
         binding.constraintLayout.isVisible = !item.manga.isBlank()
         binding.title.text = item.manga.title.highlightText(item.filter, color)
         binding.behindTitle.text = item.manga.title
         val mangaColor = item.manga.dominantCoverColors
-        binding.coverConstraint.backgroundColor = mangaColor?.first ?: itemView.context.getResourceColor(R.attr.background)
-        binding.behindTitle.setTextColor(
-            mangaColor?.second ?: itemView.context.getResourceColor(R.attr.colorOnBackground),
-        )
+        binding.coverConstraint.backgroundColor = mangaColor?.first ?: defaultBgColor
+        binding.behindTitle.setTextColor(mangaColor?.second ?: defaultTextColor)
         val authorArtist = if (item.manga.author == item.manga.artist || item.manga.artist.isNullOrBlank()) {
             item.manga.author?.trim() ?: ""
         } else {
@@ -98,14 +112,16 @@ class LibraryGridHolder(
         }
         binding.subtitle.text = authorArtist.highlightText(item.filter, color)
 
-        binding.compactTitle.text = binding.title.text?.toString()?.highlightText(item.filter, color)
-
-        binding.title.post {
-            val hasAuthorInFilter =
-                item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
-            binding.subtitle.isVisible =
-                (binding.title.lineCount <= 1 || hasAuthorInFilter) && authorArtist.isNotBlank()
-            binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
+        if (isCompact) {
+            binding.compactTitle.text = binding.title.text?.toString()?.highlightText(item.filter, color)
+        } else {
+            binding.title.post {
+                val hasAuthorInFilter =
+                    item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
+                binding.subtitle.isVisible =
+                    (binding.title.lineCount <= 1 || hasAuthorInFilter) && authorArtist.isNotBlank()
+                binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
+            }
         }
 
         setUnreadBadge(binding.unreadDownloadBadge.badgeView, item)
@@ -136,13 +152,19 @@ class LibraryGridHolder(
 
     fun setSelected(isSelected: Boolean) {
         with(binding) {
-            card.strokeWidth = when {
+            val targetStrokeWidth = when {
                 isSelected -> 3.dpToPx
                 adapter.showOutline -> 1.dpToPx
                 else -> 0
             }
-            arrayOf(card, unreadDownloadBadge.root, title, subtitle).forEach {
-                it.isSelected = isSelected
+            if (card.strokeWidth != targetStrokeWidth) {
+                card.strokeWidth = targetStrokeWidth
+            }
+            if (card.isSelected != isSelected) {
+                card.isSelected = isSelected
+                unreadDownloadBadge.root.isSelected = isSelected
+                title.isSelected = isSelected
+                subtitle.isSelected = isSelected
             }
         }
     }

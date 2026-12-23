@@ -7,7 +7,7 @@
     android:layout_height="300dp"
     android:background="@drawable/bottom_sheet_rounded_background"
     android:orientation="vertical"
-    app:behavior_peekHeight="60dp"
+    app:behavior_peekHeight="64dp"
     app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -21,8 +21,8 @@
             android:id="@+id/pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:alpha="0.25"
+            android:layout_marginTop="6dp"
+            android:alpha="0.35"
             android:contentDescription="@string/drag_handle"
             android:src="@drawable/draggable_pill"
             app:layout_constraintEnd_toEndOf="parent"
@@ -179,5 +179,6 @@
         android:alpha="0"
         android:background="@android:color/transparent"
         android:clipToPadding="false"
+        android:paddingVertical="6dp"
         tools:listitem="@layout/reader_chapter_item" />
 </eu.kanade.tachiyomi.ui.reader.chapter.ReaderChapterSheet>

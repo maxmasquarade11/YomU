@@ -239,10 +239,17 @@ class LibraryPresenter(
                 getLibraryFlow(),
                 fetchLibrary,
             ) { data, _ ->
-                categories = data.categories
+                val hiddenIds = preferences.hiddenCategories().get()
+                val visibleCategories = data.categories.filterNot { it.id?.toString() in hiddenIds }
+                val applyHidden = hiddenIds.isNotEmpty() && visibleCategories.isNotEmpty()
+                categories = if (applyHidden) visibleCategories else data.categories
                 allCategories = data.allCategories
 
-                data.items
+                if (applyHidden) {
+                    data.items.filterNot { it.header.category.id?.toString() in hiddenIds }
+                } else {
+                    data.items
+                }
             }
                 .collectLatest { library ->
                     val hiddenItems = library.filter { it.manga.isHidden() }.mapNotNull { it.manga.items }.flatten()

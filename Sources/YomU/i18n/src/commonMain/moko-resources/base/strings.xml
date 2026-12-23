@@ -1211,4 +1211,11 @@
     <string name="check_for_updates_summary">Check GitHub Releases for a new version</string>
     <string name="whats_new_1_0_1">• Fixed colors on light, dark and color themes\n• Removed the stray line in About\n• Added GitHub update checks and GitHub links\n• Keiyoushi extensions are trusted automatically</string>
     <string name="whats_new_default">Version %1$s installed.</string>
+    <string name="hidden_categories">Hidden categories</string>
+    <string name="hidden_categories_summary">Hide selected categories from the library</string>
+    <string name="start_reading_button_left">Align read button to left</string>
+    <string name="reader_dynamic_theme">Dynamic accent from cover</string>
+    <string name="reader_dynamic_theme_summary">Tint reader slider and progress using the manga cover color</string>
+    <string name="save_search">Save search</string>
+    <string name="whats_new_1_0_2">• Updated dependencies and Material 3 theme\n• Redesigned sources, extensions, stats, reader and recents\n• Added hidden categories, read button alignment, reader cover accent and saved searches\n• Fixed UI bugs and improved scrolling smoothness</string>
 </resources>

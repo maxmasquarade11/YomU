@@ -120,6 +120,11 @@ class SettingsReaderController : SettingsLegacyController() {
                 defaultValue = ReaderBackgroundColor.SMART_PAGE.prefValue
             }
             switchPreference {
+                bindTo(preferences.readerDynamicTheme())
+                titleRes = MR.strings.reader_dynamic_theme
+                summaryRes = MR.strings.reader_dynamic_theme_summary
+            }
+            switchPreference {
                 key = Keys.fullscreen
                 titleRes = MR.strings.fullscreen
                 defaultValue = true
@@ -127,7 +132,7 @@ class SettingsReaderController : SettingsLegacyController() {
             switchPreference {
                 bindTo(readerPreferences.cutoutShort())
                 // FIXME: Transition from reader to homepage is broken when cutout short is disabled
-                title = context.getString(MR.strings.pref_cutout_short).addBetaTag(context)
+                title = context.getString(MR.strings.pref_cutout_short)
 
                 preferences.fullscreen().changesIn(viewScope) {
                     isVisible = DeviceUtil.hasCutout(activity).ordinal >= DeviceUtil.CutoutSupport.MODERN.ordinal && it
@@ -135,7 +140,7 @@ class SettingsReaderController : SettingsLegacyController() {
             }
             if (DeviceUtil.isVivo && DeviceUtil.hasCutout(activity) == DeviceUtil.CutoutSupport.LEGACY) {
                 preference {
-                    title = context.getString(MR.strings.pref_legacy_cutout).addBetaTag(context)
+                    title = context.getString(MR.strings.pref_legacy_cutout)
                     summaryRes = MR.strings.pref_legacy_cutout_info
 
                     onClick {

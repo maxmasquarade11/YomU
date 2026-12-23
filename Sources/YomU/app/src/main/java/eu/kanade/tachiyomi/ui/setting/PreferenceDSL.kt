@@ -109,8 +109,9 @@ fun PreferenceGroup.infoPreference(infoRes: StringResource): Preference {
     return initThenAdd(
         Preference(context),
     ) {
+        layoutResource = R.layout.preference_info_yomu
         iconRes = R.drawable.ic_info_outline_24dp
-        iconTint = context.getResourceColor(AR.attr.textColorSecondary)
+        iconTint = context.getResourceColor(R.attr.colorOnSurfaceVariant)
         summaryMRes = infoRes
         isSelectable = false
     }
@@ -121,8 +122,9 @@ fun PreferenceGroup.infoPreference(@StringRes infoRes: Int): Preference {
     return initThenAdd(
         Preference(context),
     ) {
+        layoutResource = R.layout.preference_info_yomu
         iconRes = R.drawable.ic_info_outline_24dp
-        iconTint = context.getResourceColor(AR.attr.textColorSecondary)
+        iconTint = context.getResourceColor(R.attr.colorOnSurfaceVariant)
         summaryRes = infoRes
         isSelectable = false
     }

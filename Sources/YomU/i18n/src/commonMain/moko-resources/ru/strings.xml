@@ -1132,4 +1132,11 @@
     <string name="check_for_updates_summary">Проверить новые версии в GitHub Releases</string>
     <string name="whats_new_1_0_1">• Исправлены цвета в светлых, тёмных и цветных темах\n• Убрана лишняя линия в «Доп. информации»\n• Добавлены проверка обновлений и ссылки на GitHub\n• Расширения Keiyoushi теперь доверенные автоматически</string>
     <string name="whats_new_default">Установлена версия %1$s.</string>
+    <string name="hidden_categories">Скрытые категории</string>
+    <string name="hidden_categories_summary">Скрыть выбранные категории из библиотеки</string>
+    <string name="start_reading_button_left">Кнопка чтения слева</string>
+    <string name="reader_dynamic_theme">Динамический акцент от обложки</string>
+    <string name="reader_dynamic_theme_summary">Подстраивать цвет ползунка и прогресса в читалке под обложку</string>
+    <string name="save_search">Сохранить поиск</string>
+    <string name="whats_new_1_0_2">• Обновил зависимости и тему Material 3\n• Переработал карточки парсеров, расширений, статистику, читалку и обновления\n• Добавил скрытые категории, позицию кнопки чтения, акцент читалки от обложки и сохранённые поиски\n• Исправил баги интерфейса и ускорил прокрутку</string>
 </resources>

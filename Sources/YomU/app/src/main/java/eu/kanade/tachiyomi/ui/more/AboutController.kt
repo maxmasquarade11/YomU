@@ -13,6 +13,7 @@ import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.preference.PreferenceScreen
 import co.touchlab.kermit.Logger
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
@@ -22,12 +23,15 @@ import eu.kanade.tachiyomi.data.updater.GITHUB_REPO
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.addThenInit
+import eu.kanade.tachiyomi.ui.setting.iconRes
+import eu.kanade.tachiyomi.ui.setting.iconTint
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.titleMRes
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.lang.toTimestampString
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
@@ -65,21 +69,8 @@ class AboutController : SettingsLegacyController() {
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleMRes = MR.strings.about
+        val tintColor = context.getResourceColor(R.attr.colorSecondary)
 
-        if (isUpdaterEnabled) {
-            preference {
-                key = "pref_check_for_updates"
-                titleMRes = MR.strings.check_for_updates
-                summary = context.getString(MR.strings.check_for_updates_summary)
-                onClick {
-                    if (activity!!.isOnline()) {
-                        checkVersion()
-                    } else {
-                        activity!!.toast(MR.strings.no_network_connection)
-                    }
-                }
-            }
-        }
         addThenInit(AboutHeaderPreference(context)) {
             key = "pref_version"
             versionText = if (BuildConfig.DEBUG || BuildConfig.NIGHTLY) {
@@ -87,7 +78,7 @@ class AboutController : SettingsLegacyController() {
             } else {
                 "v" + BuildConfig.VERSION_NAME
             }
-            summaryText = context.getString(MR.strings.personal_build)
+            summaryText = null
             buildTimeText = context.getString(MR.strings.build_time) + ": " + getFormattedBuildTime(dateFormat)
             hintText = context.getString(MR.strings.tap_to_copy_info)
 
@@ -104,16 +95,37 @@ class AboutController : SettingsLegacyController() {
             }
         }
 
+        if (isUpdaterEnabled) {
+            preference {
+                key = "pref_check_for_updates"
+                iconRes = R.drawable.ic_refresh_24dp
+                iconTint = tintColor
+                titleMRes = MR.strings.check_for_updates
+                summary = context.getString(MR.strings.check_for_updates_summary)
+                onClick {
+                    if (activity!!.isOnline()) {
+                        checkVersion()
+                    } else {
+                        activity!!.toast(MR.strings.no_network_connection)
+                    }
+                }
+            }
+        }
+
         preferenceCategory {
             titleMRes = MR.strings.github
             preference {
                 key = "pref_github_repo"
+                iconRes = R.drawable.ic_code_24dp
+                iconTint = tintColor
                 titleMRes = MR.strings.github_repository
                 summary = context.getString(MR.strings.github_repository_summary)
                 onClick { openUrl("https://github.com/$GITHUB_REPO") }
             }
             preference {
                 key = "pref_github_releases"
+                iconRes = R.drawable.ic_file_download_24dp
+                iconTint = tintColor
                 titleMRes = MR.strings.github_releases
                 summary = context.getString(MR.strings.github_releases_summary)
                 onClick { openUrl("https://github.com/$GITHUB_REPO/releases") }
@@ -123,6 +135,8 @@ class AboutController : SettingsLegacyController() {
         preferenceCategory {
             preference {
                 key = "pref_oss"
+                iconRes = R.drawable.ic_info_outline_24dp
+                iconTint = tintColor
                 titleMRes = MR.strings.open_source_licenses
 
                 onClick {

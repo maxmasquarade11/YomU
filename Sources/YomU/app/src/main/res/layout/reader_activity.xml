@@ -31,11 +31,13 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="12dp"
         android:background="@drawable/page_indicator_pill"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:textColor="#EBEBEB" />
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:textColor="#EBEBEB"
+        android:textSize="12sp" />
 
     <eu.kanade.tachiyomi.ui.reader.ReaderColorFilterView
         android:id="@+id/color_overlay"

@@ -15,6 +15,9 @@ class LibraryBadgesView @JvmOverloads constructor(context: Context, attrs: Attri
             controller?.presenter?.requestUnreadBadgesUpdate()
         }
         binding.hideReading.bindToPreference(preferences.hideStartReadingButton())
+        binding.startReadingLeft.bindToPreference(preferences.startReadingButtonLeft()) {
+            controller?.presenter?.getLibrary()
+        }
         binding.downloadBadge.bindToPreference(preferences.downloadBadge()) {
             controller?.presenter?.requestDownloadBadgesUpdate()
         }

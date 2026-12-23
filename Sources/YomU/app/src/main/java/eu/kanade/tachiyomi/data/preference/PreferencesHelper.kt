@@ -373,6 +373,16 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun hideInLibraryItems() = preferenceStore.getBoolean("browse_hide_in_library_items", false)
 
+    fun hiddenCategories() = preferenceStore.getStringSet("hidden_categories", emptySet())
+
+    fun startReadingButtonLeft() = preferenceStore.getBoolean("start_reading_button_left", false)
+
+    fun readerDynamicTheme() = preferenceStore.getBoolean("reader_dynamic_theme", true)
+
+    fun savedSearches() = preferenceStore.getStringSet("saved_searches_v1", emptySet())
+
+    fun lastShownWhatsNewVersion() = preferenceStore.getInt("last_shown_whats_new_version", 0)
+
     // Tutorial preferences
     fun shownFilterTutorial() = preferenceStore.getBoolean("shown_filter_tutorial", false)
 

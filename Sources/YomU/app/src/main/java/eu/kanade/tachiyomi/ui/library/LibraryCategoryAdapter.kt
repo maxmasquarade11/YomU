@@ -39,6 +39,9 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
 
     var showOutline = uiPreferences.outlineOnCovers().get()
 
+    val startReadingButtonLeft: Boolean
+        get() = preferences.startReadingButtonLeft().get()
+
     private var lastCategory = ""
 
     val hasActiveFilters: Boolean

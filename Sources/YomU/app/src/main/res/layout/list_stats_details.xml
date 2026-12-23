@@ -4,13 +4,17 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="@dimen/marginNormal"
-    android:layout_marginTop="@dimen/marginClose"
-    android:layout_marginEnd="@dimen/marginNormal"
-    android:layout_marginBottom="@dimen/marginSmall"
-    app:cardBackgroundColor="?colorSurface"
-    app:contentPaddingBottom="@dimen/marginNormal"
-    app:contentPaddingTop="@dimen/marginNormal">
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="6dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="0dp"
+    app:contentPaddingBottom="14dp"
+    app:contentPaddingTop="14dp"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -167,20 +171,26 @@
                     style="?textAppearanceLabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/count" />
+                    android:text="@string/count"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/stats_count_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/marginClose"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/colorSecondary"
+                    android:textSize="16sp"
                     tools:text="0" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/stats_count_percentage_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/marginClose"
+                    android:layout_marginTop="2dp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp"
                     tools:text="(10%)" />
 
             </LinearLayout>
@@ -196,20 +206,26 @@
                     style="?textAppearanceLabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/chapters_read" />
+                    android:text="@string/chapters_read"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/stats_progress_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/marginClose"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/colorSecondary"
+                    android:textSize="16sp"
                     tools:text="12054 / 54987" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/stats_progress_percentage_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/marginClose"
+                    android:layout_marginTop="2dp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp"
                     tools:text="(10%)" />
 
             </LinearLayout>
@@ -226,13 +242,17 @@
                     style="?textAppearanceLabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/read_duration" />
+                    android:text="@string/read_duration"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/stats_read_duration_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/marginClose"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/colorSecondary"
+                    android:textSize="16sp"
                     tools:text="0" />
 
             </LinearLayout>
