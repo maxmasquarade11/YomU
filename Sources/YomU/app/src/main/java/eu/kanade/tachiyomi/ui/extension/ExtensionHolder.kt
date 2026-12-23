@@ -35,6 +35,10 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
 
     private val context = view.context
     private val binding = ExtensionCardItemBinding.bind(view)
+    private val textColorSecondary = view.context.getResourceColor(AR.attr.textColorSecondary)
+    private val rippleColorStateList = ColorStateList.valueOf(view.context.getResourceColor(R.attr.colorControlHighlight))
+    private val transparentColorStateList = ColorStateList.valueOf(Color.TRANSPARENT)
+    private var boundIconKey: String? = null
     init {
         binding.extButton.setOnClickListener {
             adapter.buttonClickListener.onButtonClick(flexibleAdapterPosition)
@@ -86,7 +90,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         binding.extTitle.text = if (infoText.size > 1) {
             buildSpannedString {
                 append(extension.name + " ")
-                color(binding.extTitle.context.getResourceColor(AR.attr.textColorSecondary)) {
+                color(textColorSecondary) {
                     scale(0.75f) {
                         append(LocaleHelper.getLocalizedDisplayName(extension.lang))
                     }
@@ -106,21 +110,34 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         binding.installProgress.isVisible = item.sessionProgress != null
         binding.cancelButton.isVisible = item.sessionProgress != null
 
-        binding.sourceImage.dispose()
-
         when (extension) {
             is Extension.Available -> {
-                binding.sourceImage.load(extension.iconUrl) {
-                    target(CoverViewTarget(binding.sourceImage))
+                val key = "available:${extension.iconUrl}"
+                if (boundIconKey != key) {
+                    boundIconKey = key
+                    binding.sourceImage.dispose()
+                    binding.sourceImage.load(extension.iconUrl) {
+                        target(CoverViewTarget(binding.sourceImage))
+                    }
                 }
             }
             is Extension.Installed -> {
-                binding.sourceImage.load(extension.icon)
+                val key = "installed:${extension.pkgName}:${extension.versionCode}"
+                if (boundIconKey != key) {
+                    boundIconKey = key
+                    binding.sourceImage.dispose()
+                    binding.sourceImage.setImageDrawable(extension.icon)
+                }
             }
             is Extension.Untrusted -> {
-                binding.sourceImage.setImageDrawable(
-                    context.contextCompatDrawable(R.drawable.ic_report_24dp)
-                )
+                val key = "untrusted"
+                if (boundIconKey != key) {
+                    boundIconKey = key
+                    binding.sourceImage.dispose()
+                    binding.sourceImage.setImageDrawable(
+                        context.contextCompatDrawable(R.drawable.ic_report_24dp)
+                    )
+                }
             }
         }
         bindButton(item)
@@ -154,8 +171,8 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         binding.installProgress.isVisible = item.sessionProgress != null
         val extension = item.extension
         val installStep = item.installStep
-        strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
-        rippleColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorControlHighlight))
+        strokeColor = transparentColorStateList
+        rippleColor = rippleColorStateList
         stateListAnimator = null
         if (installStep != null) {
             setText(

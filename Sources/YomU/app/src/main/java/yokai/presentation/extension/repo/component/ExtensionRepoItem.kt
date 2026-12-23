@@ -1,85 +1,101 @@
 package yokai.presentation.extension.repo.component
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TextFieldDefaults.indicatorLine
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import eu.kanade.tachiyomi.util.compose.textHint
 import yokai.domain.extension.repo.model.ExtensionRepo
-import yokai.presentation.component.Gap
-import yokai.presentation.theme.Size
 
-// TODO: Redesign
-// - Edit
 @Composable
 fun ExtensionRepoItem(
     modifier: Modifier = Modifier,
     extensionRepo: ExtensionRepo,
     onDeleteClick: (String) -> Unit = {},
 ) {
-    Row(
-        modifier = modifier.padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    OutlinedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Icon(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            imageVector = Icons.AutoMirrored.Outlined.Label,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-        )
-        Column(
-            modifier = modifier.weight(1.0f),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .basicMarquee(),
-                text = extensionRepo.name,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 16.sp,
-            )
-            Gap(Size.tiny)
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .basicMarquee(),
-                text = extensionRepo.baseUrl,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 16.sp,
-            )
-        }
-        IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
             Icon(
-                imageVector = Icons.Filled.Delete,
+                imageVector = Icons.AutoMirrored.Outlined.Label,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(22.dp),
             )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1.0f),
+            ) {
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .basicMarquee(),
+                    text = extensionRepo.name,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .basicMarquee(),
+                    text = extensionRepo.baseUrl,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                )
+            }
+            IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -93,61 +109,75 @@ fun ExtensionRepoInput(
     onAddClick: (String) -> Unit = {},
     isLoading: Boolean = false,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
+    val clipboard = LocalClipboardManager.current
 
-    val colors = TextFieldDefaults.colors().copy(
-        cursorColor = MaterialTheme.colorScheme.secondary,
-        focusedPlaceholderColor = MaterialTheme.colorScheme.textHint,
-        unfocusedPlaceholderColor = MaterialTheme.colorScheme.textHint,
-        errorPlaceholderColor = MaterialTheme.colorScheme.textHint,
-        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-        errorTextColor = MaterialTheme.colorScheme.onBackground,
-        focusedIndicatorColor = Color.Transparent,
-        unfocusedIndicatorColor = Color.Transparent,
-        errorIndicatorColor = Color.Transparent,
-        disabledIndicatorColor = Color.Transparent,
-    )
-    Row(
-        modifier = modifier.padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    OutlinedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Icon(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            imageVector = Icons.Filled.Add,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-        )
-        TextField(
+        Column(
             modifier = Modifier
-                .indicatorLine(
-                    enabled = false,
-                    colors = colors,
-                    interactionSource = interactionSource,
-                    isError = true,
-                )
-                .weight(1.0f),
-            value = inputText,
-            onValueChange = onInputChange,
-            enabled = !isLoading,
-            placeholder = { Text(text = inputHint, fontSize = 16.sp) },
-            textStyle = TextStyle(fontSize = 16.sp),
-            colors = colors,
-        )
-        IconButton(
-            onClick = { onAddClick(inputText) },
-            enabled = inputText.isNotEmpty(),
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (!isLoading)
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
-            else
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = inputText,
+                onValueChange = onInputChange,
+                enabled = !isLoading,
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                placeholder = { Text(text = inputHint, fontSize = 14.sp) },
+                trailingIcon = {
+                    IconButton(
+                        enabled = !isLoading,
+                        onClick = {
+                            clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { pasted ->
+                                onInputChange(pasted)
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ContentPaste,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Button(
+                    onClick = { onAddClick(inputText.trim()) },
+                    enabled = inputText.isNotBlank() && !isLoading,
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = inputHint)
+                    }
+                }
+            }
         }
     }
 }
@@ -158,10 +188,10 @@ fun ExtensionRepoItemPreview() {
     val input = "https://example.com/extensions/index.min.json"
     Surface {
         Column {
-            ExtensionRepoItem(extensionRepo = ExtensionRepo("", "", "", "", ""))
-            ExtensionRepoInput(inputHint = "Input")
-            ExtensionRepoInput(inputHint = "", inputText = input)
-            ExtensionRepoInput(inputHint = "", inputText = input, isLoading = true)
+            ExtensionRepoItem(extensionRepo = ExtensionRepo("https://example.com", "Example", "", "", ""))
+            ExtensionRepoInput(inputHint = "Add repo")
+            ExtensionRepoInput(inputHint = "Add repo", inputText = input)
+            ExtensionRepoInput(inputHint = "Add repo", inputText = input, isLoading = true)
         }
     }
 }

@@ -180,6 +180,7 @@ open class BrowseSourceController(bundle: Bundle) :
 
         binding.fab.isVisible = presenter.sourceFilters.isNotEmpty()
         binding.fab.setOnClickListener { showFilters() }
+        updateSavedSearchesChips()
         activityBinding?.appBar?.y = 0f
         activityBinding?.appBar?.updateAppBarAfterY(recycler)
         activityBinding?.appBar?.lockYPos = true
@@ -255,6 +256,9 @@ open class BrowseSourceController(bundle: Bundle) :
                     }
                 }
                 val bigToolbarHeight = fullAppBarHeight ?: 0
+                binding.savedSearchesScroll.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = bigToolbarHeight + insets.getInsets(systemBars()).top
+                }
                 binding.progress.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                     topMargin = (bigToolbarHeight + insets.getInsets(systemBars()).top) / 2
                 }
@@ -542,6 +546,57 @@ open class BrowseSourceController(bundle: Bundle) :
 
         presenter.restartPager(newQuery)
         updatePopLatestIcons()
+        updateSavedSearchesChips()
+    }
+
+    private fun updateSavedSearchesChips() {
+        val context = view?.context ?: return
+        val group = binding.savedSearchesChips
+        val scroll = binding.savedSearchesScroll
+        group.removeAllViews()
+
+        val prefix = "${presenter.source.id}|"
+        val allSaved = preferences.savedSearches().get()
+        val sourceQueries = allSaved
+            .filter { it.startsWith(prefix) }
+            .map { it.removePrefix(prefix) }
+            .filter { it.isNotBlank() }
+            .sorted()
+
+        val currentQuery = presenter.query.trim()
+        if (currentQuery.isNotBlank() && currentQuery !in sourceQueries) {
+            val saveChip = com.google.android.material.chip.Chip(context).apply {
+                text = context.getString(MR.strings.save_search)
+                setChipIconResource(R.drawable.ic_add_24dp)
+                isChipIconVisible = true
+                isCheckable = false
+                setOnClickListener {
+                    val updated = preferences.savedSearches().get() + "$prefix$currentQuery"
+                    preferences.savedSearches().set(updated)
+                    updateSavedSearchesChips()
+                }
+            }
+            group.addView(saveChip)
+        }
+
+        for (savedQuery in sourceQueries) {
+            val chip = com.google.android.material.chip.Chip(context).apply {
+                text = savedQuery
+                isCheckable = false
+                isCloseIconVisible = true
+                setOnClickListener {
+                    searchWithQuery(savedQuery)
+                }
+                setOnCloseIconClickListener {
+                    val updated = preferences.savedSearches().get() - "$prefix$savedQuery"
+                    preferences.savedSearches().set(updated)
+                    updateSavedSearchesChips()
+                }
+            }
+            group.addView(chip)
+        }
+
+        scroll.isVisible = group.childCount > 0
     }
 
     /**

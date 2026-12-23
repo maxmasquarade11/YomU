@@ -15,6 +15,26 @@
         android:id="@+id/catalogue_view"
         tools:context="eu.kanade.tachiyomi.ui.source.browse.BrowseSourceController">
 
+        <HorizontalScrollView
+            android:id="@+id/saved_searches_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:elevation="2dp"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="4dp"
+            android:scrollbars="none"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/saved_searches_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="6dp"
+                app:singleLine="true" />
+        </HorizontalScrollView>
+
         <com.google.android.material.progressindicator.CircularProgressIndicator
             android:id="@+id/progress"
             android:indeterminate="true"
@@ -30,6 +50,8 @@
         android:id="@+id/fab"
         style="@style/Theme.Widget.FAB"
         android:text="@string/filter"
+        app:cornerRadius="18dp"
+        app:elevation="3dp"
         app:icon="@drawable/ic_filter_list_24dp"/>
 
     <eu.kanade.tachiyomi.widget.EmptyView

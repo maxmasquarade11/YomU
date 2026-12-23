@@ -9,6 +9,8 @@ import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -40,6 +42,9 @@ class SourcePresenter(
     var lastUsedJob: Job? = null
 
     fun onCreate() {
+        if (!scope.isActive) {
+            scope = CoroutineScope(Job() + Dispatchers.Default)
+        }
         if (lastSources != null) {
             if (sourceItems.isEmpty()) {
                 sourceItems = lastSources ?: emptyList()
@@ -124,6 +129,9 @@ class SourcePresenter(
     }
 
     fun onDestroy() {
+        lastUsedJob?.cancel()
+        lastUsedJob = null
+        scope.cancel()
         lastSources = sourceItems
         lastUsedItemRem = lastUsedItem
     }

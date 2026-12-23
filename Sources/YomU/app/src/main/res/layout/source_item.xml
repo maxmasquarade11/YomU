@@ -9,103 +9,158 @@
         android:id="@+id/end_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/md_red_500"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginVertical="4dp"
+        android:background="@drawable/bg_source_swipe_hide"
         android:visibility="gone">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/close_right"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_gravity="end|center"
-            android:layout_marginEnd="21dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="20dp"
             android:contentDescription="@string/cancel"
+            android:drawablePadding="8dp"
             android:gravity="center"
-            android:src="@drawable/ic_close_24dp"
             android:text="@string/hide"
-            android:textColor="@color/md_white_1000" />
+            android:textColor="@color/md_white_1000"
+            android:textStyle="bold"
+            app:drawableEndCompat="@drawable/ic_close_24dp"
+            app:drawableTint="@color/md_white_1000" />
     </FrameLayout>
-
 
     <FrameLayout
         android:id="@+id/start_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/md_red_500">
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginVertical="4dp"
+        android:background="@drawable/bg_source_swipe_hide"
+        android:visibility="gone">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/close_left"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_gravity="start|center"
-            android:layout_marginStart="21dp"
+            android:layout_gravity="start|center_vertical"
+            android:layout_marginStart="20dp"
+            android:drawablePadding="8dp"
             android:gravity="center"
-            android:src="@drawable/ic_close_24dp"
             android:text="@string/hide"
-            android:textColor="@color/md_white_1000" />
+            android:textColor="@color/md_white_1000"
+            android:textStyle="bold"
+            app:drawableStartCompat="@drawable/ic_close_24dp"
+            app:drawableTint="@color/md_white_1000" />
     </FrameLayout>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/material_component_lists_two_line_height"
-        android:background="@drawable/list_item_selector">
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginVertical="4dp"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp"
+        app:rippleColor="?attr/colorControlHighlight"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp">
 
-        <ImageView
-            android:id="@+id/source_image"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_marginStart="8dp"
-            android:padding="6dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:src="@mipmap/ic_launcher_round" />
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingStart="0dp"
-            android:paddingEnd="8dp"
-            android:textColor="?attr/colorOnBackground"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/source_latest"
-            app:layout_constraintStart_toEndOf="@+id/source_image"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Source title" />
+            android:minHeight="68dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/source_latest"
-            style="@style/Theme.Widget.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="2dp"
-            android:letterSpacing="0.0"
-            android:minWidth="48dp"
-            android:text="@string/latest"
-            android:textAllCaps="false"
-            android:textSize="12sp"
-            app:layout_constraintEnd_toStartOf="@id/source_pin" />
+            <FrameLayout
+                android:id="@+id/source_icon_container"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_source_icon_container"
+                android:padding="4dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
 
-        <ImageButton
-            android:id="@+id/source_pin"
-            style="@style/Theme.Widget.ImageBorderless"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_margin="10dp"
-            android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_pin_24dp"
-            app:tint="?attr/colorSecondary"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            android:contentDescription="@string/pin" />
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/source_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitCenter"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Small"
+                    tools:src="@mipmap/ic_launcher_round" />
+            </FrameLayout>
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp"
+                app:layout_constraintBottom_toTopOf="@id/source_subtitle"
+                app:layout_constraintEnd_toStartOf="@+id/source_latest"
+                app:layout_constraintStart_toEndOf="@+id/source_icon_container"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_chainStyle="packed"
+                tools:text="MangaDex" />
+
+            <TextView
+                android:id="@+id/source_subtitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/source_latest"
+                app:layout_constraintStart_toEndOf="@+id/source_icon_container"
+                app:layout_constraintTop_toBottomOf="@id/title"
+                tools:text="Russian" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/source_latest"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0.0"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="12dp"
+                android:text="@string/latest"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                app:cornerRadius="18dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/source_pin"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <ImageButton
+                android:id="@+id/source_pin"
+                style="@style/Theme.Widget.ImageBorderless"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="@string/pin"
+                android:padding="8dp"
+                android:src="@drawable/ic_pin_24dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="?attr/colorSecondary" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

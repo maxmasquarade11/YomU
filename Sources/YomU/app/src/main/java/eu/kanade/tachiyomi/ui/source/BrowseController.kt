@@ -143,6 +143,7 @@ class BrowseController :
         binding.sourceRecycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
 
         binding.sourceRecycler.adapter = adapter
+        binding.sourceRecycler.setItemViewCacheSize(20)
         binding.sourceRecycler.onAnimationsFinished {
             (activity as? MainActivity)?.splashState?.ready = true
         }
@@ -405,7 +406,7 @@ class BrowseController :
         binding.bottomSheet.pill.alpha = (1 - progress) * 0.25f
         binding.bottomSheet.sheetToolbar.alpha = progress
         if (isControllerVisible) {
-            activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f
+            activityBinding?.appBar?.alpha = ((1f - progress * 3f) + 0.5f).coerceIn(0f, 1f)
         }
 
         binding.bottomSheet.root.updateGradiantBGRadius(

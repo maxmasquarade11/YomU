@@ -7,13 +7,16 @@
 
     <TextView
         android:id="@+id/title"
-        style="?textAppearanceBodySmall"
+        style="?textAppearanceLabelLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        tools:text="Title" />
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="13sp"
+        android:fontFamily="sans-serif-medium"
+        tools:text="Russian" />
 
 </FrameLayout>
