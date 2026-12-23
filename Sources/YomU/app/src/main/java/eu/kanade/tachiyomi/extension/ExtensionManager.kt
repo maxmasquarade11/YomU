@@ -155,7 +155,8 @@ class ExtensionManager(
             api.findExtensions()
         } catch (e: Exception) {
             Logger.e(e) { "Failed to find available extensions" }
-            emptyList()
+            emitToInstaller("Finished/Available/Error", (InstallStep.Done to null))
+            return
         }
 
         enableAdditionalSubLanguages(extensions)
@@ -217,28 +218,19 @@ class ExtensionManager(
         }
         val mutInstalledExtensions = installedExtensionsFlow.value.toMutableList()
         var changed = false
-        var hasUpdateCount = 0
         for ((index, installedExt) in mutInstalledExtensions.withIndex()) {
             val pkgName = installedExt.pkgName
             val availableExt = availableExtensions.find { it.pkgName == pkgName }
 
-            if ((availableExt == null) != installedExt.isObsolete) {
-                mutInstalledExtensions[index] = installedExt.copy(isObsolete = availableExt == null)
-                changed = true
-            }
+            var ext = installedExt.copy(isObsolete = availableExt == null)
             if (availableExt != null) {
-                val hasUpdate = installedExt.updateExists(availableExt)
-                if (installedExt.hasUpdate != hasUpdate) {
-                    mutInstalledExtensions[index] = installedExt.copy(
-                        hasUpdate = hasUpdate,
-                        repoUrl = availableExt.repoUrl,
-                    )
-                    hasUpdateCount++
-                } else {
-                    mutInstalledExtensions[index] = installedExt.copy(
-                        repoUrl = availableExt.repoUrl,
-                    )
-                }
+                ext = ext.copy(
+                    hasUpdate = installedExt.updateExists(availableExt),
+                    repoUrl = availableExt.repoUrl,
+                )
+            }
+            if (ext != installedExt) {
+                mutInstalledExtensions[index] = ext
                 changed = true
             }
         }

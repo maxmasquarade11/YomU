@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.updater
 
+import android.os.Build
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,7 +15,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GithubRelease(
     @SerialName("tag_name") val version: String,
-    @SerialName("body") val info: String,
+    @SerialName("body") val info: String? = null,
     @SerialName("html_url") val releaseLink: String,
     @SerialName("prerelease") val preRelease: Boolean?,
     @SerialName("assets") private val assets: List<Assets>,
@@ -22,16 +23,24 @@ data class GithubRelease(
 
     /**
      * Get download link of latest release from the assets.
-     * @return download link of latest release.
+     * Prefers an APK matching the device's primary ABI, falling back to universal, then first APK.
      */
     val downloadLink: String
-        get() {
-            val apkAssets = assets.filter { it.downloadLink.endsWith(".apk", ignoreCase = true) }
-            val apkAsset = apkAssets.firstOrNull {
-                it.downloadLink.contains("universal", ignoreCase = true)
-            } ?: apkAssets.firstOrNull()
-            return apkAsset?.downloadLink.orEmpty()
+        get() = selectDownloadLink(Build.SUPPORTED_ABIS)
+
+    fun selectDownloadLink(supportedAbis: Array<String>): String {
+        val apkAssets = assets.filter { it.downloadLink.endsWith(".apk", ignoreCase = true) }
+        for (abi in supportedAbis) {
+            val match = apkAssets.firstOrNull {
+                it.downloadLink.contains(abi, ignoreCase = true)
+            }
+            if (match != null) return match.downloadLink
         }
+        val apkAsset = apkAssets.firstOrNull {
+            it.downloadLink.contains("universal", ignoreCase = true)
+        } ?: apkAssets.firstOrNull()
+        return apkAsset?.downloadLink.orEmpty()
+    }
 
     /**
      * Assets class containing download url.

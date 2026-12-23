@@ -45,7 +45,7 @@ data class Version(
     companion object {
         fun parse(string: String): Version {
             var type = when {
-                string.startsWith("r") -> Type.NIGHTLY
+                string.startsWith("r") && !string.startsWith("rc", ignoreCase = true) -> Type.NIGHTLY
                 string.startsWith("d") -> Type.DEBUG
                 else -> Type.STABLE
             }
@@ -55,25 +55,30 @@ data class Version(
             val stageCandidate = split.getOrNull(1)
             if (stageCandidate != null) {
                 when {
-                    stageCandidate.startsWith("r", true) -> type = Type.NIGHTLY
-                    stageCandidate.startsWith("d", true) -> type = Type.DEBUG
+                    stageCandidate.startsWith("rc", ignoreCase = true) -> {
+                        stage = Stage.RC
+                    }
+                    stageCandidate.startsWith("r", ignoreCase = true) -> type = Type.NIGHTLY
+                    stageCandidate.startsWith("d", ignoreCase = true) -> type = Type.DEBUG
                 }
 
-                if (type == Type.STABLE)
+                if (type == Type.STABLE && stage == Stage.RELEASE) {
                     stage = when {
-                        stageCandidate.startsWith("b", true) -> Stage.BETA
-                        stageCandidate.startsWith("a", true) -> Stage.ALPHA
+                        stageCandidate.startsWith("b", ignoreCase = true) -> Stage.BETA
+                        stageCandidate.startsWith("a", ignoreCase = true) -> Stage.ALPHA
                         else -> Stage.RELEASE
                     }
+                }
             }
             val cleanBuild = stageCandidate
-                ?.replace("[^\\d.-]".toRegex(), "")  // remove the prefix
-                ?.toInt()
+                ?.replace("[^\\d]".toRegex(), "")
+                ?.toIntOrNull()
             val candidate = split.first()
-                .replace("[^\\d.-]".toRegex(), "")  // remove the prefix
-                .split(".").map { it.toInt() }
+                .replace("[^\\d.-]".toRegex(), "")
+                .split(".")
+                .mapNotNull { it.toIntOrNull() }
 
-            if (candidate.size == 1 && type == Type.NIGHTLY)
+            if (candidate.size == 1 && type == Type.NIGHTLY) {
                 return Version(
                     type,
                     stage,
@@ -83,6 +88,7 @@ data class Version(
                     0,
                     candidate[0],
                 )
+            }
 
             return Version(
                 type,
@@ -97,7 +103,8 @@ data class Version(
     }
 
     enum class Stage(val weight: Int) {
-        RELEASE(3),
+        RELEASE(4),
+        RC(3),
         BETA(2),
         ALPHA(1),
     }

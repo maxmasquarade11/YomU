@@ -53,6 +53,7 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import java.io.File
 import java.lang.ref.WeakReference
+import java.util.concurrent.TimeUnit
 
 @OptIn(DelicateCoroutinesApi::class)
 class AppDownloadInstallJob(private val context: Context, workerParams: WorkerParameters) :
@@ -130,7 +131,8 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             var lastTick = 0L
 
             override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
-                val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt()
+                if (contentLength <= 0L) return
+                val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt().coerceIn(0, 100)
                 val currentTime = System.currentTimeMillis()
                 if (progress > savedProgress && currentTime - 200 > lastTick) {
                     savedProgress = progress
@@ -141,8 +143,11 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         }
 
         try {
-            // Download the new update.
-            val call = network.client.newCachelessCallWithProgress(GET(url, githubHeaders(DOWNLOAD_ACCEPT)), progressListener)
+            // Download the new update without the global 2-minute whole-call timeout.
+            val downloadClient = network.client.newBuilder()
+                .callTimeout(0, TimeUnit.SECONDS)
+                .build()
+            val call = downloadClient.newCachelessCallWithProgress(GET(url, githubHeaders(DOWNLOAD_ACCEPT)), progressListener)
             runningCall = call
             val response = call.await()
             if (isStopped) {
@@ -176,43 +181,45 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
 
     @RequiresApi(31)
     private suspend fun startInstalling(file: File, notifyOnInstall: Boolean) {
+        val packageInstaller = context.packageManager.packageInstaller
+        var sessionId = -1
         try {
-            val packageInstaller = context.packageManager.packageInstaller
-            val data = file.inputStream()
-
             val params = PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL,
             )
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-            val sessionId = packageInstaller.createSession(params)
-            val session = packageInstaller.openSession(sessionId)
-            session.openWrite("package", 0, -1).use { packageInSession ->
-                data.copyTo(packageInSession)
-            }
-            if (notifyOnInstall) {
-                PreferenceManager.getDefaultSharedPreferences(context).edit {
-                    putBoolean(NOTIFY_ON_INSTALL_KEY, true)
+            sessionId = packageInstaller.createSession(params)
+            val committedSessionId = sessionId
+            packageInstaller.openSession(committedSessionId).use { session ->
+                file.inputStream().use { data ->
+                    session.openWrite("package", 0, -1).use { packageInSession ->
+                        data.copyTo(packageInSession)
+                    }
                 }
+                if (notifyOnInstall) {
+                    PreferenceManager.getDefaultSharedPreferences(context).edit {
+                        putBoolean(NOTIFY_ON_INSTALL_KEY, true)
+                    }
+                }
+
+                val newIntent = Intent(context, AppUpdateBroadcast::class.java)
+                    .setAction(PACKAGE_INSTALLED_ACTION)
+                    .putExtra(EXTRA_NOTIFY_ON_INSTALL, notifyOnInstall)
+                    .putExtra(EXTRA_FILE_URI, file.getUriCompat(context).toString())
+
+                val pendingIntent = PendingIntent.getBroadcast(context, -10053, newIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+                val statusReceiver = pendingIntent.intentSender
+                session.commit(statusReceiver)
             }
-
-            val newIntent = Intent(context, AppUpdateBroadcast::class.java)
-                .setAction(PACKAGE_INSTALLED_ACTION)
-                .putExtra(EXTRA_NOTIFY_ON_INSTALL, notifyOnInstall)
-                .putExtra(EXTRA_FILE_URI, file.getUriCompat(context).toString())
-
-            val pendingIntent = PendingIntent.getBroadcast(context, -10053, newIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-            val statusReceiver = pendingIntent.intentSender
-            session.commit(statusReceiver)
             notifier.onInstalling()
             withContext(Dispatchers.IO) {
-                data.close()
                 GlobalScope.launchUI {
                     delay(5000)
                     val hasNotification = context.notificationManager
                         .activeNotifications.any { it.id == Notifications.ID_UPDATER }
                     // If the package manager crashes for whatever reason (china phone)
                     // set a timeout and let the user manually install
-                    if (packageInstaller.getSessionInfo(sessionId) == null && !hasNotification) {
+                    if (packageInstaller.getSessionInfo(committedSessionId) == null && !hasNotification) {
                         notifier.cancelInstallNotification()
                         notifier.onDownloadFinished(file.getUriCompat(context))
                         PreferenceManager.getDefaultSharedPreferences(context).edit {
@@ -222,6 +229,9 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 }
             }
         } catch (error: Exception) {
+            if (sessionId != -1) {
+                runCatching { packageInstaller.abandonSession(sessionId) }
+            }
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
             context.toast(error.message)

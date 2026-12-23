@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -131,14 +132,15 @@ internal object ExtensionLoader {
             ?.map { ExtensionInfo(packageInfo = it, isShared = false) }
             ?: emptySequence()
 
-        return (sharedExtPkgs + privateExtPkgs)
+        val privateList = privateExtPkgs.toList()
+        val privateByName = privateList.associateBy { it.packageInfo.packageName }
+
+        return (sharedExtPkgs + privateList.asSequence())
             // Remove duplicates. Shared takes priority than private by default
             .distinctBy { it.packageInfo.packageName }
             // Compare version number
-            .mapNotNull { sharedPkg ->
-                val privatePkg = privateExtPkgs
-                    .singleOrNull { it.packageInfo.packageName == sharedPkg.packageInfo.packageName }
-                selectExtensionPackage(sharedPkg, privatePkg)
+            .mapNotNull { pkg ->
+                selectExtensionPackage(pkg, privateByName[pkg.packageInfo.packageName])
             }
             .toList()
     }
@@ -151,7 +153,7 @@ internal object ExtensionLoader {
     fun loadExtensions(context: Context): List<LoadResult> {
         val extPkgs = getExtensionsPackages(context)
         // Load each extension concurrently and wait for completion
-        return runBlocking {
+        return runBlocking(Dispatchers.IO) {
             val deferred = extPkgs.map {
                 async { loadExtension(context, it) }
             }

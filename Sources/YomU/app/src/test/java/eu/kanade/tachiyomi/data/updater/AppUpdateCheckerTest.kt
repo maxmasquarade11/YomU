@@ -95,6 +95,16 @@ class AppUpdateCheckerTest {
         assertFalse(isNewVersion("r1", "1.2.4-r1"))
     }
 
+    @Test
+    fun `Check prerelease ordering for rc and beta`() {
+        assertFalse(isNewVersion("v1.1-rc1", "v1.1"))
+        assertTrue(isNewVersion("v1.1", "v1.1-rc1"))
+        assertTrue(isNewVersion("v1.1-rc1", "v1.1-b2"))
+        assertTrue(isNewVersion("v1.1-b2", "v1.1-beta"))
+        assertFalse(isNewVersion("v1.1-beta", "v1.1"))
+        assertTrue(isNewVersion("v1.1-beta", "v1.0.9"))
+    }
+
     private fun isNewVersion(newVersion: String, currentVersion: String): Boolean {
         return appUpdateChecker.isNewVersion(newVersion, currentVersion)
     }

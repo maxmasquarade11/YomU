@@ -171,7 +171,7 @@ class AboutController : SettingsLegacyController() {
             }
             when (result) {
                 is AppUpdateResult.NewUpdate -> {
-                    val body = result.release.info
+                    val body = result.release.info.orEmpty()
                     val url = result.release.downloadLink
                     val isBeta = result.release.preRelease == true
 
