@@ -33,6 +33,8 @@ import eu.kanade.tachiyomi.util.view.setAnimVectorCompat
 import eu.kanade.tachiyomi.util.view.setCards
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import yokai.domain.manga.models.MangaCover
+import yokai.domain.manga.models.cover
 import yokai.i18n.*
 import yokai.presentation.core.util.coil.loadManga
 import yokai.util.lang.getString
@@ -45,6 +47,10 @@ class RecentMangaHolder(
 
     private val binding = RecentMangaItemBinding.bind(view)
     var chapterId: Long? = null
+    private var currentItem: RecentMangaItem? = null
+    private var boundCoverKey: MangaCover? = null
+    private var lastSmallUpdates: Boolean? = null
+    private var lastFreeformCovers: Boolean? = null
 
     private val isUpdates get() = adapter.viewType.isUpdates
     private val isSmallUpdates get() = isUpdates && !adapter.showUpdatedTime
@@ -64,6 +70,7 @@ class RecentMangaHolder(
                 },
             )
             if (moreVisible) {
+                currentItem?.let { populateExtraChapters(it, true) }
                 binding.moreChaptersLayout.children.forEach { view ->
                     RecentSubChapterItemBinding.bind(view).updateDivider()
                 }
@@ -92,6 +99,23 @@ class RecentMangaHolder(
         }
         updateCards()
         binding.frontView.layoutTransition?.enableTransitionType(LayoutTransition.APPEARING)
+        val swipeTouchListener = View.OnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                binding.endView.translationY = binding.mainView.y
+                binding.endView.updateLayoutParams<ViewGroup.LayoutParams> {
+                    height = binding.mainView.height
+                }
+                binding.read.setImageResource(
+                    if (currentItem?.read == true) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
+                )
+                chapterId = null
+            }
+            false
+        }
+        binding.mainView.setOnTouchListener(swipeTouchListener)
+        binding.downloadButton.root.setOnTouchListener(swipeTouchListener)
+        binding.showMoreChapters.setOnTouchListener(swipeTouchListener)
+        binding.cardLayout.setOnTouchListener(swipeTouchListener)
     }
 
     fun updateCards() {
@@ -100,6 +124,7 @@ class RecentMangaHolder(
 
     @SuppressLint("ClickableViewAccessibility")
     fun bind(item: RecentMangaItem) {
+        currentItem = item
         val showDLs = adapter.showDownloads
         binding.mainView.transitionName = "recents chapter $bindingAdapterPosition transition"
         val showRemoveHistory = adapter.showRemoveHistory
@@ -111,48 +136,63 @@ class RecentMangaHolder(
             RecentMangaAdapter.ShowRecentsDLs.All -> true
         } && !item.mch.manga.isLocal()
 
-        binding.cardLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = (if (isSmallUpdates) 40 else 80).dpToPx
-            width = (if (isSmallUpdates) 40 else 60).dpToPx
-        }
-        listOf(binding.title, binding.subtitle).forEach {
-            it.updateLayoutParams<ConstraintLayout.LayoutParams> {
+        if (lastSmallUpdates != isSmallUpdates) {
+            lastSmallUpdates = isSmallUpdates
+            binding.cardLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                height = (if (isSmallUpdates) 40 else 80).dpToPx
+                width = (if (isSmallUpdates) 40 else 60).dpToPx
+            }
+            binding.title.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 if (isSmallUpdates) {
-                    if (it == binding.title) topMargin = 5.dpToPx
+                    topMargin = 5.dpToPx
                     endToStart = R.id.button_layout
                     endToEnd = -1
                 } else {
-                    if (it == binding.title) topMargin = 2.dpToPx
+                    topMargin = 2.dpToPx
                     endToStart = -1
                     endToEnd = R.id.main_view
                 }
             }
-        }
-        binding.buttonLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            if (isSmallUpdates) {
-                topToBottom = -1
-                topToTop = R.id.card_layout
-                bottomToBottom = R.id.card_layout
-                topMargin = 4.dpToPx
-            } else {
-                topToTop = -1
-                topToBottom = R.id.subtitle
-                bottomToBottom = R.id.main_view
-                topMargin = 0
+            binding.subtitle.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                if (isSmallUpdates) {
+                    endToStart = R.id.button_layout
+                    endToEnd = -1
+                } else {
+                    endToStart = -1
+                    endToEnd = R.id.main_view
+                }
+            }
+            binding.buttonLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                if (isSmallUpdates) {
+                    topToBottom = -1
+                    topToTop = R.id.card_layout
+                    bottomToBottom = R.id.card_layout
+                    topMargin = 4.dpToPx
+                } else {
+                    topToTop = -1
+                    topToBottom = R.id.subtitle
+                    bottomToBottom = R.id.main_view
+                    topMargin = 0
+                }
             }
         }
         val freeformCovers = !isSmallUpdates && !adapter.uniformCovers
-        with(binding.coverThumbnail) {
-            adjustViewBounds = freeformCovers
-            scaleType = if (!freeformCovers) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
-        }
-        listOf(binding.coverThumbnail, binding.card).forEach {
-            it.updateLayoutParams<ViewGroup.LayoutParams> {
-                width = if (!freeformCovers) {
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                } else {
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                }
+        if (lastFreeformCovers != freeformCovers) {
+            lastFreeformCovers = freeformCovers
+            with(binding.coverThumbnail) {
+                adjustViewBounds = freeformCovers
+                scaleType = if (!freeformCovers) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+            }
+            val targetWidth = if (!freeformCovers) {
+                ViewGroup.LayoutParams.MATCH_PARENT
+            } else {
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            binding.coverThumbnail.updateLayoutParams<ViewGroup.LayoutParams> {
+                width = targetWidth
+            }
+            binding.card.updateLayoutParams<ViewGroup.LayoutParams> {
+                width = targetWidth
             }
         }
 
@@ -161,17 +201,30 @@ class RecentMangaHolder(
         val chapterName =
             item.chapter.preferredChapterName(context, item.mch.manga, adapter.preferences)
 
-        listOf(binding.title, binding.subtitle).forEach {
-            it.apply {
+        binding.title.apply {
+            if (compoundDrawablesRelative[0] != null) {
                 setCompoundDrawablesRelative(null, null, null, null)
                 translationX = 0f
-                text = if (!showTitleFirst.xor(it === binding.subtitle)) {
-                    ChapterUtil.setTextViewForChapter(this, item)
-                    chapterName
-                } else {
-                    setTextColor(ChapterUtil.readColor(context, item))
-                    item.mch.manga.title
-                }
+            }
+            text = if (!showTitleFirst) {
+                ChapterUtil.setTextViewForChapter(this, item)
+                chapterName
+            } else {
+                setTextColor(ChapterUtil.readColor(context, item))
+                item.mch.manga.title
+            }
+        }
+        binding.subtitle.apply {
+            if (compoundDrawablesRelative[0] != null) {
+                setCompoundDrawablesRelative(null, null, null, null)
+                translationX = 0f
+            }
+            text = if (showTitleFirst) {
+                ChapterUtil.setTextViewForChapter(this, item)
+                chapterName
+            } else {
+                setTextColor(ChapterUtil.readColor(context, item))
+                item.mch.manga.title
             }
         }
         if (binding.frontView.translationX == 0f) {
@@ -211,8 +264,12 @@ class RecentMangaHolder(
             )
             else -> context.timeSpanFromNow(MR.strings.read_, item.mch.history.last_read)
         }
-        if ((context as? Activity)?.isDestroyed != true) {
-            binding.coverThumbnail.loadManga(item.mch.manga)
+        val coverKey = item.mch.manga.cover()
+        if (boundCoverKey != coverKey) {
+            boundCoverKey = coverKey
+            if ((context as? Activity)?.isDestroyed != true) {
+                binding.coverThumbnail.loadManga(item.mch.manga)
+            }
         }
         if (!item.mch.manga.isLocal()) {
             notifyStatus(
@@ -229,16 +286,27 @@ class RecentMangaHolder(
                 R.drawable.ic_expand_more_24dp
             },
         )
+        if (moreVisible) {
+            populateExtraChapters(item, true)
+        } else if (item.mch.extraChapters.isNotEmpty()) {
+            addMoreUpdatesText(true, item)
+        } else {
+            chapterId = null
+        }
+    }
+
+    private fun populateExtraChapters(item: RecentMangaItem, moreVisible: Boolean) {
+        val context = itemView.context
         val extraIds = binding.moreChaptersLayout.children.toList().shorterList().map {
             it?.findViewById<DownloadButton>(R.id.download_button)?.tag
         }.toList()
         if (extraIds == item.mch.extraChapters.shorterList().map { it?.id }) {
             var hasSameChapter = false
             item.mch.extraChapters.shorterList().forEachIndexed { index, chapter ->
-                val binding =
+                val subBinding =
                     RecentSubChapterItemBinding.bind(binding.moreChaptersLayout.getChildAt(index))
-                binding.configureView(chapter, item)
-                if (isUpdates && !binding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
+                subBinding.configureView(chapter, item)
+                if (isUpdates && !subBinding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
                     showScanlatorInBody(moreVisible, item)
                     hasSameChapter = true
                 }
@@ -249,13 +317,13 @@ class RecentMangaHolder(
             var hasSameChapter = false
             if (item.mch.extraChapters.isNotEmpty()) {
                 item.mch.extraChapters.shorterList().forEach { chapter ->
-                    val binding = RecentSubChapterItemBinding.inflate(
+                    val subBinding = RecentSubChapterItemBinding.inflate(
                         LayoutInflater.from(context),
                         binding.moreChaptersLayout,
                         true,
                     )
-                    binding.configureView(chapter, item)
-                    if (isUpdates && !binding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
+                    subBinding.configureView(chapter, item)
+                    if (isUpdates && !subBinding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
                         showScanlatorInBody(moreVisible, item)
                         hasSameChapter = true
                     }
@@ -263,21 +331,6 @@ class RecentMangaHolder(
                 addMoreUpdatesText(!moreVisible, item)
             } else {
                 chapterId = null
-            }
-        }
-        listOf(binding.mainView, binding.downloadButton.root, binding.showMoreChapters, binding.cardLayout).forEach {
-            it.setOnTouchListener { _, event ->
-                if (event.action == MotionEvent.ACTION_DOWN) {
-                    binding.endView.translationY = binding.mainView.y
-                    binding.endView.updateLayoutParams<ViewGroup.LayoutParams> {
-                        height = binding.mainView.height
-                    }
-                    binding.read.setImageResource(
-                        if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
-                    )
-                    chapterId = null
-                }
-                false
             }
         }
     }

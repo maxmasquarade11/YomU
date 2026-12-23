@@ -175,8 +175,8 @@ class RecentsController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
         binding.recycler.setHasFixedSize(true)
+        binding.recycler.setItemViewCacheSize(20)
         binding.recycler.recycledViewPool.setMaxRecycledViews(0, 0)
-        binding.recycler.addItemDecoration(RecentMangaDivider(view.context))
         binding.recycler.onAnimationsFinished {
             (activity as? MainActivity)?.splashState?.ready = true
         }
@@ -919,18 +919,30 @@ class RecentsController(bundle: Bundle? = null) :
                     tabs.removeAllTabs()
                     tabs.clearOnTabSelectedListeners()
                     val selectedTab = presenter.viewType
-                    RecentsViewType.entries.forEach { viewType ->
+                    val visibleTabs = listOf(RecentsViewType.History, RecentsViewType.Updates)
+                    tabs.isInlineLabel = true
+                    tabs.tabIconTint = tabs.tabTextColors
+                    visibleTabs.forEach { viewType ->
+                        val iconRes = when (viewType) {
+                            RecentsViewType.History -> R.drawable.ic_history_24dp
+                            else -> R.drawable.ic_new_releases_24dp
+                        }
                         tabs.addTab(
-                            tabs.newTab().setText(activity?.getString(viewType.stringRes)).also { tab ->
-                                tab.view.compatToolTipText = null
-                            },
+                            tabs.newTab()
+                                .setText(activity?.getString(viewType.stringRes))
+                                .setIcon(iconRes)
+                                .also { tab ->
+                                    tab.tag = viewType
+                                    tab.view.compatToolTipText = null
+                                },
                             viewType == selectedTab,
                         )
                     }
                     tabs.addOnTabSelectedListener(
                         object : TabLayout.OnTabSelectedListener {
                             override fun onTabSelected(tab: TabLayout.Tab?) {
-                                setViewType(RecentsViewType.valueOf(tab?.position))
+                                val nextType = tab?.tag as? RecentsViewType ?: RecentsViewType.Updates
+                                setViewType(nextType)
                             }
 
                             override fun onTabUnselected(tab: TabLayout.Tab?) {}

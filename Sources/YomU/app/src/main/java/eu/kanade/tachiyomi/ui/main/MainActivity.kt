@@ -456,8 +456,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 Migrator.release()
                 Logger.i { "Migrator finished, didMigration=$didMigration" }
 
-                // Show changelog if needed
-                if (didMigration && !BuildConfig.DEBUG) {
+                // Show changelog strictly once per version update
+                val lastShownVersion = preferences.lastShownWhatsNewVersion().get()
+                if (didMigration && !BuildConfig.DEBUG && lastShownVersion < BuildConfig.VERSION_CODE) {
+                    preferences.lastShownWhatsNewVersion().set(BuildConfig.VERSION_CODE)
                     content.post {
                         if (!isFinishing && !isDestroyed) {
                             whatsNewSheet().show()
@@ -1555,6 +1557,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     private fun whatsNewText(): String = when (BuildConfig.VERSION_CODE) {
         2 -> getString(MR.strings.whats_new_1_0_1)
+        3 -> getString(MR.strings.whats_new_1_0_2)
         else -> getString(MR.strings.whats_new_default, BuildConfig.VERSION_NAME)
     }
 
