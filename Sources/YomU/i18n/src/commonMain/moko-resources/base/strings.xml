@@ -1218,4 +1218,12 @@
     <string name="reader_dynamic_theme_summary">Tint reader slider and progress using the manga cover color</string>
     <string name="save_search">Save search</string>
     <string name="whats_new_1_0_2">• Updated dependencies and Material 3 theme\n• Redesigned sources, extensions, stats, reader and recents\n• Added hidden categories, read button alignment, reader cover accent and saved searches\n• Fixed UI bugs and improved scrolling smoothness</string>
+    <string name="confirm_add_repo_title">Add extension repository?</string>
+    <string name="confirm_add_repo_message">Add this repository URL?\n\n%1$s</string>
+    <string name="repo_input_helper">Paste an index.pb or index.min.json URL</string>
+    <string name="repo_quick_add_title">Recommended repository</string>
+    <string name="repo_keiyoushi_subtitle">Community extensions catalog (index.pb)</string>
+    <string name="repo_added_section">Added repositories</string>
+    <string name="repo_url_copied">Repository URL copied</string>
+    <string name="whats_new_1_0_3">• Added confirmation prompt when opening repository links\n• Prevented OAuth callbacks from logging out trackers and validated external reader links\n• Fixed version migration reset, extension obsolete status, and spread save/share bugs\n• Removed updater 2-minute timeout, fixed prerelease version parsing and nullable release notes\n• Sped up extension loading, removed unused Firebase dependencies, and hardened release signing</string>
 </resources>

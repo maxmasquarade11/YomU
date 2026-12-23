@@ -29,6 +29,7 @@ import eu.kanade.tachiyomi.ui.migration.SourceAdapter
 import eu.kanade.tachiyomi.ui.migration.SourceItem
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.ui.source.BrowseController
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
@@ -200,7 +201,10 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
     fun updateExtTitle() {
         val extCount = presenter.getExtensionUpdateCount()
         if (extCount > 0) {
-            binding.tabs.getTabAt(0)?.orCreateBadge
+            binding.tabs.getTabAt(0)?.orCreateBadge?.apply {
+                horizontalOffsetWithoutText = -8.dpToPx
+                verticalOffsetWithoutText = 0
+            }
         } else {
             binding.tabs.getTabAt(0)?.removeBadge()
         }

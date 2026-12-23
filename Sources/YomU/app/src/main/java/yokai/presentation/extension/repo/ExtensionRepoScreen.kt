@@ -21,8 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.icerock.moko.resources.compose.stringResource
@@ -40,7 +44,10 @@ import yokai.presentation.component.EmptyScreen
 import yokai.presentation.component.ToolTipButton
 import yokai.presentation.extension.repo.component.ExtensionRepoInput
 import yokai.presentation.extension.repo.component.ExtensionRepoItem
+import yokai.presentation.extension.repo.component.ExtensionRepoPresetCard
 import android.R as AR
+
+private const val KEIYOUSHI_REPO_URL = "https://github.com/keiyoushi/extensions/raw/repo/index.pb"
 
 @Composable
 fun ExtensionRepoScreen(
@@ -77,6 +84,8 @@ fun ExtensionRepoScreen(
         if (repoState is ExtensionRepoState.Loading) return@YokaiScaffold
 
         val repos = (repoState as ExtensionRepoState.Success).repos
+        val clipboard = LocalClipboardManager.current
+        val hasKeiyoushi = repos.any { it.baseUrl.contains("keiyoushi", ignoreCase = true) }
 
         alertDialog.content?.let { it() }
 
@@ -88,6 +97,8 @@ fun ExtensionRepoScreen(
         ) {
             item {
                 ExtensionRepoInput(
+                    title = stringResource(MR.strings.action_add_repo),
+                    helperText = stringResource(MR.strings.repo_input_helper),
                     inputText = inputText,
                     inputHint = stringResource(MR.strings.label_add_repo),
                     onInputChange = { inputText = it },
@@ -95,10 +106,30 @@ fun ExtensionRepoScreen(
                 )
             }
 
+            if (!hasKeiyoushi) {
+                item {
+                    Text(
+                        text = stringResource(MR.strings.repo_quick_add_title),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                }
+                item {
+                    ExtensionRepoPresetCard(
+                        title = "Keiyoushi",
+                        subtitle = stringResource(MR.strings.repo_keiyoushi_subtitle),
+                        actionLabel = stringResource(MR.strings.add),
+                        onAddClick = { viewModel.addRepo(KEIYOUSHI_REPO_URL) },
+                    )
+                }
+            }
+
             if (repos.isEmpty()) {
                 item {
                     EmptyScreen(
-                        modifier = Modifier.fillParentMaxSize(),
+                        modifier = Modifier.fillParentMaxHeight(0.55f),
                         image = Icons.Filled.ExtensionOff,
                         message = stringResource(MR.strings.information_empty_repos),
                     )
@@ -106,10 +137,24 @@ fun ExtensionRepoScreen(
                 return@LazyColumn
             }
 
+            item {
+                Text(
+                    text = stringResource(MR.strings.repo_added_section),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp),
+                )
+            }
+
             repos.forEach { repo ->
-                item {
+                item(key = repo.baseUrl) {
                     ExtensionRepoItem(
                         extensionRepo = repo,
+                        onCopyClick = { url ->
+                            clipboard.setText(AnnotatedString(url))
+                            context.toast(MR.strings.repo_url_copied)
+                        },
                         onDeleteClick = { repoToDelete ->
                             alertDialog.content = { ExtensionRepoDeletePrompt(repoToDelete, alertDialog, viewModel) }
                         },
@@ -120,7 +165,16 @@ fun ExtensionRepoScreen(
     }
 
     LaunchedEffect(repoUrl) {
-        repoUrl?.let { viewModel.addRepo(repoUrl) }
+        val url = repoUrl?.trim().orEmpty()
+        if (url.isNotEmpty()) {
+            alertDialog.content = {
+                ExtensionRepoAddConfirmPrompt(
+                    repoUrl = url,
+                    onDismissRequest = { alertDialog.content = null },
+                    onConfirm = { viewModel.addRepo(url) },
+                )
+            }
+        }
     }
     
     LaunchedEffect(Unit) {
@@ -218,6 +272,51 @@ fun ExtensionRepoDeletePrompt(repoToDelete: String, alertDialog: ComposableAlert
                     text = stringResource(MR.strings.cancel),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 14.sp,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+fun ExtensionRepoAddConfirmPrompt(
+    repoUrl: String,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = stringResource(MR.strings.confirm_add_repo_title),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(MR.strings.confirm_add_repo_message, repoUrl),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm()
+                    onDismissRequest()
+                },
+            ) {
+                Text(
+                    text = stringResource(MR.strings.add),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(
+                    text = stringResource(MR.strings.cancel),
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         },

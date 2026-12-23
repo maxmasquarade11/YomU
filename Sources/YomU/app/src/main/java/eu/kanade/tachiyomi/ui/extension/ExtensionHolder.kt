@@ -102,10 +102,12 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
 
         binding.version.text = infoText.joinToString(" • ")
         binding.lang.text = LocaleHelper.getLocalizedDisplayName(extension.lang)
-        binding.warning.text = when {
+        val warningText = when {
             extension.isNsfw -> itemView.context.getString(MR.strings.nsfw_short)
             else -> ""
         }.plusRepo(extension).uppercase(Locale.ROOT)
+        binding.warning.text = warningText
+        binding.warning.isVisible = warningText.isNotEmpty()
         binding.installProgress.progress = item.sessionProgress ?: 0
         binding.installProgress.isVisible = item.sessionProgress != null
         binding.cancelButton.isVisible = item.sessionProgress != null

@@ -12,7 +12,7 @@
         android:id="@+id/action_extension_repos_settings"
         android:icon="@drawable/ic_tune_24dp"
         android:title="@string/options"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/action_filter"

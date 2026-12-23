@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.source
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Build
 import android.os.Parcelable
 import android.view.LayoutInflater
@@ -424,8 +425,13 @@ class BrowseController :
             bottomSheet.context.getResourceColor(R.attr.actionBarTintColor),
             153,
         )
+        val baseIndicatorColor = bottomSheet.context.getResourceColor(R.attr.tabHighlightBackground)
+        val indicatorColor = ColorUtils.setAlphaComponent(
+            baseIndicatorColor,
+            (Color.alpha(baseIndicatorColor) * progress).toInt(),
+        )
         binding.bottomSheet.pager.alpha = progress * 10
-        binding.bottomSheet.tabs.setSelectedTabIndicatorColor(selectedColor)
+        binding.bottomSheet.tabs.setSelectedTabIndicatorColor(indicatorColor)
         binding.bottomSheet.tabs.setTabTextColors(
             ColorUtils.blendARGB(
                 bottomSheet.context.getResourceColor(R.attr.actionBarTintColor),

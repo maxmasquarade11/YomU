@@ -1200,4 +1200,12 @@
     <string name="reader_dynamic_theme_summary">Підлаштовувати колір повзунка й прогресу в читалці під обкладинку</string>
     <string name="save_search">Зберегти пошук</string>
     <string name="whats_new_1_0_2">• Оновив залежності й тему Material 3\n• Переробив картки парсерів, розширень, статистику, читалку та оновлення\n• Додав приховані категорії, позицію кнопки читання, акцент читалки від обкладинки та збережені пошуки\n• Виправив баги інтерфейсу й прискорив прокрутку</string>
+    <string name="confirm_add_repo_title">Додати репозиторій розширень?</string>
+    <string name="confirm_add_repo_message">Додати цей репозиторій?\n\n%1$s</string>
+    <string name="repo_input_helper">Вставте посилання на index.pb або index.min.json</string>
+    <string name="repo_quick_add_title">Рекомендований репозиторій</string>
+    <string name="repo_keiyoushi_subtitle">Основний каталог розширень (index.pb)</string>
+    <string name="repo_added_section">Додані репозиторії</string>
+    <string name="repo_url_copied">Посилання репозиторію скопійовано</string>
+    <string name="whats_new_1_0_3">• Додав підтвердження під час відкриття посилань на репозиторії\n• Прибрав вихід із трекерів через некоректний OAuth-callback і додав перевірку зовнішніх посилань у читалці\n• Виправив скидання версії міграцій, статус застарілих розширень і збереження/надсилання розворотів\n• Зняв 2-хвилинний таймаут оновлення, виправив розбір prerelease-версій і порожнього опису релізу\n• Прискорив завантаження розширень, видалив невикористовуваний Firebase і захистив підпис release-збірки</string>
 </resources>

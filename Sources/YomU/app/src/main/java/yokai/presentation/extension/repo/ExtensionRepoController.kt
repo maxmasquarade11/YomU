@@ -2,10 +2,12 @@ package yokai.presentation.extension.repo
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.ui.base.controller.BaseComposeController
 import eu.kanade.tachiyomi.util.compose.LocalAlertDialog
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
 import yokai.domain.ComposableAlertDialog
+import yokai.i18n.*
 
 class ExtensionRepoController() :
     BaseComposeController() {
@@ -23,7 +25,7 @@ class ExtensionRepoController() :
             LocalBackPress provides router::handleBack,
         ) {
             ExtensionRepoScreen(
-                title = "Extension Repos",
+                title = stringResource(MR.strings.source_repos),
                 repoUrl = repoUrl,
             )
         }

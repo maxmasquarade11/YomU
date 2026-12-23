@@ -1139,4 +1139,12 @@
     <string name="reader_dynamic_theme_summary">Подстраивать цвет ползунка и прогресса в читалке под обложку</string>
     <string name="save_search">Сохранить поиск</string>
     <string name="whats_new_1_0_2">• Обновил зависимости и тему Material 3\n• Переработал карточки парсеров, расширений, статистику, читалку и обновления\n• Добавил скрытые категории, позицию кнопки чтения, акцент читалки от обложки и сохранённые поиски\n• Исправил баги интерфейса и ускорил прокрутку</string>
+    <string name="confirm_add_repo_title">Добавить репозиторий расширений?</string>
+    <string name="confirm_add_repo_message">Добавить этот репозиторий?\n\n%1$s</string>
+    <string name="repo_input_helper">Вставьте ссылку на index.pb или index.min.json</string>
+    <string name="repo_quick_add_title">Рекомендуемый репозиторий</string>
+    <string name="repo_keiyoushi_subtitle">Основной каталог расширений (index.pb)</string>
+    <string name="repo_added_section">Добавленные репозитории</string>
+    <string name="repo_url_copied">Ссылка репозитория скопирована</string>
+    <string name="whats_new_1_0_3">• Добавил подтверждение при открытии ссылок на репозитории\n• Убрал сброс авторизации трекеров по некорректному OAuth-callback и добавил проверку внешних ссылок в читалке\n• Исправил сброс версии миграций, статус устаревших расширений и сохранение/отправку разворотов\n• Снял 2-минутный таймаут обновления, исправил разбор prerelease-версий и пустого описания релиза\n• Ускорил загрузку расширений, удалил неиспользуемый Firebase и защитил подпись release-сборки</string>
 </resources>

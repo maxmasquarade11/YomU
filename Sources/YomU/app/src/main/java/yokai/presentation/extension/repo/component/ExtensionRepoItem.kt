@@ -2,8 +2,10 @@ package yokai.presentation.extension.repo.component
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,11 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,13 +49,14 @@ import yokai.domain.extension.repo.model.ExtensionRepo
 fun ExtensionRepoItem(
     modifier: Modifier = Modifier,
     extensionRepo: ExtensionRepo,
+    onCopyClick: (String) -> Unit = {},
     onDeleteClick: (String) -> Unit = {},
 ) {
     OutlinedCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -57,15 +65,23 @@ fun ExtensionRepoItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.Label,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(22.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Label,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(
                 modifier = Modifier.weight(1.0f),
@@ -89,11 +105,20 @@ fun ExtensionRepoItem(
                     fontSize = 12.5.sp,
                 )
             }
-            IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
+            IconButton(onClick = { onCopyClick(extensionRepo.baseUrl) }) {
                 Icon(
-                    imageVector = Icons.Filled.Delete,
+                    imageVector = Icons.Filled.ContentCopy,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -104,6 +129,8 @@ fun ExtensionRepoItem(
 fun ExtensionRepoInput(
     inputHint: String,
     modifier: Modifier = Modifier,
+    title: String = inputHint,
+    helperText: String? = null,
     inputText: String = "",
     onInputChange: (String) -> Unit = {},
     onAddClick: (String) -> Unit = {},
@@ -125,8 +152,21 @@ fun ExtensionRepoInput(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (!helperText.isNullOrBlank()) {
+                Text(
+                    text = helperText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                )
+            }
             OutlinedTextField(
                 modifier = Modifier.fillMaxWidth(),
                 value = inputText,
@@ -136,47 +176,122 @@ fun ExtensionRepoInput(
                 shape = RoundedCornerShape(14.dp),
                 placeholder = { Text(text = inputHint, fontSize = 14.sp) },
                 trailingIcon = {
-                    IconButton(
-                        enabled = !isLoading,
-                        onClick = {
-                            clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { pasted ->
-                                onInputChange(pasted)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (inputText.isNotEmpty()) {
+                            IconButton(
+                                enabled = !isLoading,
+                                onClick = { onInputChange("") },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ContentPaste,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
+                        }
+                        IconButton(
+                            enabled = !isLoading,
+                            onClick = {
+                                clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { pasted ->
+                                    onInputChange(pasted)
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ContentPaste,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
                     }
                 },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                onClick = { onAddClick(inputText.trim()) },
+                enabled = inputText.isNotBlank() && !isLoading,
+                shape = RoundedCornerShape(14.dp),
             ) {
-                Button(
-                    onClick = { onAddClick(inputText.trim()) },
-                    enabled = inputText.isNotBlank() && !isLoading,
-                    shape = RoundedCornerShape(20.dp),
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = inputHint)
-                    }
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = inputHint)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExtensionRepoPresetCard(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    onAddClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Explore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = subtitle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            FilledTonalButton(
+                onClick = onAddClick,
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text(text = actionLabel)
             }
         }
     }
@@ -189,9 +304,14 @@ fun ExtensionRepoItemPreview() {
     Surface {
         Column {
             ExtensionRepoItem(extensionRepo = ExtensionRepo("https://example.com", "Example", "", "", ""))
-            ExtensionRepoInput(inputHint = "Add repo")
+            ExtensionRepoInput(inputHint = "Add repo", helperText = "Paste an index.pb or index.min.json URL")
             ExtensionRepoInput(inputHint = "Add repo", inputText = input)
-            ExtensionRepoInput(inputHint = "Add repo", inputText = input, isLoading = true)
+            ExtensionRepoPresetCard(
+                title = "Keiyoushi",
+                subtitle = "Community extensions catalog (index.pb)",
+                actionLabel = "Add",
+                onAddClick = {},
+            )
         }
     }
 }

@@ -179,11 +179,11 @@ class MangaHeaderHolder(
 
     private fun applyBlur() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            binding?.backdrop?.alpha = 0.2f
+            binding?.backdrop?.alpha = 0.28f
             binding?.backdrop?.setRenderEffect(
                 RenderEffect.createBlurEffect(
-                    20f,
-                    20f,
+                    26f,
+                    26f,
                     Shader.TileMode.MIRROR,
                 ),
             )
@@ -394,6 +394,10 @@ class MangaHeaderHolder(
             isVisible = presenter.chapters.isNotEmpty() && !item.isLocked && !adapter.hasFilter()
             showReadingButton = isVisible
             isEnabled = (nextChapter != null)
+            icon = ContextCompat.getDrawable(
+                context,
+                if (nextChapter != null) R.drawable.ic_play_arrow_24dp else R.drawable.ic_check_24dp,
+            )
             text = if (nextChapter != null) {
                 val number = adapter.decimalFormat.format(nextChapter.chapter_number.toDouble())
                 if (nextChapter.chapter_number > 0) {
@@ -553,9 +557,10 @@ class MangaHeaderHolder(
             strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
         } else {
             stateListAnimator = null
-            resetStrokeColor()
+            strokeColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
+            strokeWidth = (1 * context.resources.displayMetrics.density).toInt()
             backgroundTintList =
-                ColorStateList.valueOf(context.getResourceColor(R.attr.background))
+                ColorStateList.valueOf(context.getResourceColor(R.attr.colorSurfaceContainerLow))
         }
     }
 
@@ -592,17 +597,19 @@ class MangaHeaderHolder(
             )
 
             val colors = intArrayOf(
-                ColorUtils.setAlphaComponent(root.context.getResourceColor(R.attr.tabBarIconInactive), 43),
+                root.context.getResourceColor(R.attr.colorSurfaceContainerHigh),
                 accentColor,
             )
 
             startReadingButton.backgroundTintList = ColorStateList(states, colors)
 
             val textColors = intArrayOf(
-                ColorUtils.setAlphaComponent(root.context.getResourceColor(R.attr.colorOnSurface), 97),
+                root.context.getResourceColor(R.attr.colorOnSurfaceVariant),
                 root.context.getResourceColor(AR.attr.textColorPrimaryInverse),
             )
-            startReadingButton.setTextColor(ColorStateList(states, textColors))
+            val textColorStateList = ColorStateList(states, textColors)
+            startReadingButton.setTextColor(textColorStateList)
+            startReadingButton.iconTint = textColorStateList
             if (updateAll) {
                 trackButton.checked(trackButton.stateListAnimator != null)
                 favoriteButton.checked(favoriteButton.stateListAnimator != null)

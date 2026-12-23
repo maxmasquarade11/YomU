@@ -12,7 +12,7 @@
         android:layout_marginHorizontal="12dp"
         android:layout_marginVertical="4dp"
         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-        app:cardCornerRadius="16dp"
+        app:cardCornerRadius="18dp"
         app:cardElevation="0dp"
         app:rippleColor="?attr/colorControlHighlight"
         app:strokeColor="?attr/colorOutlineVariant"
@@ -20,7 +20,8 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="68dp">
+            android:layout_height="wrap_content"
+            android:minHeight="72dp">
 
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/install_progress"
@@ -38,11 +39,11 @@
 
             <FrameLayout
                 android:id="@+id/source_icon_container"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_source_icon_container"
-                android:padding="4dp"
+                android:padding="5dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
@@ -67,13 +68,13 @@
                 android:maxLines="1"
                 android:textAppearance="?textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:layout_constraintBottom_toTopOf="@id/version"
                 app:layout_constraintEnd_toStartOf="@id/button_layout"
                 app:layout_constraintStart_toEndOf="@id/source_icon_container"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintVertical_chainStyle="packed"
-                tools:text="Batoto" />
+                tools:text="MangaBuff" />
 
             <TextView
                 android:id="@+id/lang"
@@ -89,7 +90,7 @@
                 app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintHorizontal_chainStyle="packed"
                 app:layout_constraintStart_toEndOf="@id/source_icon_container"
-                tools:text="English"
+                tools:text="Русский"
                 tools:visibility="visible" />
 
             <TextView
@@ -97,7 +98,7 @@
                 style="?textAppearanceBodySmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="middle"
                 android:maxLines="1"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -123,20 +124,26 @@
 
             <TextView
                 android:id="@+id/warning"
-                style="?textAppearanceBodySmall"
+                style="?textAppearanceLabelSmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_extension_warning_pill"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
                 android:textColor="?attr/colorError"
-                android:textSize="11sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
+                android:visibility="gone"
                 app:layout_constraintBaseline_toBaselineOf="@id/version"
                 app:layout_constraintEnd_toStartOf="@id/button_layout"
                 app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintStart_toEndOf="@id/date"
-                tools:text="18+" />
+                tools:text="18+"
+                tools:visibility="visible" />
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/button_layout"
@@ -152,15 +159,15 @@
                     android:id="@+id/ext_button"
                     style="@style/Widget.Tachiyomi.Button.OutlinedButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="38dp"
                     android:layout_marginEnd="4dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:minHeight="36dp"
+                    android:minHeight="38dp"
                     android:paddingHorizontal="14dp"
                     android:textAllCaps="false"
-                    android:textSize="12sp"
-                    app:cornerRadius="18dp"
+                    android:textSize="12.5sp"
+                    app:cornerRadius="19dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/cancel_button"
                     app:layout_constraintStart_toStartOf="parent"
