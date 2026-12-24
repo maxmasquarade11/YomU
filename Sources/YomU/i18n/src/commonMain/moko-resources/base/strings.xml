@@ -1244,4 +1244,5 @@
     <string name="more_chapters_dialog_message">%1$s has %2$d chapters (current source: %3$d). Open it or start migration?</string>
     <string name="open_source">Open</string>
     <string name="chapters_short_format">%1$d ch.</string>
+    <string name="whats_new_1_0_4">• Redesigned Browse sources into a compact tile grid with long-press actions\n• Added display refresh rate setting (System, 60 Hz, 120 Hz)\n• Added suggestions when another source has more chapters and chapter-count sorting in global search\n• Hardened OAuth, WebView headers, update SHA-256 verification, and backup/repo limits\n• Fixed reader race conditions, archive stream reads, migration merging, and theme contrast</string>
 </resources>
