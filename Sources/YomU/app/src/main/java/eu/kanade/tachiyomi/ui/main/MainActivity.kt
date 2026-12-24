@@ -1154,6 +1154,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 outContent.webUri = Uri.parse(url)
             }
             is BrowseSourceController -> {
+                if (!controller.presenter.sourceIsInitialized) return
                 val source = controller.presenter.source as? HttpSource ?: return
                 outContent.webUri = Uri.parse(source.baseUrl)
             }

@@ -41,8 +41,7 @@ class AndroidCookieJar : CookieJar {
             }
         }
 
-        return cookies.split(";")
-            .map { it.substringBefore("=") }
+        return parseCookieNames(cookies)
             .filterNames()
             .onEach { manager.setCookie(urlString, "$it=;Max-Age=$maxAge") }
             .count()
@@ -51,4 +50,10 @@ class AndroidCookieJar : CookieJar {
     fun removeAll() {
         manager.removeAllCookies {}
     }
+}
+
+fun parseCookieNames(cookieHeader: String): List<String> {
+    return cookieHeader.split(";")
+        .map { it.substringBefore("=").trim() }
+        .filter { it.isNotEmpty() }
 }

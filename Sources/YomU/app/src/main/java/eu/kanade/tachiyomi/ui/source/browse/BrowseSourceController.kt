@@ -180,7 +180,6 @@ open class BrowseSourceController(bundle: Bundle) :
 
         binding.fab.isVisible = presenter.sourceFilters.isNotEmpty()
         binding.fab.setOnClickListener { showFilters() }
-        updateSavedSearchesChips()
         activityBinding?.appBar?.y = 0f
         activityBinding?.appBar?.updateAppBarAfterY(recycler)
         activityBinding?.appBar?.lockYPos = true
@@ -194,6 +193,7 @@ open class BrowseSourceController(bundle: Bundle) :
             return
         }
 
+        updateSavedSearchesChips()
         binding.progress.isVisible = true
 
         presenter.restartPager()
@@ -550,6 +550,7 @@ open class BrowseSourceController(bundle: Bundle) :
     }
 
     private fun updateSavedSearchesChips() {
+        if (!presenter.sourceIsInitialized) return
         val context = view?.context ?: return
         val group = binding.savedSearchesChips
         val scroll = binding.savedSearchesScroll

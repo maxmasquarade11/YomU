@@ -199,53 +199,55 @@ class DownloadCache(
                 _isInitializing.emit(true)
             }
 
-            // FIXME: Wait for SourceManager to be initialized
-            val sources = getSources()
+            try {
+                // FIXME: Wait for SourceManager to be initialized
+                val sources = getSources()
 
-            val sourceMap = sources.associate { provider.getSourceDirName(it).lowercase() to it.id }
+                val sourceMap = sources.associate { provider.getSourceDirName(it).lowercase() to it.id }
 
-            rootDownloadsDirLock.withLock {
-                rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
+                rootDownloadsDirLock.withLock {
+                    rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
 
-                val sourceDirs = rootDownloadsDir.dir?.listFiles().orEmpty()
-                    .filter { it.isDirectory && !it.name.isNullOrBlank() }
-                    .mapNotNull { dir ->
-                        val sourceId = sourceMap[dir.name!!.lowercase()]
-                        sourceId?.let { it to SourceDirectory(dir) }
-                    }
-                    .toMap()
+                    val sourceDirs = rootDownloadsDir.dir?.listFiles().orEmpty()
+                        .filter { it.isDirectory && !it.name.isNullOrBlank() }
+                        .mapNotNull { dir ->
+                            val sourceId = sourceMap[dir.name!!.lowercase()]
+                            sourceId?.let { it to SourceDirectory(dir) }
+                        }
+                        .toMap()
 
-                rootDownloadsDir.sourceDirs = sourceDirs
+                    rootDownloadsDir.sourceDirs = sourceDirs
 
-                sourceDirs.values
-                    .map { sourceDir ->
-                        async {
-                            sourceDir.mangaDirs = sourceDir.dir?.listFiles().orEmpty()
-                                .filter { it.isDirectory && !it.name.isNullOrBlank() }
-                                .associate { it.name!! to MangaDirectory(it) }
+                    sourceDirs.values
+                        .map { sourceDir ->
+                            async {
+                                sourceDir.mangaDirs = sourceDir.dir?.listFiles().orEmpty()
+                                    .filter { it.isDirectory && !it.name.isNullOrBlank() }
+                                    .associate { it.name!! to MangaDirectory(it) }
 
-                            sourceDir.mangaDirs.values.forEach { mangaDir ->
-                                val chapterDirs = mangaDir.dir?.listFiles().orEmpty()
-                                    .mapNotNull {
-                                        when {
-                                            // Ignore incomplete downloads
-                                            it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true -> null
-                                            // Folder of images
-                                            it.isDirectory -> it.name
-                                            // CBZ files
-                                            it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
-                                            // Anything else is irrelevant
-                                            else -> null
+                                sourceDir.mangaDirs.values.forEach { mangaDir ->
+                                    val chapterDirs = mangaDir.dir?.listFiles().orEmpty()
+                                        .mapNotNull {
+                                            when {
+                                                // Ignore incomplete downloads
+                                                it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true -> null
+                                                // Folder of images
+                                                it.isDirectory -> it.name
+                                                // CBZ files
+                                                it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
+                                                // Anything else is irrelevant
+                                                else -> null
+                                            }
                                         }
-                                    }
-                                    .toMutableSet()
+                                        .toMutableSet()
 
-                                mangaDir.chapterDirs = chapterDirs
+                                    mangaDir.chapterDirs = chapterDirs
+                                }
                             }
                         }
-                    }
-                    .awaitAll()
-
+                        .awaitAll()
+                }
+            } finally {
                 _isInitializing.emit(false)
             }
         }.also {
@@ -279,7 +281,9 @@ class DownloadCache(
         updateDiskCacheJob = scope.launchIO {
             delay(1000)
             ensureActive()
-            val bytes = ProtoBuf.encodeToByteArray(rootDownloadsDir)
+            val bytes = rootDownloadsDirLock.withLock {
+                ProtoBuf.encodeToByteArray(rootDownloadsDir)
+            }
             ensureActive()
             try {
                 diskCacheFile.writeBytes(bytes)

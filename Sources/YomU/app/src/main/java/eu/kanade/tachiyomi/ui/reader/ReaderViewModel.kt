@@ -978,11 +978,16 @@ class ReaderViewModel(
         val manga = manga ?: return
         val context = Injekt.get<Application>()
 
-        val destDir = UniFile.fromFile(context.cacheDir)!!.createDirectory("shared_image")!!
-
         viewModelScope.launchNonCancellableIO {
-            val file = saveImage(page, destDir, manga)
-            eventChannel.send(Event.ShareImage(file, page))
+            try {
+                val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
+                    ?: return@launchNonCancellableIO
+                val file = saveImage(page, destDir, manga)
+                eventChannel.send(Event.ShareImage(file, page))
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.e(e) { "Failed to share image" }
+            }
         }
     }
 

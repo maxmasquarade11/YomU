@@ -21,6 +21,9 @@ import eu.kanade.tachiyomi.util.system.tryToSetForeground
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import yokai.i18n.*
 import yokai.util.lang.getString
 import java.io.File
@@ -73,13 +76,16 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
         private const val RESTORE_COPY_DIR = "backup_restore"
 
         fun start(context: Context, uri: Uri) {
-            val source = copyForRestore(context, uri) ?: uri
-            val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
-                .addTag(TAG)
-                .setInputData(workDataOf(BackupConst.EXTRA_URI to source.toString()))
-                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                .build()
-            context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+            val appContext = context.applicationContext
+            CoroutineScope(Dispatchers.IO).launch {
+                val source = copyForRestore(appContext, uri) ?: uri
+                val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
+                    .addTag(TAG)
+                    .setInputData(workDataOf(BackupConst.EXTRA_URI to source.toString()))
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .build()
+                appContext.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+            }
         }
 
         /**

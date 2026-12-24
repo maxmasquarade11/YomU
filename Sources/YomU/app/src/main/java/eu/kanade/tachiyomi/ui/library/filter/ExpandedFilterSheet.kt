@@ -109,7 +109,7 @@ class ExpandedFilterSheet(
                         (v.parent as ViewGroup).children.toList().forEach { it.isActivated = false }
                         item.filter.activeFilter = index
                         v.isActivated = true
-                        when (filters[position].headerName) {
+                        when (item.filter.headerName) {
                             context.getString(MR.strings.tracking) -> {
                                 if (index == 0 && trackerItem != null && itemAdapter.adapterItems.contains(
                                         trackerItem,
@@ -127,7 +127,7 @@ class ExpandedFilterSheet(
                             context.getString(MR.strings.read_progress), context.getString(MR.strings.unread) -> {
                                 if (index != 0) {
                                     val otherName =
-                                        if (filters[position].headerName == context.getString(MR.strings.read_progress)) {
+                                        if (item.filter.headerName == context.getString(MR.strings.read_progress)) {
                                             context.getString(MR.strings.unread)
                                         } else {
                                             context.getString(MR.strings.read_progress)

@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.system.writeText
 import java.io.File
+import java.io.IOException
 import java.util.*
 import java.util.zip.*
 import kotlinx.coroutines.CancellationException
@@ -332,9 +333,10 @@ class Downloader(
             return
         }
         val chapterDirname = provider.getChapterDirName(download.chapter, includeId = downloadPreferences.downloadWithId().get())
-        val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
 
         try {
+            val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)
+                ?: throw IOException("Failed to create temporary download directory")
             // If the page list already exists, start from the file
             val pageList = download.pages ?: run {
                 // Otherwise, pull page list from network and add them to download object
@@ -405,11 +407,12 @@ class Downloader(
             if (preferences.saveChaptersAsCBZ().get()) {
                 archiveChapter(mangaDir, chapterDirname, tmpDir)
             } else {
-                tmpDir.renameTo(chapterDirname)
+                if (!tmpDir.renameTo(chapterDirname)) {
+                    throw IOException("Failed to rename download directory to $chapterDirname")
+                }
+                DiskUtil.createNoMediaFile(tmpDir, context)
             }
             cache.addChapter(chapterDirname, mangaDir, download.manga)
-
-            DiskUtil.createNoMediaFile(tmpDir, context)
 
             download.status = Download.State.DOWNLOADED
         } catch (error: Throwable) {
@@ -604,13 +607,16 @@ class Downloader(
         dirname: String,
         tmpDir: UniFile,
     ) {
-        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
+        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
+            ?: throw IOException("Failed to create temporary CBZ file")
         ZipWriter(context, zip).use { writer ->
             tmpDir.listFiles()?.forEach { file ->
                 writer.write(file)
             }
         }
-        zip.renameTo("$dirname.cbz")
+        if (!zip.renameTo("$dirname.cbz")) {
+            throw IOException("Failed to rename CBZ archive to $dirname.cbz")
+        }
         tmpDir.delete()
     }
 

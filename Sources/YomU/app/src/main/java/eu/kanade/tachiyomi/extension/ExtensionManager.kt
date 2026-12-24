@@ -228,6 +228,8 @@ class ExtensionManager(
                     hasUpdate = installedExt.updateExists(availableExt),
                     repoUrl = availableExt.repoUrl,
                 )
+            } else {
+                ext = ext.copy(hasUpdate = false)
             }
             if (ext != installedExt) {
                 mutInstalledExtensions[index] = ext
@@ -237,7 +239,7 @@ class ExtensionManager(
         if (changed) {
             _installedExtensionsFlow.value = mutInstalledExtensions
         }
-        preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
+        refreshUpdateCount()
     }
 
     /**
@@ -419,6 +421,12 @@ class ExtensionManager(
         installer.emitToFlow("Uninstalled/$pkgName", ExtensionIntallInfo(InstallStep.Done, null))
     }
 
+    private fun refreshUpdateCount() {
+        preferences.extensionUpdatesCount().set(
+            installedExtensionsFlow.value.count { it.hasUpdate && !it.isObsolete },
+        )
+    }
+
     /**
      * Listener which receives events of the extensions being installed, updated or removed.
      */
@@ -426,12 +434,12 @@ class ExtensionManager(
 
         override fun onExtensionInstalled(extension: Extension.Installed) {
             registerNewExtension(extension.withUpdateCheck())
-            preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
+            refreshUpdateCount()
         }
 
         override fun onExtensionUpdated(extension: Extension.Installed) {
             registerUpdatedExtension(extension.withUpdateCheck())
-            preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
+            refreshUpdateCount()
         }
 
         override fun onExtensionUntrusted(extension: Extension.Untrusted) {
@@ -440,7 +448,7 @@ class ExtensionManager(
 
             if (installedExtension != null) {
                 _installedExtensionsFlow.value -= installedExtension
-                preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
+                refreshUpdateCount()
             } else {
                 _untrustedExtensionsFlow.value += extension
             }
@@ -448,7 +456,7 @@ class ExtensionManager(
 
         override fun onPackageUninstalled(pkgName: String) {
             unregisterExtension(pkgName)
-            preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
+            refreshUpdateCount()
         }
     }
 

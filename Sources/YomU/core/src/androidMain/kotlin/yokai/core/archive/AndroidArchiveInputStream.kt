@@ -28,20 +28,18 @@ class AndroidArchiveInputStream(buffer: Long, size: Long) : ArchiveInputStream()
     private val oneByteBuffer = ByteBuffer.allocateDirect(1)
 
     override fun read(): Int {
-        read(oneByteBuffer)
+        oneByteBuffer.clear()
+        Archive.readData(archive, oneByteBuffer)
+        oneByteBuffer.flip()
         return if (oneByteBuffer.hasRemaining()) oneByteBuffer.get().toUByte().toInt() else -1
     }
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
+        if (len == 0) return 0
         val buffer = ByteBuffer.wrap(b, off, len)
-        read(buffer)
-        return if (buffer.hasRemaining()) buffer.remaining() else -1
-    }
-
-    private fun read(buffer: ByteBuffer) {
-        buffer.clear()
         Archive.readData(archive, buffer)
-        buffer.flip()
+        val bytesRead = buffer.position() - off
+        return if (bytesRead > 0) bytesRead else -1
     }
 
     override fun close() {

@@ -179,6 +179,7 @@ class MigrationProcessAdapter(
                 val maxChapterRead = prevMangaChapters.filter { it.read }.maxOfOrNull { it.chapter_number } ?: 0f
                 val dbChapters = getChapter.awaitAll(manga, false)
                 val prevHistoryList = getHistory.awaitAllByMangaId(prevManga.id!!)
+                val existingHistoryByChapter = getHistory.awaitAllByMangaId(manga.id!!).associateBy { it.chapter_id }
                 val historyList = mutableListOf<History>()
                 val chapterUpdates = mutableListOf<ChapterUpdate>()
                 for (chapter in dbChapters) {
@@ -196,9 +197,10 @@ class MigrationProcessAdapter(
                             )
                             prevHistoryList.find { it.chapter_id == prevChapter.id }
                                 ?.let { prevHistory ->
+                                    val existing = existingHistoryByChapter[chapter.id]
                                     val history = History.create(chapter)
                                         .apply {
-                                            last_read = prevHistory.last_read
+                                            last_read = maxOf(existing?.last_read ?: 0L, prevHistory.last_read)
                                             time_read = prevHistory.time_read
                                         }
                                     historyList.add(history)
@@ -217,25 +219,33 @@ class MigrationProcessAdapter(
             }
             // Update categories
             if (MigrationFlags.hasCategories(flags)) {
-                val categories = Injekt.get<GetCategories>().awaitByMangaId(prevManga.id)
-                Injekt.get<SetMangaCategories>().await(manga.id, categories.mapNotNull { it.id?.toLong() })
+                val getCategories = Injekt.get<GetCategories>()
+                val prevCategories = getCategories.awaitByMangaId(prevManga.id).mapNotNull { it.id?.toLong() }
+                val existingCategories = getCategories.awaitByMangaId(manga.id).mapNotNull { it.id?.toLong() }
+                Injekt.get<SetMangaCategories>().await(manga.id, (existingCategories + prevCategories).distinct())
             }
             // Update track
             if (MigrationFlags.hasTracks(flags)) {
+                val getTrack = Injekt.get<GetTrack>()
+                val existingSyncIds = getTrack.awaitAllByMangaId(manga.id!!).map { it.sync_id }.toSet()
                 val tracksToUpdate =
-                    Injekt.get<GetTrack>().awaitAllByMangaId(prevManga.id).mapNotNull { track ->
-                        track.id = null
-                        track.manga_id = manga.id!!
+                    getTrack.awaitAllByMangaId(prevManga.id)
+                        .filterNot { it.sync_id in existingSyncIds }
+                        .mapNotNull { track ->
+                            track.id = null
+                            track.manga_id = manga.id!!
 
-                        val service = enhancedServices
-                            .firstOrNull { it.isTrackFrom(track, prevManga, prevSource) }
-                        if (service != null) {
-                            service.migrateTrack(track, manga, source)
-                        } else {
-                            track
+                            val service = enhancedServices
+                                .firstOrNull { it.isTrackFrom(track, prevManga, prevSource) }
+                            if (service != null) {
+                                service.migrateTrack(track, manga, source)
+                            } else {
+                                track
+                            }
                         }
-                    }
-                Injekt.get<InsertTrack>().awaitBulk(tracksToUpdate)
+                if (tracksToUpdate.isNotEmpty()) {
+                    Injekt.get<InsertTrack>().awaitBulk(tracksToUpdate)
+                }
             }
             val updateManga: UpdateManga = Injekt.get()
             // Update favorite status

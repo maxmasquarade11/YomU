@@ -329,6 +329,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             preferences.filterCompleted().get() > 0 ||
             preferences.filterTracked().get() > 0 ||
             preferences.filterMangaType().get() > 0 ||
+            preferences.filterContentType().get() > 0 ||
             preferences.filterBookmarked().get() > 0 ||
             FILTER_TRACKER.isNotEmpty()
     }
@@ -583,6 +584,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         preferences.filterBookmarked().set(0)
         preferences.filterTracked().set(0)
         preferences.filterMangaType().set(0)
+        preferences.filterContentType().set(0)
         FILTER_TRACKER = ""
 
         val transition = androidx.transition.AutoTransition()

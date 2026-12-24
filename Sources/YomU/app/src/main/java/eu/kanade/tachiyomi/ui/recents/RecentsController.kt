@@ -128,6 +128,7 @@ class RecentsController(bundle: Bundle? = null) :
     private var snack: Snackbar? = null
     private var lastChapterId: Long? = null
     private var showingDownloads = false
+    private var isTempJumping = false
     private var headerHeight = 0
     private var ogRadius = 0f
     private var deviceRadius = 0f to 0f
@@ -492,7 +493,7 @@ class RecentsController(bundle: Bundle? = null) :
 
     override fun canStillGoBack(): Boolean {
         return showingDownloads ||
-            presenter.uiPreferences.recentsViewType().get() != presenter.viewType.mainValue
+            RecentsViewType.valueOf(presenter.uiPreferences.recentsViewType().get()) != presenter.viewType
     }
 
     override fun handleOnBackStarted(backEvent: BackEventCompat) {
@@ -732,7 +733,17 @@ class RecentsController(bundle: Bundle? = null) :
 
     fun tempJumpTo(viewType: RecentsViewType) {
         presenter.toggleGroupRecents(viewType, false)
-        activityBinding?.mainTabs?.run { selectTab(getTabAt(viewType.mainValue)) }
+        activityBinding?.mainTabs?.let { tabs ->
+            val targetTab = (0 until tabs.tabCount)
+                .mapNotNull { tabs.getTabAt(it) }
+                .firstOrNull { it.tag == viewType }
+            isTempJumping = true
+            try {
+                tabs.selectTab(targetTab)
+            } finally {
+                isTempJumping = false
+            }
+        }
         (activity as? MainActivity)?.reEnableBackPressedCallBack()
         updateTitleAndMenu()
     }
@@ -912,7 +923,7 @@ class RecentsController(bundle: Bundle? = null) :
     override fun onChangeStarted(handler: ControllerChangeHandler, type: ControllerChangeType) {
         super.onChangeStarted(handler, type)
         if (type.isEnter) {
-            if (type == ControllerChangeType.POP_ENTER) presenter.onCreate()
+            if (type == ControllerChangeType.POP_ENTER) presenter.getRecents()
             binding.downloadBottomSheet.dlBottomSheet.dismiss()
             if (isControllerVisible) {
                 activityBinding?.mainTabs?.let { tabs ->
@@ -941,6 +952,7 @@ class RecentsController(bundle: Bundle? = null) :
                     tabs.addOnTabSelectedListener(
                         object : TabLayout.OnTabSelectedListener {
                             override fun onTabSelected(tab: TabLayout.Tab?) {
+                                if (isTempJumping) return
                                 val nextType = tab?.tag as? RecentsViewType ?: RecentsViewType.Updates
                                 setViewType(nextType)
                             }

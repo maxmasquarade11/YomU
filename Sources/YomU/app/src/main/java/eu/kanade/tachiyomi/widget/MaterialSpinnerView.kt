@@ -107,6 +107,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
 
     fun setEntries(entries: List<String>) {
         this.entries = entries
+        selectedPosition = if (entries.isEmpty()) 0 else selectedPosition.coerceIn(0, entries.lastIndex)
         popup = makeSettingsPopup()
         setOnTouchListener(popup?.dragToOpenListener)
         setOnClickListener {
@@ -118,10 +119,10 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         if (selectedPosition >= 0 && selectedPosition < (popup?.menu?.size() ?: 0)) {
             popup?.menu?.get(selectedPosition)?.let {
                 it.icon = ContextCompat.getDrawable(context, R.drawable.ic_blank_24dp)
-                it.title = entries[selectedPosition]
+                it.title = entries.getOrNull(selectedPosition).orEmpty()
             }
         }
-        selectedPosition = selection
+        selectedPosition = if (entries.isEmpty()) 0 else selection.coerceIn(0, entries.lastIndex)
         if (selectedPosition >= 0 && selectedPosition < (popup?.menu?.size() ?: 0)) {
             popup?.menu?.get(selectedPosition)?.let {
                 it.icon = tintedCheck()
@@ -129,7 +130,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
             }
         }
         updateOriginalPositionMenu()
-        binding.detailView.text = entries.getOrNull(selection).orEmpty()
+        binding.detailView.text = entries.getOrNull(selectedPosition).orEmpty()
     }
 
     fun setDisabledState(@StringRes messageRes: Int = 0) {
@@ -267,10 +268,13 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         popup.menu.forEach {
             it.icon = ContextCompat.getDrawable(context, R.drawable.ic_blank_24dp)
         }
-        popup.menu.getItem(selectedPosition)?.let { menuItem ->
-            menuItem.icon = tintedCheck()
-            menuItem.title =
-                menuItem.title?.tintText(blendedAccent)
+        if (popup.menu.size() > 0) {
+            selectedPosition = selectedPosition.coerceIn(0, popup.menu.size() - 1)
+            popup.menu.getItem(selectedPosition)?.let { menuItem ->
+                menuItem.icon = tintedCheck()
+                menuItem.title =
+                    menuItem.title?.tintText(blendedAccent)
+            }
         }
         this.popup = popup
         updateOriginalPositionMenu()

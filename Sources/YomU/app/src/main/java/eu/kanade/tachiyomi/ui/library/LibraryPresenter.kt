@@ -163,13 +163,16 @@ class LibraryPresenter(
 
         val filterContentType = preferences.filterContentType().get()
 
+        val filterBookmarked = preferences.filterBookmarked().get()
+
         !(
             filterDownloaded == 0 &&
             filterUnread == 0 &&
             filterCompleted == 0 &&
             filterTracked == 0 &&
             filterMangaType == 0 &&
-            filterContentType == 0
+            filterContentType == 0 &&
+            filterBookmarked == 0
         )
     }
 
@@ -240,9 +243,13 @@ class LibraryPresenter(
                 fetchLibrary,
             ) { data, _ ->
                 val hiddenIds = preferences.hiddenCategories().get()
-                val visibleCategories = data.categories.filterNot { it.id?.toString() in hiddenIds }
-                val applyHidden = hiddenIds.isNotEmpty() && visibleCategories.isNotEmpty()
-                categories = if (applyHidden) visibleCategories else data.categories
+                val isCategoryMode = groupType <= BY_DEFAULT && libraryIsGrouped
+                val applyHidden = isCategoryMode && hiddenIds.isNotEmpty()
+                categories = if (applyHidden) {
+                    data.categories.filterNot { it.id?.toString() in hiddenIds }
+                } else {
+                    data.categories
+                }
                 allCategories = data.allCategories
 
                 if (applyHidden) {
@@ -307,7 +314,7 @@ class LibraryPresenter(
 
     fun restoreLibrary() {
         val items = libraryItems
-        val show = showAllCategories || !libraryIsGrouped || categories.size == 1
+        val show = showAllCategories || !libraryIsGrouped || categories.size <= 1
         sectionedLibraryItems = items.groupBy { it.header.category.id!! }.toMutableMap()
         if (!show && currentCategory == -1) {
             currentCategory = categories.find {
@@ -317,7 +324,7 @@ class LibraryPresenter(
         view?.onNextLibraryUpdate(
             if (!show) {
                 sectionedLibraryItems[currentCategory]
-                    ?: sectionedLibraryItems[categories.first().id] ?: blankItem()
+                    ?: categories.firstOrNull()?.id?.let { sectionedLibraryItems[it] } ?: blankItem()
             } else {
                 libraryItems
             },
@@ -344,7 +351,7 @@ class LibraryPresenter(
             view?.onNextLibraryUpdate(
                 if (!showAll) {
                     sectionedLibraryItems[currentCategory]
-                        ?: sectionedLibraryItems[categories.first().id] ?: blankItem()
+                        ?: categories.firstOrNull()?.id?.let { sectionedLibraryItems[it] } ?: blankItem()
                 } else {
                     libraryItems
                 },
@@ -371,7 +378,8 @@ class LibraryPresenter(
                 filterPrefs.filterCompleted == 0 &&
                 filterPrefs.filterTracked == 0 &&
                 filterPrefs.filterMangaType == 0 &&
-                filterPrefs.filterContentType == 0
+                filterPrefs.filterContentType == 0 &&
+                filterPrefs.filterBookmarked == 0
             )
         hasActiveFilters = !filtersOff
         val missingCategorySet = categories.mapNotNull { it.id }.toMutableSet()
@@ -1627,15 +1635,15 @@ class LibraryPresenter(
                         val distinctTags = tags.distinct()
                         if (value in randomGroupOfTags && distinctTags.size > 6) {
                             val shortestTagsSort = distinctTags.sortedBy { it.length }
-                            val offset = random.nextInt(0, distinctTags.size / 2 - 2)
-                            var offset2 = random.nextInt(0, distinctTags.size / 2 - 2)
-                            while (offset2 == offset) {
-                                offset2 = random.nextInt(0, distinctTags.size / 2 - 2)
-                            }
-                            if (value == randomGroupOfTagsNormal) {
-                                "${shortestTagsSort[offset]}, " + shortestTagsSort[offset2]
+                            val pair = pickTwoDistinctTags(shortestTagsSort, random)
+                            if (pair != null) {
+                                if (value == randomGroupOfTagsNormal) {
+                                    "${pair.first}, ${pair.second}"
+                                } else {
+                                    "${pair.first}, -${pair.second}"
+                                }
                             } else {
-                                "${shortestTagsSort[offset]}, -" + shortestTagsSort[offset2]
+                                shortestTagsSort.firstOrNull()
                             }
                         } else {
                             val group = tags.groupingBy { it }.eachCount()
@@ -1724,4 +1732,11 @@ class LibraryPresenter(
         val hiddenItems: List<LibraryItem>,
         val removeArticles: Boolean,
     )
+}
+
+internal fun pickTwoDistinctTags(distinctTags: List<String>, random: Random): Pair<String, String>? {
+    if (distinctTags.size < 2) return null
+    val poolSize = (distinctTags.size / 2 - 2).coerceAtLeast(2).coerceAtMost(distinctTags.size)
+    val candidates = distinctTags.take(poolSize).shuffled(random)
+    return candidates[0] to candidates[1]
 }

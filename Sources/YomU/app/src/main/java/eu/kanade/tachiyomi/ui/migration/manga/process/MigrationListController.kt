@@ -141,10 +141,21 @@ class MigrationListController(bundle: Bundle? = null) :
         val useSourceWithMost = preferences.useSourceWithMost().get()
 
         val sources = preferences.migrationSources().get().split("/").mapNotNull {
-            val value = it.toLongOrNull() ?: return
+            val value = it.toLongOrNull() ?: return@mapNotNull null
             sourceManager.get(value) as? CatalogueSource
         }
         if (config == null) return
+        if (sources.isEmpty()) {
+            for (manga in mangas) {
+                if (manga.mangaId !in config.mangaIds) continue
+                manga.migrationStatus = MigrationStatus.MANGA_NOT_FOUND
+                adapter?.sourceFinished()
+                if (!manga.searchResult.initialized) {
+                    manga.searchResult.initialize(null)
+                }
+            }
+            return
+        }
         for (manga in mangas) {
             if (migrationsJob?.isCancelled == true) {
                 break
