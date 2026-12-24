@@ -88,7 +88,7 @@ YomU читает мангу, манхву и комиксы из источни
 Универсальный APK доступен в [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest) (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
 
 ```bash
-adb install -r YomU-1.0.3-universal.apk
+adb install -r YomU-1.0.4-universal.apk
 ```
 
 История изменений: [CHANGELOG.ru.md](CHANGELOG.ru.md) · [CHANGELOG.md](CHANGELOG.md)

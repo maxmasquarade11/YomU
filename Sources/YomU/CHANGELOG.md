@@ -2,6 +2,28 @@
 
 Russian version: [CHANGELOG.ru.md](../../CHANGELOG.ru.md)
 
+## 1.0.4
+
+### Added
+- Browse sources screen redesigned into a compact responsive tile grid (2 columns on phones, 3 on tablets) with full-width single-item sections, section counts when greater than 1, neutral `Last used` card with a history icon, and a long-press `MaterialMenuSheet` for Pin/Unpin, Latest, and Hide.
+- Display refresh rate selector (`System default`, `60 Hz`, `120 Hz`) under Appearance → Display.
+- Better-source suggestions on Manga Details when another enabled source has more chapters (inline banner, picker sheet, open/migrate dialog, 15-minute TTL cache, and Browse settings toggle).
+- Chapter-count priority sorting and chapter count badges in Global Search (with a Browse settings toggle).
+- Support for extension repository metadata (`tachiyomix.name`, `tachiyomix.contentWarning`, icon URLs, `shortName`, and duplicate package resolution by highest `versionCode`).
+
+### Security
+- Added single-use cryptographic `state` validation (10-minute TTL) across OAuth flows (`Anilist`, `MyAnimeList`, `Shikimori`, `Bangumi`) and prevented tracker logout on login failures.
+- Enforced app-lock verification across all `SearchActivity` shortcut branches.
+- Disabled WebView file/content URL access, restricted source header forwarding to same-host main-frame GET requests, and limited `blob:` handling to `blob:https:`.
+- Added exact ABI token matching and SHA-256 digest verification with atomic `.part` download replacement in the app updater.
+- Added streaming byte limits (64 MiB for backups, 32 MiB for extension repositories), split `ExtensionInstallReceiver` into exported system and non-exported internal receivers, and configured `data_extraction_rules.xml`.
+
+### Fixed & Improved
+- Fixed late-init crash guards in `BrowseSourceController` and `MainActivity`, empty migration source handling and category/history/track merging, `AndroidArchiveInputStream.read(b, off, len)`, Mullvad DoH URL whitespace, cookie name parsing, `RecentsController` tab jumping and duplicate reloads, library hidden categories/filters/tag picker loop, `MaterialSpinnerView` bounds, off-main backup restore copying, `DownloadCache`/`Downloader` locking and rename checks, and `ExtensionLoader` signature verification.
+- Fixed settings `viewScope` leaks, `SettingsSearchHelper` live controller retention, `StatsPresenter` `runBlocking`, and Compose coroutine scopes in preference rows.
+- Fixed reader `Channel.BUFFERED` events, `MutableStateFlow.update` side effects, per-chapter `Mutex` in `ChapterLoader`, `PagerViewer` page holder lookup, and theme color/contrast/accessibility roles.
+- Removed unused `multidex`, `play-services-gcm`, and `google-services.json`; updated `.github/workflows/ci.yml` (`fetch-depth: 0`, `:domain:testDebugUnitTest`, release build verification), restored `gradlew` executable mode, and optimized scanlator query and `ChapterSourceSync`.
+
 ## 1.0.3
 
 ### Security

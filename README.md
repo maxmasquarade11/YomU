@@ -88,7 +88,7 @@ Measured at 120 Hz (`8.33 ms` frame budget), comparing `1.0.2` baseline vs final
 Download the universal APK from [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest) (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
 
 ```bash
-adb install -r YomU-1.0.3-universal.apk
+adb install -r YomU-1.0.4-universal.apk
 ```
 
 Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.md)
