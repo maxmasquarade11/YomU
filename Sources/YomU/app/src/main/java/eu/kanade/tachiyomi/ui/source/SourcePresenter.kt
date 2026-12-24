@@ -63,7 +63,7 @@ class SourcePresenter(
      */
     private fun loadSources() {
         scope.launch {
-            val pinnedSources = mutableListOf<SourceItem>()
+            val pinnedCataloguesList = mutableListOf<CatalogueSource>()
             val pinnedCatalogues = preferences.pinnedCatalogues().get()
 
             val map = TreeMap<String, MutableList<CatalogueSource>> { d1, d2 ->
@@ -75,19 +75,23 @@ class SourcePresenter(
                 }
             }
             val byLang = sources.groupByTo(map) { it.lang }
-            sourceItems = byLang.flatMap {
-                val langItem = LangItem(it.key)
-                it.value.map { source ->
+            sourceItems = byLang.flatMap { (lang, list) ->
+                val langItem = LangItem(lang, list.size)
+                list.map { source ->
                     val isPinned = source.id.toString() in pinnedCatalogues
-                    if (source.id.toString() in pinnedCatalogues) {
-                        pinnedSources.add(SourceItem(source, LangItem(PINNED_KEY)))
+                    if (isPinned) {
+                        pinnedCataloguesList.add(source)
                     }
 
                     SourceItem(source, langItem, isPinned)
                 }
             }
 
-            if (pinnedSources.isNotEmpty()) {
+            if (pinnedCataloguesList.isNotEmpty()) {
+                val pinnedHeader = LangItem(PINNED_KEY, pinnedCataloguesList.size)
+                val pinnedSources = pinnedCataloguesList.map { source ->
+                    SourceItem(source, pinnedHeader, isPinned = true)
+                }
                 sourceItems = pinnedSources + sourceItems
             }
 
@@ -113,9 +117,10 @@ class SourcePresenter(
 
     private fun getLastUsedSource(value: Long): SourceItem? {
         return (sourceManager.get(value) as? CatalogueSource)?.let { source ->
-            val pinnedCatalogues = preferences.pinnedCatalogues().get()
-            val isPinned = source.id.toString() in pinnedCatalogues
-            if (isPinned) {
+            val sourceId = source.id.toString()
+            val isPinned = sourceId in preferences.pinnedCatalogues().get()
+            val isHidden = sourceId in preferences.hiddenSources().get()
+            if (isPinned || isHidden) {
                 null
             } else {
                 SourceItem(source, LangItem(LAST_USED_KEY), isPinned)

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Build
 import android.os.Parcelable
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -19,6 +20,7 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
@@ -33,6 +35,7 @@ import eu.kanade.tachiyomi.databinding.BrowseControllerBinding
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.extension.ExtensionFilterController
 import eu.kanade.tachiyomi.ui.main.BottomSheetController
@@ -43,6 +46,7 @@ import eu.kanade.tachiyomi.ui.setting.controllers.SettingsBrowseController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsSourcesController
 import eu.kanade.tachiyomi.ui.source.browse.BrowseSourceController
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getBottomGestureInsets
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -64,7 +68,7 @@ import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.toolbarHeight
 import eu.kanade.tachiyomi.util.view.updateGradiantBGRadius
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
-import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
+import eu.kanade.tachiyomi.widget.GridLayoutManagerAccurateOffset
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -86,7 +90,7 @@ import kotlin.math.max
 class BrowseController :
     BaseLegacyController<BrowseControllerBinding>(),
     FlexibleAdapter.OnItemClickListener,
-    SourceAdapter.SourceListener,
+    FlexibleAdapter.OnItemLongClickListener,
     RootSearchInterface,
     FloatingSearchInterface,
     BottomSheetController {
@@ -141,14 +145,25 @@ class BrowseController :
         val isReturning = adapter != null
         adapter = SourceAdapter(this)
         // Create binding.sourceRecycler and set adapter.
-        binding.sourceRecycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
-
+        val spanCount = computeSourceGridSpanCount(view.resources.configuration.screenWidthDp)
+        val gridLayoutManager = GridLayoutManagerAccurateOffset(view.context, spanCount)
+        binding.sourceRecycler.layoutManager = gridLayoutManager
         binding.sourceRecycler.adapter = adapter
+        gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                val item = adapter?.getItem(position)
+                return resolveSourceSpanSize(
+                    isHeader = item is LangItem,
+                    headerCode = (item as? SourceItem)?.header?.code,
+                    totalSpanCount = spanCount,
+                )
+            }
+        }
         binding.sourceRecycler.setItemViewCacheSize(20)
         binding.sourceRecycler.onAnimationsFinished {
             (activity as? MainActivity)?.splashState?.ready = true
         }
-        adapter?.isSwipeEnabled = true
+        adapter?.isSwipeEnabled = false
         adapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         scrollViewWith(
             binding.sourceRecycler,
@@ -597,8 +612,67 @@ class BrowseController :
         return false
     }
 
-    fun hideCatalogue(position: Int) {
-        val source = (adapter?.getItem(position) as? SourceItem)?.source ?: return
+    override fun onItemLongClick(position: Int) {
+        val item = adapter?.getItem(position) as? SourceItem ?: return
+        val act = activity ?: return
+        val source = item.source
+        val isPinned = item.isPinned ?: item.header?.code?.equals(SourcePresenter.PINNED_KEY) ?: false
+        val isLocal = source.id == LocalSource.ID
+
+        binding.sourceRecycler.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+
+        val menuItems = buildSourceMenuActions(
+            isPinned = isPinned,
+            supportsLatest = source.supportsLatest,
+            isLocalSource = isLocal,
+        ).map { action ->
+            when (action) {
+                SourceMenuAction.PIN -> MaterialMenuSheet.MenuSheetItem(
+                    id = ACTION_PIN,
+                    drawable = R.drawable.ic_pin_outline_24dp,
+                    textRes = MR.strings.pin,
+                )
+                SourceMenuAction.UNPIN -> MaterialMenuSheet.MenuSheetItem(
+                    id = ACTION_PIN,
+                    drawable = R.drawable.ic_pin_24dp,
+                    textRes = MR.strings.unpin,
+                )
+                SourceMenuAction.LATEST -> MaterialMenuSheet.MenuSheetItem(
+                    id = ACTION_LATEST,
+                    drawable = R.drawable.ic_new_releases_24dp,
+                    textRes = MR.strings.latest,
+                )
+                SourceMenuAction.HIDE -> MaterialMenuSheet.MenuSheetItem(
+                    id = ACTION_HIDE,
+                    drawable = R.drawable.ic_eye_off_24dp,
+                    textRes = MR.strings.hide,
+                )
+            }
+        }
+
+        val subtitle = if (isLocal) {
+            null
+        } else {
+            LocaleHelper.getSourceDisplayName(source.lang, act)
+                .takeIf { it.isNotBlank() && !it.equals(source.name, ignoreCase = true) }
+        }
+
+        MaterialMenuSheet(
+            activity = act,
+            items = menuItems,
+            title = source.name,
+            subtitle = subtitle,
+        ) { _, id ->
+            when (id) {
+                ACTION_PIN -> pinCatalogue(source, isPinned)
+                ACTION_LATEST -> openCatalogue(source, BrowseSourceController(source, useLatest = true))
+                ACTION_HIDE -> hideCatalogue(source)
+            }
+            true
+        }.show()
+    }
+
+    fun hideCatalogue(source: CatalogueSource) {
         val current = preferences.hiddenSources().get()
         preferences.hiddenSources().set(current + source.id.toString())
 
@@ -624,24 +698,6 @@ class BrowseController :
         }
 
         presenter.updateSources()
-    }
-
-    /**
-     * Called when browse is clicked in [SourceAdapter]
-     */
-    override fun onPinClick(position: Int) {
-        val item = adapter?.getItem(position) as? SourceItem ?: return
-        val isPinned = item.isPinned ?: item.header?.code?.equals(SourcePresenter.PINNED_KEY)
-            ?: false
-        pinCatalogue(item.source, isPinned)
-    }
-
-    /**
-     * Called when latest is clicked in [SourceAdapter]
-     */
-    override fun onLatestClick(position: Int) {
-        val item = adapter?.getItem(position) as? SourceItem ?: return
-        openCatalogue(item.source, BrowseSourceController(item.source, useLatest = true))
     }
 
     /**
@@ -748,5 +804,8 @@ class BrowseController :
 
     companion object {
         const val HELP_URL = "https://tachiyomi.org/docs/guides/source-migration"
+        private const val ACTION_PIN = 0
+        private const val ACTION_LATEST = 1
+        private const val ACTION_HIDE = 2
     }
 }

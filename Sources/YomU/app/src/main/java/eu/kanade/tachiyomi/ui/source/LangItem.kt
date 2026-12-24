@@ -15,7 +15,7 @@ import dev.icerock.moko.resources.compose.stringResource
  *
  * @param code The lang code.
  */
-data class LangItem(val code: String) : AbstractHeaderItem<LangHolder>() {
+data class LangItem(val code: String, val count: Int = 0) : AbstractHeaderItem<LangHolder>() {
 
     /**
      * Returns the layout resource of this item.

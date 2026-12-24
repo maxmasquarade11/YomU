@@ -26,7 +26,7 @@ class SourceItem(val source: CatalogueSource, header: LangItem? = null, val isPi
     }
 
     override fun isSwipeable(): Boolean {
-        return source.id != LocalSource.ID && header != null && header.code != SourcePresenter.LAST_USED_KEY
+        return false
     }
 
     /**
@@ -62,7 +62,7 @@ class SourceItem(val source: CatalogueSource, header: LangItem? = null, val isPi
 
     override fun hashCode(): Int {
         var result = source.id.hashCode()
-        result = 31 * result + (header?.hashCode() ?: 0)
+        result = 31 * result + (header?.code?.hashCode() ?: 0)
         result = 31 * result + isPinned.hashCode()
         return result
     }

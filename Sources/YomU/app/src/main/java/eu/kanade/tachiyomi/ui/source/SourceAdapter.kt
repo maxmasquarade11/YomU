@@ -6,13 +6,10 @@ import androidx.core.graphics.ColorUtils
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.getResourceColor
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /**
- * Adapter that holds the catalogue cards.
+ * Adapter that holds the catalogue tiles.
  *
  * @param controller instance of [BrowseController].
  */
@@ -22,8 +19,6 @@ class SourceAdapter(val controller: BrowseController) :
     init {
         setDisplayHeadersAtStartUp(true)
     }
-
-    val sourceListener: SourceListener = controller
 
     val extensionManager = controller.presenter.extensionManager
 
@@ -43,22 +38,11 @@ class SourceAdapter(val controller: BrowseController) :
             72,
         )
         val pinActiveTint: ColorStateList = ColorStateList.valueOf(context.getResourceColor(R.attr.colorSecondary))
-        val pinInactiveTint: ColorStateList = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOnSurfaceVariant))
     }
 
     private var cachedColors: CachedColors? = null
 
     fun getColors(context: Context): CachedColors {
         return cachedColors ?: CachedColors(context).also { cachedColors = it }
-    }
-
-    override fun onItemSwiped(position: Int, direction: Int) {
-        super.onItemSwiped(position, direction)
-        controller.hideCatalogue(position)
-    }
-
-    interface SourceListener {
-        fun onPinClick(position: Int)
-        fun onLatestClick(position: Int)
     }
 }
