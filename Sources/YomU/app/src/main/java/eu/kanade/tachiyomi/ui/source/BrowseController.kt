@@ -155,6 +155,7 @@ class BrowseController :
                 return resolveSourceSpanSize(
                     isHeader = item is LangItem,
                     headerCode = (item as? SourceItem)?.header?.code,
+                    sectionItemCount = (item as? SourceItem)?.header?.count ?: 0,
                     totalSpanCount = spanCount,
                 )
             }

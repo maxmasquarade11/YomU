@@ -11,8 +11,13 @@ fun computeSourceGridSpanCount(screenWidthDp: Int): Int {
     return if (screenWidthDp >= 600) 3 else 2
 }
 
-fun resolveSourceSpanSize(isHeader: Boolean, headerCode: String?, totalSpanCount: Int): Int {
-    return if (isHeader || headerCode == SourcePresenter.LAST_USED_KEY) {
+fun resolveSourceSpanSize(
+    isHeader: Boolean,
+    headerCode: String?,
+    sectionItemCount: Int,
+    totalSpanCount: Int,
+): Int {
+    return if (isHeader || headerCode == SourcePresenter.LAST_USED_KEY || sectionItemCount == 1) {
         totalSpanCount
     } else {
         1

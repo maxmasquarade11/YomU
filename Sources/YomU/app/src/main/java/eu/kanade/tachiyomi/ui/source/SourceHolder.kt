@@ -38,12 +38,25 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         binding.sourceSubtitle.text = subtitle
         binding.sourceSubtitle.isVisible = showSubtitle
 
-        val highlighted = underPinnedSection || underLastUsedSection
+        val highlighted = underPinnedSection
         binding.card.setCardBackgroundColor(if (highlighted) colors.pinnedCardColor else colors.baseCardColor)
         binding.card.strokeColor = if (highlighted) colors.pinnedStrokeColor else colors.defaultStrokeColor
 
-        binding.sourcePinBadge.isVisible = isPinned
-        binding.sourcePinBadge.imageTintList = colors.pinActiveTint
+        when {
+            isPinned -> {
+                binding.sourcePinBadge.isVisible = true
+                binding.sourcePinBadge.setImageResource(R.drawable.ic_pin_24dp)
+                binding.sourcePinBadge.imageTintList = colors.pinActiveTint
+            }
+            underLastUsedSection -> {
+                binding.sourcePinBadge.isVisible = true
+                binding.sourcePinBadge.setImageResource(R.drawable.ic_history_24dp)
+                binding.sourcePinBadge.imageTintList = colors.lastUsedIconTint
+            }
+            else -> {
+                binding.sourcePinBadge.isVisible = false
+            }
+        }
 
         // Reset before loading to prevent recycled ViewHolder icon flicker/mismatch
         val initialIcon = if (source.id == LocalSource.ID) {

@@ -16,7 +16,7 @@ class LangHolder(view: View, adapter: FlexibleAdapter<IFlexible<RecyclerView.Vie
 
     fun bind(item: LangItem) {
         binding.title.text = LocaleHelper.getSourceDisplayName(item.code, itemView.context)
-        binding.count.isVisible = item.count > 0
+        binding.count.isVisible = item.count > 1
         binding.count.text = item.count.toString()
     }
 }

@@ -38,6 +38,12 @@ class SourceAdapter(val controller: BrowseController) :
             72,
         )
         val pinActiveTint: ColorStateList = ColorStateList.valueOf(context.getResourceColor(R.attr.colorSecondary))
+        val lastUsedIconTint: ColorStateList = ColorStateList.valueOf(
+            ColorUtils.setAlphaComponent(
+                context.getResourceColor(R.attr.colorOnSurfaceVariant),
+                165,
+            ),
+        )
     }
 
     private var cachedColors: CachedColors? = null

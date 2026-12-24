@@ -17,20 +17,53 @@ class SourceLayoutHelperTest {
     }
 
     @Test
-    fun `resolveSourceSpanSize spans full width for headers and last used item`() {
-        assertEquals(2, resolveSourceSpanSize(isHeader = true, headerCode = "ru", totalSpanCount = 2))
-        assertEquals(3, resolveSourceSpanSize(isHeader = true, headerCode = null, totalSpanCount = 3))
+    fun `resolveSourceSpanSize spans full width for headers last used and single-item sections`() {
         assertEquals(
             2,
-            resolveSourceSpanSize(isHeader = false, headerCode = SourcePresenter.LAST_USED_KEY, totalSpanCount = 2),
+            resolveSourceSpanSize(isHeader = true, headerCode = "ru", sectionItemCount = 11, totalSpanCount = 2),
+        )
+        assertEquals(
+            3,
+            resolveSourceSpanSize(isHeader = true, headerCode = null, sectionItemCount = 0, totalSpanCount = 3),
+        )
+        assertEquals(
+            2,
+            resolveSourceSpanSize(
+                isHeader = false,
+                headerCode = SourcePresenter.LAST_USED_KEY,
+                sectionItemCount = 0,
+                totalSpanCount = 2,
+            ),
+        )
+        assertEquals(
+            2,
+            resolveSourceSpanSize(isHeader = false, headerCode = "all", sectionItemCount = 1, totalSpanCount = 2),
+        )
+        assertEquals(
+            2,
+            resolveSourceSpanSize(isHeader = false, headerCode = "other", sectionItemCount = 1, totalSpanCount = 2),
+        )
+        assertEquals(
+            2,
+            resolveSourceSpanSize(
+                isHeader = false,
+                headerCode = SourcePresenter.PINNED_KEY,
+                sectionItemCount = 1,
+                totalSpanCount = 2,
+            ),
         )
         assertEquals(
             1,
-            resolveSourceSpanSize(isHeader = false, headerCode = SourcePresenter.PINNED_KEY, totalSpanCount = 2),
+            resolveSourceSpanSize(
+                isHeader = false,
+                headerCode = SourcePresenter.PINNED_KEY,
+                sectionItemCount = 2,
+                totalSpanCount = 2,
+            ),
         )
         assertEquals(
             1,
-            resolveSourceSpanSize(isHeader = false, headerCode = "ru", totalSpanCount = 3),
+            resolveSourceSpanSize(isHeader = false, headerCode = "ru", sectionItemCount = 11, totalSpanCount = 3),
         )
     }
 
