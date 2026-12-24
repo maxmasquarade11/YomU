@@ -922,9 +922,9 @@ class ReaderViewModel(
         val notifier = SaveImageNotifier(context.localeContext)
         notifier.onClear()
 
-        // Copy file in background.
+        // Acquire ref synchronously before dispatching IO so Back cannot recycle/munmap first.
+        page.chapter.ref()
         viewModelScope.launchNonCancellableIO {
-            page.chapter.ref()
             try {
                 val file = saveImage(page, destDir, manga)
                 DiskUtil.scanMedia(context, file)
@@ -940,26 +940,26 @@ class ReaderViewModel(
     }
 
     fun saveImages(firstPage: ReaderPage, secondPage: ReaderPage, isLTR: Boolean, @ColorInt bg: Int) {
+        if (firstPage.status !is Page.State.Ready) return
+        if (secondPage.status !is Page.State.Ready) return
+        val manga = manga ?: return
+        val context = Injekt.get<Application>()
+
+        // Pictures directory.
+        val baseDir = storageManager.getPagesDirectory() ?: return
+        val destDir = if (preferences.folderPerManga().get()) {
+            baseDir.createDirectory(DiskUtil.buildValidFilename(manga.title))
+        } else {
+            baseDir
+        } ?: return
+
+        val notifier = SaveImageNotifier(context.localeContext)
+        notifier.onClear()
+
+        firstPage.chapter.ref()
+        val refSecond = secondPage.chapter != firstPage.chapter
+        if (refSecond) secondPage.chapter.ref()
         viewModelScope.launchNonCancellableIO {
-            if (firstPage.status !is Page.State.Ready) return@launchNonCancellableIO
-            if (secondPage.status !is Page.State.Ready) return@launchNonCancellableIO
-            val manga = manga ?: return@launchNonCancellableIO
-            val context = Injekt.get<Application>()
-
-            // Pictures directory.
-            val baseDir = storageManager.getPagesDirectory() ?: return@launchNonCancellableIO
-            val destDir = if (preferences.folderPerManga().get()) {
-                baseDir.createDirectory(DiskUtil.buildValidFilename(manga.title))
-            } else {
-                baseDir
-            } ?: return@launchNonCancellableIO
-
-            val notifier = SaveImageNotifier(context.localeContext)
-            notifier.onClear()
-
-            firstPage.chapter.ref()
-            val refSecond = secondPage.chapter != firstPage.chapter
-            if (refSecond) secondPage.chapter.ref()
             try {
                 val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
                 DiskUtil.scanMedia(context, file)
@@ -987,8 +987,9 @@ class ReaderViewModel(
         val manga = manga ?: return
         val context = Injekt.get<Application>()
 
+        // Acquire ref synchronously before dispatching IO so Back cannot recycle/munmap first.
+        page.chapter.ref()
         viewModelScope.launchNonCancellableIO {
-            page.chapter.ref()
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
                     ?: return@launchNonCancellableIO
@@ -1004,21 +1005,22 @@ class ReaderViewModel(
     }
 
     fun shareImages(firstPage: ReaderPage, secondPage: ReaderPage, isLTR: Boolean, @ColorInt bg: Int) {
-        viewModelScope.launchNonCancellableIO {
-            if (firstPage.status !is Page.State.Ready) return@launchNonCancellableIO
-            if (secondPage.status !is Page.State.Ready) return@launchNonCancellableIO
-            val manga = manga ?: return@launchNonCancellableIO
-            val context = Injekt.get<Application>()
+        if (firstPage.status !is Page.State.Ready) return
+        if (secondPage.status !is Page.State.Ready) return
+        val manga = manga ?: return
+        val context = Injekt.get<Application>()
 
-            firstPage.chapter.ref()
-            val refSecond = secondPage.chapter != firstPage.chapter
-            if (refSecond) secondPage.chapter.ref()
+        firstPage.chapter.ref()
+        val refSecond = secondPage.chapter != firstPage.chapter
+        if (refSecond) secondPage.chapter.ref()
+        viewModelScope.launchNonCancellableIO {
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
                     ?: return@launchNonCancellableIO
                 val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
                 eventChannel.send(Event.ShareImage(file, firstPage, secondPage))
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.e(e) { "Failed to share merged image" }
             } finally {
                 firstPage.chapter.unref()

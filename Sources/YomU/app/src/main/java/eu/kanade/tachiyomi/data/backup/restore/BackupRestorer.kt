@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.restore
 import android.content.Context
 import android.net.Uri
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.models.BackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceBackupRestorer
@@ -10,6 +11,9 @@ import eu.kanade.tachiyomi.util.BackupUtil
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import yokai.domain.extension.repo.ExtensionRepoRepository
 import yokai.i18n.*
 import yokai.util.lang.getString
 import java.io.File
@@ -22,6 +26,7 @@ class BackupRestorer(
     private val categoriesBackupRestorer: CategoriesBackupRestorer = CategoriesBackupRestorer(),
     private val mangaBackupRestorer: MangaBackupRestorer = MangaBackupRestorer(),
     private val preferenceBackupRestorer: PreferenceBackupRestorer = PreferenceBackupRestorer(context),
+    private val extensionRepoRepository: ExtensionRepoRepository = Injekt.get(),
 ) {
     private var restoreAmount = 0
     private var restoreProgress = 0
@@ -76,6 +81,11 @@ class BackupRestorer(
                 showRestoreProgress(restoreProgress, restoreAmount, context.getString(MR.strings.source_settings))
             }
 
+            if (backup.backupExtensionRepo.isNotEmpty()) {
+                ensureActive()
+                restoreExtensionRepos(backup.backupExtensionRepo)
+            }
+
             // Restore individual manga
             backup.backupManga.forEach {
                 ensureActive()
@@ -109,6 +119,25 @@ class BackupRestorer(
         title: String,
     ) {
         notifier.showRestoreProgress(title, progress, amount)
+    }
+
+    private suspend fun restoreExtensionRepos(repos: List<BackupExtensionRepo>) {
+        repos.forEach { repo ->
+            if (!repo.baseUrl.startsWith("https://") || repo.signingKeyFingerprint.isBlank()) {
+                return@forEach
+            }
+            if (extensionRepoRepository.getRepository(repo.baseUrl) != null) return@forEach
+            if (extensionRepoRepository.getRepositoryBySigningKeyFingerprint(repo.signingKeyFingerprint) != null) {
+                return@forEach
+            }
+            extensionRepoRepository.insertRepository(
+                baseUrl = repo.baseUrl,
+                name = repo.name,
+                shortName = repo.shortName,
+                website = repo.website,
+                signingKeyFingerprint = repo.signingKeyFingerprint,
+            )
+        }
     }
 
     internal fun writeErrorLog(): File {

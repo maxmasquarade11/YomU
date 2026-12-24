@@ -33,7 +33,6 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -60,12 +59,14 @@ class StatsDetailsPresenter(
 
     private val context
         get() = view?.view?.context ?: prefs.context
-    var libraryMangas = runBlocking { getLibrary() }
+    var libraryMangas: MutableList<LibraryManga> = mutableListOf()
         set(value) {
             field = value
             mangasDistinct = field.distinct()
         }
     private var mangasDistinct = libraryMangas.distinct()
+    var isInitialDataLoaded = false
+        private set
     val sources = getEnabledSources()
     val extensionManager by injectLazy<ExtensionManager>()
     val enabledLanguages = prefs.enabledLanguages().get()
@@ -90,7 +91,7 @@ class StatsDetailsPresenter(
         add(Calendar.WEEK_OF_YEAR, 1)
     }
     private var daysRange = getDaysRange()
-    var history = getMangaHistoryGroupedByDay()
+    var history: Map<Calendar, List<MangaChapterHistory>> = emptyMap()
     var historyByDayAndManga = emptyMap<Calendar, Map<Manga, List<History>>>()
 
     var currentStats: ArrayList<StatsData>? = null
@@ -113,10 +114,29 @@ class StatsDetailsPresenter(
             context.getString(MR.strings.on_hiatus),
         )
     }
-    private val defaultCategory by lazy {
-        if (libraryMangas.any { it.category == 0 }) arrayOf(Category.createDefault(context)) else emptyArray()
+    var categoriesStats: Array<Category> = emptyArray()
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        presenterScope.launchIO {
+            val loadedLibrary = getLibrary()
+            val loadedCategories = getCategories.await().toTypedArray()
+            val loadedHistory = getMangaHistoryGroupedByDay()
+            val defaultCat = if (loadedLibrary.any { it.category == 0 }) {
+                arrayOf(Category.createDefault(context))
+            } else {
+                emptyArray()
+            }
+            libraryMangas = loadedLibrary
+            categoriesStats = defaultCat + loadedCategories
+            history = loadedHistory
+            isInitialDataLoaded = true
+            withUIContext {
+                view?.onInitialDataLoaded()
+            }
+        }
     }
-    val categoriesStats by lazy { defaultCategory + getCategories().toTypedArray() }
     val languagesStats by lazy {
         prefs.enabledLanguages().get()
             .associateWith { lang -> LocaleHelper.getSourceDisplayName(lang, context) }
@@ -316,7 +336,7 @@ class StatsDetailsPresenter(
     private suspend fun setupCategories() {
         currentStats = ArrayList()
         val libraryFormat = libraryMangas.filterByChip().groupBy { it.category }
-        val categories = getCategories()
+        val categories = getCategories.await()
 
         libraryFormat.forEach { (category, mangaList) ->
             val label = categories.find { it.id == category }?.name ?: context.getString(MR.strings.default_value)
@@ -584,10 +604,6 @@ class StatsDetailsPresenter(
         return getLibraryManga.await().toMutableList()
     }
 
-    private fun getCategories(): MutableList<Category> {
-        return runBlocking { getCategories.await() }.toMutableList()
-    }
-
     private suspend fun List<LibraryManga>.getReadDuration(): Long {
         return sumOf { manga -> getHistory.awaitAllByMangaId(manga.id!!).sumOf { it.time_read } }
     }
@@ -595,11 +611,9 @@ class StatsDetailsPresenter(
     /**
      * Get the manga and history grouped by day during the selected period
      */
-    fun getMangaHistoryGroupedByDay(): Map<Calendar, List<MangaChapterHistory>> {
-        val history = runBlocking {
-            handler.awaitList {
-                historyQueries.getPerPeriod(startDate.timeInMillis, endDate.timeInMillis, MangaChapterHistory::mapper)
-            }
+    suspend fun getMangaHistoryGroupedByDay(): Map<Calendar, List<MangaChapterHistory>> {
+        val history = handler.awaitList {
+            historyQueries.getPerPeriod(startDate.timeInMillis, endDate.timeInMillis, MangaChapterHistory::mapper)
         }
         val calendar = Calendar.getInstance().apply {
             timeInMillis = startDate.timeInMillis
@@ -658,7 +672,7 @@ class StatsDetailsPresenter(
         daysRange = getDaysRange()
     }
 
-    fun updateMangaHistory() {
+    suspend fun updateMangaHistory() {
         history = getMangaHistoryGroupedByDay()
     }
 

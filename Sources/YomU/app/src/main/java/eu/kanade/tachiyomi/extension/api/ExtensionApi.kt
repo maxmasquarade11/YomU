@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromByteArray
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import uy.kohesive.injekt.Injekt
@@ -91,11 +92,11 @@ internal class ExtensionApi {
             .newCall(GET("$repoBaseUrl/index.min.json"))
             .awaitSuccess()
 
-        return with(json) {
-            response
-                .parseAs<List<ExtensionJsonObject>>(json)
-                .toExtensions(repoBaseUrl)
+        val bytes = response.body.source().decompressIfGzipped().use {
+            it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
+        return json.decodeFromString<List<ExtensionJsonObject>>(bytes.decodeToString())
+            .toExtensions(repoBaseUrl)
     }
 
     private suspend fun getExtensionsFromProtobuf(indexUrl: String, repoBaseUrl: String): List<Extension.Available> {
@@ -107,19 +108,29 @@ internal class ExtensionApi {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
         val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
-        val extensionList = store.extensionList ?: run {
-            val listUrl = store.extensionListUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val extensions = store.extensionList?.toAvailableExtensions(repoBaseUrl) ?: run {
+            val rawListUrl = store.extensionListUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
+            val resolvedListUrl = if (rawListUrl.startsWith("http://") || rawListUrl.startsWith("https://")) {
+                rawListUrl
+            } else {
+                "${repoBaseUrl.trimEnd('/')}/${rawListUrl.trimStart('/')}"
+            }
             val listResponse = networkService.client
-                .newCall(GET(listUrl))
+                .newCall(GET(resolvedListUrl))
                 .awaitSuccess()
             val listBytes = listResponse.body.source().decompressIfGzipped().use {
                 it.readByteArrayLimited(MAX_INDEX_BYTES)
             }
-            protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(listBytes)
+            if (isJsonPayload(listBytes)) {
+                json.decodeFromString<List<ExtensionJsonObject>>(listBytes.decodeToString())
+                    .toExtensions(repoBaseUrl)
+            } else {
+                protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(listBytes)
+                    .toAvailableExtensions(repoBaseUrl)
+            }
         }
 
-        return extensionList
-            .toAvailableExtensions(repoBaseUrl)
+        return extensions
             .filter {
                 it.libVersion >= ExtensionLoader.LIB_VERSION_MIN && it.libVersion <= ExtensionLoader.LIB_VERSION_MAX
             }
@@ -225,6 +236,26 @@ private data class ExtensionJsonObject(
     val hasChangelog: Int = 0,
     val sources: List<Extension.AvailableSource>?,
 )
+
+internal fun isJsonPayload(bytes: ByteArray): Boolean {
+    var i = 0
+    if (bytes.size >= 3 &&
+        bytes[0] == 0xEF.toByte() &&
+        bytes[1] == 0xBB.toByte() &&
+        bytes[2] == 0xBF.toByte()
+    ) {
+        i = 3
+    }
+    while (i < bytes.size) {
+        val b = bytes[i].toInt() and 0xFF
+        if (b == ' '.code || b == '\t'.code || b == '\n'.code || b == '\r'.code) {
+            i++
+            continue
+        }
+        return b == '{'.code || b == '['.code
+    }
+    return false
+}
 
 internal fun deduplicateExtensions(extensions: List<Extension.Available>): List<Extension.Available> {
     return extensions

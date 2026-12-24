@@ -417,11 +417,17 @@ class StatsDetailsController :
      * Reset the layout and setup the chart to display
      * @param updateChipsVisibility whether to update the chips visibility
      */
+    fun onInitialDataLoaded() {
+        view ?: return
+        resetAndSetup()
+    }
+
     private fun resetAndSetup(
         updateChipsVisibility: Boolean = true,
         keepAdapter: Boolean = false,
     ) {
         resetLayout(updateChipsVisibility, keepAdapter)
+        if (!presenter.isInitialDataLoaded) return
         presenter.getStatisticData(keepAdapter)
     }
 

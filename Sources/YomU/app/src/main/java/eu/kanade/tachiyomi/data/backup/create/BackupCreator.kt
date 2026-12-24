@@ -6,6 +6,7 @@ import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
+import eu.kanade.tachiyomi.data.backup.models.BackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
@@ -26,6 +27,7 @@ import okio.sink
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.backup.BackupPreferences
+import yokai.domain.extension.repo.interactor.GetExtensionRepo
 import yokai.domain.manga.interactor.GetManga
 import yokai.i18n.*
 import yokai.util.lang.getString
@@ -41,6 +43,7 @@ class BackupCreator(
 
     val parser = ProtoBuf
     private val backupPreferences: BackupPreferences = Injekt.get()
+    private val getExtensionRepo: GetExtensionRepo = Injekt.get()
 
     /**
      * Create backup Json file from database
@@ -72,6 +75,7 @@ class BackupCreator(
                 backupSources = backupSources(backupManga),
                 backupPreferences = backupAppPreferences(options),
                 backupSourcePreferences = backupSourcePreferences(options),
+                backupExtensionRepo = backupExtensionRepos(),
             )
 
             val byteArray = parser.encodeToByteArray(Backup.serializer(), backup)
@@ -154,5 +158,17 @@ class BackupCreator(
         if (!options.sourcePrefs) return emptyList()
 
         return preferenceBackupCreator.createSource(includePrivatePreferences = options.includePrivate)
+    }
+
+    private suspend fun backupExtensionRepos(): List<BackupExtensionRepo> {
+        return getExtensionRepo.getAll().map { repo ->
+            BackupExtensionRepo(
+                baseUrl = repo.baseUrl,
+                name = repo.name,
+                shortName = repo.shortName,
+                website = repo.website,
+                signingKeyFingerprint = repo.signingKeyFingerprint,
+            )
+        }
     }
 }

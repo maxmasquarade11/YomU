@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.model
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class ReaderChapter(val chapter: Chapter) {
@@ -21,21 +22,24 @@ data class ReaderChapter(val chapter: Chapter) {
 
     var requestedPage: Int = 0
 
-    private var references = 0
+    private val references = AtomicInteger(0)
 
     fun ref() {
-        references++
+        references.incrementAndGet()
     }
 
     fun unref() {
-        references--
-        if (references == 0) {
-            if (pageLoader != null) {
-                Logger.d { "Recycling chapter ${chapter.name}" }
+        if (references.decrementAndGet() == 0) {
+            synchronized(this) {
+                if (references.get() == 0) {
+                    if (pageLoader != null) {
+                        Logger.d { "Recycling chapter ${chapter.name}" }
+                    }
+                    pageLoader?.recycle()
+                    pageLoader = null
+                    state = State.Wait
+                }
             }
-            pageLoader?.recycle()
-            pageLoader = null
-            state = State.Wait
         }
     }
 

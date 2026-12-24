@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.lang.removeArticles
 import eu.kanade.tachiyomi.util.system.isLTR
+import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import eu.kanade.tachiyomi.util.system.withDefContext
 import kotlinx.coroutines.runBlocking
@@ -154,7 +155,12 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
     }
 
     private fun performFilter() {
-        runBlocking { performFilterAsync() }
+        val scope = controller?.viewScope
+        if (scope != null) {
+            scope.launchUI { performFilterAsync() }
+        } else {
+            runBlocking { performFilterAsync() }
+        }
     }
 
     suspend fun performFilterAsync() {

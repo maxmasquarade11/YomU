@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.data.backup.restore
 
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -23,10 +23,14 @@ import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import yokai.i18n.*
 import yokai.util.lang.getString
 import java.io.File
+import java.util.UUID
 
 class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : CoroutineWorker(context, workerParams) {
 
@@ -74,11 +78,17 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
     companion object {
         private const val TAG = "BackupRestorer"
         private const val RESTORE_COPY_DIR = "backup_restore"
+        private const val STALE_COPY_AGE_MS = 24L * 60L * 60L * 1000L
+
+        private val restoreStartScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val copyLock = Mutex()
 
         fun start(context: Context, uri: Uri) {
             val appContext = context.applicationContext
-            CoroutineScope(Dispatchers.IO).launch {
-                val source = copyForRestore(appContext, uri) ?: uri
+            restoreStartScope.launch {
+                val source = copyLock.withLock {
+                    copyForRestore(appContext, uri) ?: uri
+                }
                 val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
                     .addTag(TAG)
                     .setInputData(workDataOf(BackupConst.EXTRA_URI to source.toString()))
@@ -88,22 +98,16 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
             }
         }
 
-        /**
-         * The picked file comes from ACTION_GET_CONTENT, whose read grant is temporary and tied to
-         * the activity that received it. The worker used to open that URI whenever it got to run:
-         * fine when it started instantly, "Permission Denial" when it ran later (expedited quota
-         * exhausted, OEM job deferral, the user leaving the app, a rerun after process death).
-         * Copying it now, while the grant is certainly valid, takes the grant out of the picture.
-         * Backups are compressed and the chooser flow has already read the whole file once to
-         * validate it, so this is cheap. Falls back to the original URI if copying fails.
-         */
         private fun copyForRestore(context: Context, uri: Uri): Uri? {
             return try {
                 val dir = File(context.cacheDir, RESTORE_COPY_DIR).apply { mkdirs() }
-                // Leftovers of earlier restores. Unique names so that a replaced (cancelled) job
-                // deleting its own copy in doWork's finally can never hit this new one.
-                dir.listFiles()?.forEach { it.delete() }
-                val target = File(dir, "restore_${System.currentTimeMillis()}.tachibk")
+                val cutoffMs = System.currentTimeMillis() - STALE_COPY_AGE_MS
+                dir.listFiles()?.forEach { file ->
+                    if (file.lastModified() < cutoffMs) {
+                        file.delete()
+                    }
+                }
+                val target = File(dir, "restore_${System.currentTimeMillis()}_${UUID.randomUUID()}.tachibk")
                 val input = context.contentResolver.openInputStream(uri) ?: return null
                 input.use { source -> target.outputStream().use { source.copyTo(it) } }
                 Uri.fromFile(target)
@@ -113,7 +117,6 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
             }
         }
 
-        /** The private copy made by [copyForRestore] behind [uri], or null if [uri] isn't one. */
         private fun restoreCopyOf(context: Context, uri: Uri): File? {
             if (uri.scheme != "file") return null
             val file = File(uri.path ?: return null)

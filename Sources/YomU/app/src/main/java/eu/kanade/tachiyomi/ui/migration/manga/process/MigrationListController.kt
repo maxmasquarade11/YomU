@@ -305,7 +305,13 @@ class MigrationListController(bundle: Bundle? = null) :
         }
     }
 
+    private fun cancelAllMigrations() {
+        migrationsJob?.cancel()
+        migratingManga?.forEach { it.migrationJob[Job]?.cancel() }
+    }
+
     override fun onDestroy() {
+        cancelAllMigrations()
         super.onDestroy()
 
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -476,7 +482,7 @@ class MigrationListController(bundle: Bundle? = null) :
             ?.setTitle(MR.strings.stop_migrating)
             ?.setPositiveButton(MR.strings.stop) { _, _ ->
                 router.popCurrentController()
-                migrationsJob?.cancel()
+                cancelAllMigrations()
             }
             ?.setNegativeButton(AR.string.cancel, null)?.show()
         return true
@@ -558,7 +564,7 @@ class MigrationListController(bundle: Bundle? = null) :
                 ?.setTitle(MR.strings.stop_migrating)
                 ?.setPositiveButton(MR.strings.stop) { _, _ ->
                     block()
-                    migrationsJob?.cancel()
+                    cancelAllMigrations()
                 }
                 ?.setNegativeButton(AR.string.cancel, null)
             return false
