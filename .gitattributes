@@ -1,0 +1,22 @@
+# Default text handling (avoid unnecessary Windows/Linux CRLF noise)
+* text=auto
+
+# Shell scripts and Gradle wrapper must stay LF for Linux CI
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows batch scripts stay CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.apk binary
+*.aab binary
+*.pb binary
+*.jks binary
+*.keystore binary

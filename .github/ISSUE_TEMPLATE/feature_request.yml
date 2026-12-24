@@ -1,0 +1,23 @@
+name: Feature request / Предложить идею
+description: Suggest an improvement or new feature for YomU.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case / Задача или сценарий использования
+      description: Describe what is missing or inconvenient right now.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution / Предлагаемое решение
+      description: Describe how you would like this to work.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or references / Альтернативы или примеры
+      description: Optional screenshots, mockups, or other approaches considered.

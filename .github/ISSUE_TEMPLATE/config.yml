@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions / Вопросы и обсуждения
+    url: https://github.com/maxmasquarade11/YomU/discussions
+    about: Ask questions about setup, extensions, or ideas before opening an issue.
+  - name: Latest release / Последний релиз
+    url: https://github.com/maxmasquarade11/YomU/releases/latest
+    about: Check whether the issue is already fixed in the newest build.

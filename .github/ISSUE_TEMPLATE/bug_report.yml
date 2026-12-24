@@ -1,0 +1,48 @@
+name: Bug report / Сообщить об ошибке
+description: Report a crash, visual glitch, or unexpected behavior in YomU.
+labels: ["bug"]
+body:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting / Перед отправкой
+      options:
+        - label: Checked the latest release in GitHub Releases / Проверена последняя версия
+          required: true
+        - label: Confirmed the issue is in YomU itself, not in a third-party extension / Проблема в приложении, а не в стороннем расширении
+          required: true
+  - type: input
+    id: yomu_version
+    attributes:
+      label: YomU version / Версия YomU
+      placeholder: e.g. 1.0.5
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android version / Версия Android
+      placeholder: e.g. Android 14 / 15
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги воспроизведения
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior / Ожидаемое и фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash log or screenshots / Лог сбоя или скриншоты
+      description: Attach screenshots or paste relevant lines from `last_crash.txt` / `last_recovered_error.txt` (omit personal tokens or URLs).

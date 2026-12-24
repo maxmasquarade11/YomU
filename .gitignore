@@ -5,6 +5,10 @@ build/
 .kotlin/
 .superpowers/
 
+# JVM crash dumps
+hs_err_pid*.log
+replay_pid*.log
+
 # Local machine configuration and signing secrets (never commit)
 local.properties
 keystore.properties
