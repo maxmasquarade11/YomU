@@ -18,7 +18,7 @@
   </p>
   <p>
     <a href="#overview">Overview</a> ·
-    <a href="#performance">Performance</a> ·
+    <a href="#screenshots">Screenshots</a> ·
     <a href="#adding-keiyoushi-extensions">Extensions</a> ·
     <a href="#download">Download</a> ·
     <a href="#technical-details">Build</a>
@@ -34,38 +34,25 @@ YomU reads manga, manhwa, and comics from user-added sources, with direct suppor
 | Area | Summary |
 |---|---|
 | **Reader** | Paged (RTL/LTR/vertical) and webtoon modes, spreads, splitting, border crop, filters, tap zones, dynamic cover-accent slider. |
-| **Library** | Grid/list views, categories and hidden categories, redesigned manga header, continue reading card, configurable quick-read button side. |
+| **Library** | Grid/list views, categories and hidden categories, redesigned manga header, continue reading card, configurable quick-read button side, customizable update intervals (`1–168 h`), optional extra-source update checks. |
 | **Recents & Updates** | Two-tab History/Updates switcher, expandable sub-chapters, swipe actions, last-updated timestamp. |
-| **Sources & Extensions** | Material 3 cards, saved search chips, `index.pb` and JSON repos, one-tap Keiyoushi preset, copy/paste, confirmation for `tachiyomi://add-repo` links. |
-| **Themes** | Material 3 Expressive and MaterialKolor across light, dark, AMOLED, and colored palettes. |
+| **Sources & Extensions** | Compact 2/3-column tile grid with long-press menu, better-source suggestions, saved search chips, `index.pb` and JSON repos, one-tap Keiyoushi preset, copy/paste, confirmation for `tachiyomi://add-repo` links. |
+| **Themes & Display** | Material 3 Expressive and MaterialKolor across light, dark, AMOLED, and colored palettes, plus display refresh rate control (`System`, `60 Hz`, `120 Hz`). |
 | **Statistics** | Bento grid layout with key reading metrics and breakdown cards. |
-| **Updates** | Daily and manual GitHub Releases checks, ABI-aware APK selection without a 2-minute timeout, one-time changelog sheet. |
+| **Updates** | Silent background/launch GitHub Releases checks, one-time update prompts, ask-before-downloading mode, ABI-aware APK selection, and SHA-256 verification. |
 
-## Performance
+## Screenshots
 
-| Cold start (avg) | Idle memory (`TOTAL PSS`) | Library → Reader (`p99`, 120 Hz) |
-| :---: | :---: | :---: |
-| `1140 ms` → **`899 ms`** (min `649 ms`) | `105.4 MB` → **`79.7 MB`** | `61 ms` → **`16 ms`** |
-
-<details>
-<summary>Detailed benchmarks and optimizations</summary>
-
-- **Startup:** splash screen holds removed, log directory and notification channel initialization moved off the main thread, redundant `MultiDex.install` removed.
-- **Database:** WAL mode with `synchronous = NORMAL`, `temp_store = MEMORY`, `cache_size = -8000`, and `busy_timeout = 5000`.
-- **120 Hz scrolling:** eliminated per-frame `bigTitleView.measure()` and scroll-time preference reads, set `setItemViewCacheSize(20)` on primary lists, cached theme colors/icons/layout params in ViewHolders, and deferred hidden chapter inflation in Recents.
-- **Memory:** cover memory cache capped at 10% of heap; decoded reader page bitmaps released offscreen and on close.
-
-Measured at 120 Hz (`8.33 ms` frame budget), comparing `1.0.2` baseline vs final build:
-
-| Metric | Baseline | Final `1.0.2` |
-|---|---|---|
-| Cold start (avg, 3 runs) | `1140 ms` | `899 ms` (min `649 ms`) |
-| Idle memory (`TOTAL PSS`) | `105.4 MB` | `79.7 MB` |
-| Browse scroll (CPU `p50 / p90 / p95 / p99`) | `8 / 15 / 16 / 65 ms` | `5 / 8 / 12 / 44 ms` |
-| Recents scroll (CPU `p99`) | `125 ms` | `69 ms` |
-| Library → Reader (CPU `p50 / p90 / p95 / p99`) | `6 / 14 / 15 / 61 ms` | `5 / 7 / 8 / 16 ms` |
-
-</details>
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="assets/screenshots/library.png" alt="Library" width="195" /><br /><sub><b>Library</b></sub></td>
+      <td align="center"><img src="assets/screenshots/manga.png" alt="Manga details" width="195" /><br /><sub><b>Manga details</b></sub></td>
+      <td align="center"><img src="assets/screenshots/browse.png" alt="Browse" width="195" /><br /><sub><b>Browse</b></sub></td>
+      <td align="center"><img src="assets/screenshots/appearance.png" alt="Themes &amp; Display" width="195" /><br /><sub><b>Themes &amp; Display</b></sub></td>
+    </tr>
+  </table>
+</div>
 
 ## Adding Keiyoushi extensions
 
@@ -88,7 +75,7 @@ Measured at 120 Hz (`8.33 ms` frame budget), comparing `1.0.2` baseline vs final
 Download the universal APK from [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest) (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
 
 ```bash
-adb install -r YomU-1.0.4-universal.apk
+adb install -r YomU-1.0.5-universal.apk
 ```
 
 Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.md)
@@ -157,6 +144,10 @@ LICENSE, NOTICE                License and third-party notices
 > [!NOTE]
 > - Some third-party native libraries use 4 KB ELF alignment. 16 KB page-size devices are not qualified.
 > - YomU is built on the open-source Tachiyomi/Mihon ecosystem. Extensions and sources belong to their respective authors; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Contributing
+
+Contributors are welcome — AI-assisted PRs included, as long as the diff is reviewed and verified locally. See [CONTRIBUTING.md](CONTRIBUTING.md) for module layout, build commands, and the pull request checklist.
 
 ## License
 

@@ -2,6 +2,30 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.5
+
+### Added
+- Multi-select picker for additional sources checked during library updates (`Browse → Additional sources for update checks`), disabled by default, with a concurrency cap, 8-second timeout, notification deduplication, and respect for hidden notification content.
+- Expanded library update frequency presets (`Manual`, `Every hour`, `Every 3 hours`, `Every 6 hours`, `Every 12 hours`, `Daily`, `Every 2 days`, `Every 3 days`, `Weekly`) and a `Custom interval…` dialog accepting `1–168` hours.
+- Silent background and launch app-update checks (`About → Auto-check for app updates`) with one-time update prompts per version, an `Ask before downloading` mode, and SHA-256 digest propagation across notifications and install jobs.
+- Accessibility descriptions and long-press actions on Browse source tiles.
+
+### Security
+- Unified app-lock verification on resume and across `SearchActivity` intent entry points.
+- Excluded trust, app-state, and app-lock preference keys (`trusted_extensions`, `trusted_signatures`, `__APP_STATE_*`, `use_biometrics`, `lock_after`, `last_unlock`) from backup creation and restoration.
+- Separated fatal and recovered crash report files (`last_crash.txt`, `last_recovered_error.txt`).
+- Restricted WebView source header forwarding to exact-origin (`scheme + host + port`) matches.
+- Enforced bounded response reads (`2 MiB` JSON, `32 MiB` protobuf) when fetching extension repositories and hardened `network_security_config.xml` with HTTPS-only, system-CA rules for GitHub and tracker domains.
+
+### Fixed & Improved
+- Fixed extension card badge overlap (`18+ • OBSOLETE`) on narrow screens by moving the warning row below the version line and constraining its width.
+- Fixed `ReaderChapter` image recycling race with atomic reference counting and synchronous pre-IO `ref()` in save/share actions.
+- Added SQL migration `29.sqm` fixing `scanlators_view` to filter out null `filtered_scanlators`.
+- Hardened `BackupRestoreJob` with serialized staging, unique temp filenames, and 24-hour cleanup; added non-overwriting HTTPS-only extension repository backup/restore (`Backup` field `106`).
+- Fixed full migration cancellation in `MigrationListController` and prevented premature database writes in the better-source picker before user confirmation.
+- Added BOM/whitespace-aware JSON and protobuf extension index handling with relative URL resolution.
+- Removed blocking `runBlocking` calls from `LibraryCategoryAdapter` and `StatsDetailsPresenter`.
+
 ## 1.0.4
 
 ### Added
