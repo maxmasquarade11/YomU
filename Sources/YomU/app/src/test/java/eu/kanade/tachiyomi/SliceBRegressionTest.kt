@@ -40,6 +40,8 @@ class SliceBRegressionTest {
         val headers = mapOf("Cookie" to "sid=1")
 
         assertTrue(shouldForwardSourceHeaders("https://example.org/manga/1", "https://example.org/home", true, "GET", headers))
+        assertFalse(shouldForwardSourceHeaders("http://example.org/manga/1", "https://example.org/home", true, "GET", headers))
+        assertFalse(shouldForwardSourceHeaders("https://example.org:8443/manga/1", "https://example.org/home", true, "GET", headers))
         assertFalse(shouldForwardSourceHeaders("https://evil.example/track", "https://example.org/home", true, "GET", headers))
         assertFalse(shouldForwardSourceHeaders("https://example.org/ad", "https://example.org/home", false, "GET", headers))
         assertFalse(shouldForwardSourceHeaders("https://example.org/login", "https://example.org/home", true, "POST", headers))

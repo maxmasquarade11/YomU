@@ -104,9 +104,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyPreferredRefreshRate(preferences.displayRefreshRate().get())
-        if (this !is SearchActivity) {
-            SecureActivityDelegate.promptLockIfNeeded(this)
-        }
+        SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = this is SearchActivity)
     }
 
     override fun getTheme(): Resources.Theme {

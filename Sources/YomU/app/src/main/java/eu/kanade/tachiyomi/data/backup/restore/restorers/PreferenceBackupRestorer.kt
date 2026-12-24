@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import android.content.Context
 import eu.kanade.tachiyomi.core.preference.AndroidPreferenceStore
+import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.core.preference.getEnum
 import eu.kanade.tachiyomi.data.backup.create.BackupCreatorJob
@@ -53,6 +54,8 @@ class PreferenceBackupRestorer(
     ) {
         val prefs = preferenceStore.getAll()
         toRestore.forEach { (key, value) ->
+            if (isProtectedBackupPreferenceKey(key)) return@forEach
+
             // j2k fork differences
             if (key == "library_sorting_mode" && value is StringPreferenceValue &&
                 prefs[key] is Int?
@@ -117,4 +120,13 @@ class PreferenceBackupRestorer(
             }
         }
     }
+}
+
+internal fun isProtectedBackupPreferenceKey(key: String): Boolean {
+    return Preference.isAppState(key) ||
+        key == "trusted_extensions" ||
+        key == "trusted_signatures" ||
+        key == "use_biometrics" ||
+        key == PreferenceKeys.lockAfter ||
+        key == PreferenceKeys.lastUnlock
 }

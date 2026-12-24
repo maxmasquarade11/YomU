@@ -300,6 +300,8 @@ internal fun shouldForwardSourceHeaders(
     }
     val req = requestUrl.toHttpUrlOrNull() ?: return false
     val init = initialUrl.toHttpUrlOrNull() ?: return false
-    return req.host.equals(init.host, ignoreCase = true) &&
+    return req.scheme.equals(init.scheme, ignoreCase = true) &&
+        req.host.equals(init.host, ignoreCase = true) &&
+        req.port == init.port &&
         (req.scheme.equals("https", ignoreCase = true) || req.scheme.equals("http", ignoreCase = true))
 }

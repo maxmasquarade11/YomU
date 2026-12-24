@@ -122,6 +122,7 @@ class SearchActivity : MainActivity() {
                 intent.getIntExtra("groupId", 0),
             )
         }
+        SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
         when (intent.action) {
             Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {
                 // If the intent match the "standard" Android search intent
@@ -152,7 +153,6 @@ class SearchActivity : MainActivity() {
             }
             Constants.SHORTCUT_MANGA, Constants.SHORTCUT_MANGA_BACK -> {
                 val extras = intent.extras ?: return false
-                SecureActivityDelegate.promptLockIfNeeded(this, true)
                 if (intent.action == Constants.SHORTCUT_MANGA_BACK &&
                     preferences.openChapterInShortcuts().get() &&
                     !SecureActivityDelegate.shouldBeLocked()
@@ -180,7 +180,6 @@ class SearchActivity : MainActivity() {
             }
             SHORTCUT_SOURCE -> {
                 val extras = intent.extras ?: return false
-                SecureActivityDelegate.promptLockIfNeeded(this, true)
                 router.replaceTopController(
                     RouterTransaction.with(BrowseSourceController(extras))
                         .pushChangeHandler(SimpleSwapChangeHandler())
@@ -188,7 +187,6 @@ class SearchActivity : MainActivity() {
                 )
             }
             SHORTCUT_READER_SETTINGS -> {
-                SecureActivityDelegate.promptLockIfNeeded(this, true)
                 router.replaceTopController(
                     RouterTransaction.with(SettingsReaderController())
                         .pushChangeHandler(SimpleSwapChangeHandler())

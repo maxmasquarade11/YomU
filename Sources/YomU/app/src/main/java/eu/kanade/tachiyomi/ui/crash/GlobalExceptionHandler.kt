@@ -50,7 +50,7 @@ class GlobalExceptionHandler private constructor(
             exception is LinkageError &&
             exception !is ExceptionInInitializerError
         ) {
-            persistCrashReport(thread, exception, fileName = "last_recovered_error.txt")
+            persistCrashReport(thread, exception, CrashReportKind.RECOVERED)
             Logger.e(exception) { "Recovered from a background LinkageError (likely an outdated extension/source)" }
             Handler(Looper.getMainLooper()).post {
                 applicationContext.toast(
@@ -65,7 +65,7 @@ class GlobalExceptionHandler private constructor(
             // milliseconds later, and the rolling log writer may still have this line buffered.
             // Crashlytics is disabled in this fork, so this file is the only post-mortem artifact
             // left on the device.
-            persistCrashReport(thread, exception, fileName = "last_recovered_error.txt")
+            persistCrashReport(thread, exception, CrashReportKind.FATAL)
             Logger.e(exception)
             launchActivity(applicationContext, activityToBeLaunched, exception)
             exitProcess(0)
@@ -82,16 +82,20 @@ class GlobalExceptionHandler private constructor(
     }
 
     /**
-     * Writes the stack trace to `filesDir/crash/last_crash.txt`, overwriting the previous report.
+     * Writes the stack trace to `filesDir/crash/<kind.fileName>`, overwriting the previous report.
      *
      * Deliberately swallowed: this runs inside the uncaught-exception handler, and an exception
      * here would turn a reported crash into a silent process kill.
      */
-    private fun persistCrashReport(thread: Thread, exception: Throwable, fileName: String = "last_crash.txt") {
+    private fun persistCrashReport(
+        thread: Thread,
+        exception: Throwable,
+        kind: CrashReportKind = CrashReportKind.FATAL,
+    ) {
         try {
             val dir = File(applicationContext.filesDir, "crash")
             dir.mkdirs()
-            File(dir, fileName).writeText(
+            File(dir, kind.fileName).writeText(
                 buildString {
                     append("time=").append(System.currentTimeMillis()).append('\n')
                     append("thread=").append(thread.name).append('\n')
@@ -146,4 +150,9 @@ class GlobalExceptionHandler private constructor(
             }
         }
     }
+}
+
+internal enum class CrashReportKind(val fileName: String) {
+    FATAL("last_crash.txt"),
+    RECOVERED("last_recovered_error.txt"),
 }

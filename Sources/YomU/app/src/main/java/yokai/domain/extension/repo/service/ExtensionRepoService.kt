@@ -6,9 +6,11 @@ import eu.kanade.tachiyomi.extension.api.NetworkExtensionStore
 import eu.kanade.tachiyomi.extension.api.decompressIfGzipped
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.awaitSuccess
-import eu.kanade.tachiyomi.network.parseAs
+import eu.kanade.tachiyomi.util.storage.readByteArrayLimited
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.decodeFromByteArray
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import okhttp3.OkHttpClient
@@ -33,12 +35,14 @@ class ExtensionRepoService(
     private suspend fun fetchJsonRepoDetails(repo: String): ExtensionRepo? {
         val url = "$repo/repo.json".toUri()
         return try {
-            with(json) {
-                client.newCall(GET(url.toString()))
-                    .awaitSuccess()
-                    .parseAs<ExtensionRepoMetaDto>(json)
-                    .toExtensionRepo(baseUrl = repo)
+            val response = client.newCall(GET(url.toString())).awaitSuccess()
+            val bytes = response.body.source().decompressIfGzipped().use {
+                it.readByteArrayLimited(MAX_JSON_REPO_BYTES)
             }
+            json.decodeFromString<ExtensionRepoMetaDto>(bytes.decodeToString())
+                .toExtensionRepo(baseUrl = repo)
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }
@@ -51,7 +55,9 @@ class ExtensionRepoService(
     private suspend fun fetchProtobufRepoDetails(repo: String): ExtensionRepo? {
         return try {
             val response = client.newCall(GET("$repo/index.pb")).awaitSuccess()
-            val bytes = response.body.source().decompressIfGzipped().use { it.readByteArray() }
+            val bytes = response.body.source().decompressIfGzipped().use {
+                it.readByteArrayLimited(MAX_PROTO_REPO_BYTES)
+            }
             val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
             if (store.name.isBlank() || store.signingKey.isBlank()) return null
             ExtensionRepo(
@@ -61,9 +67,16 @@ class ExtensionRepoService(
                 website = store.contact.website,
                 signingKeyFingerprint = store.signingKey,
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to fetch repo details" }
             null
         }
+    }
+
+    companion object {
+        private const val MAX_JSON_REPO_BYTES = 2L * 1024 * 1024
+        private const val MAX_PROTO_REPO_BYTES = 32L * 1024 * 1024
     }
 }
