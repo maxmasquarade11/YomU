@@ -1018,25 +1018,67 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     }
 
     private fun checkForAppUpdates() {
-        if (isUpdaterEnabled) {
-            lifecycleScope.launchIO {
-                try {
-                    val result = updateChecker.checkForUpdate(this@MainActivity)
-                    if (result is AppUpdateResult.NewUpdate) {
-                        val body = result.release.info.orEmpty()
-                        val url = result.release.downloadLink
-                        val isBeta = result.release.preRelease == true
-
-                        // Create confirmation window
+        if (!isUpdaterEnabled) return
+        lifecycleScope.launchIO {
+            try {
+                val pendingRaw = preferences.pendingUpdateJson().get()
+                if (pendingRaw.isNotBlank()) {
+                    val pending = runCatching {
+                        kotlinx.serialization.json.Json.decodeFromString(
+                            eu.kanade.tachiyomi.data.updater.PendingAppUpdate.serializer(),
+                            pendingRaw,
+                        )
+                    }.getOrNull()
+                    if (pending != null &&
+                        eu.kanade.tachiyomi.data.updater.shouldShowPendingUpdateDialog(
+                            pendingVersion = pending.version,
+                            currentVersion = BuildConfig.VERSION_NAME,
+                            lastPromptedVersion = preferences.lastPromptedUpdateVersion().get(),
+                        )
+                    ) {
+                        preferences.lastPromptedUpdateVersion().set(pending.version)
                         withContext(Dispatchers.Main) {
                             showNotificationPermissionPrompt()
-                            AppUpdateNotifier.releasePageUrl = result.release.releaseLink
-                            AboutController.NewUpdateDialogController(body, url, isBeta).showDialog(router)
+                            AppUpdateNotifier.releasePageUrl = pending.releaseLink
+                            AboutController.NewUpdateDialogController(
+                                pending.info,
+                                pending.downloadLink,
+                                pending.preRelease,
+                                pending.downloadDigest,
+                            ).showDialog(router)
+                        }
+                        return@launchIO
+                    }
+                }
+
+                if (!preferences.autoCheckAppUpdates().get()) return@launchIO
+                val result = updateChecker.checkForUpdate(
+                    this@MainActivity,
+                    isUserPrompt = false,
+                    doExtrasAfterNewUpdate = false,
+                )
+                if (result is AppUpdateResult.NewUpdate) {
+                    val release = result.release
+                    if (eu.kanade.tachiyomi.data.updater.shouldShowPendingUpdateDialog(
+                            pendingVersion = release.version,
+                            currentVersion = BuildConfig.VERSION_NAME,
+                            lastPromptedVersion = preferences.lastPromptedUpdateVersion().get(),
+                        )
+                    ) {
+                        preferences.lastPromptedUpdateVersion().set(release.version)
+                        val body = release.info.orEmpty()
+                        val url = release.downloadLink
+                        val digest = release.downloadDigest
+                        val isBeta = release.preRelease == true
+                        withContext(Dispatchers.Main) {
+                            showNotificationPermissionPrompt()
+                            AppUpdateNotifier.releasePageUrl = release.releaseLink
+                            AboutController.NewUpdateDialogController(body, url, isBeta, digest).showDialog(router)
                         }
                     }
-                } catch (error: Exception) {
-                    Logger.e(error)
                 }
+            } catch (error: Exception) {
+                Logger.e(error)
             }
         }
     }

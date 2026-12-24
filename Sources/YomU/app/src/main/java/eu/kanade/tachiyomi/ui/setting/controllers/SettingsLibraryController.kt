@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.setting.controllers
 
+import android.text.InputType
+import android.widget.EditText
+import android.widget.FrameLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
@@ -11,6 +15,7 @@ import eu.kanade.tachiyomi.data.preference.MANGA_HAS_UNREAD
 import eu.kanade.tachiyomi.data.preference.MANGA_NON_COMPLETED
 import eu.kanade.tachiyomi.data.preference.MANGA_NON_READ
 import eu.kanade.tachiyomi.data.preference.changesIn
+import eu.kanade.tachiyomi.data.updater.clampCustomLibraryUpdateHours
 import eu.kanade.tachiyomi.ui.category.CategoryController
 import eu.kanade.tachiyomi.ui.library.LibraryPresenter
 import eu.kanade.tachiyomi.ui.library.display.TabbedLibraryDisplaySheet
@@ -26,9 +31,12 @@ import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.triStateListPreference
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
+import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
+import android.R as AR
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -146,30 +154,93 @@ class SettingsLibraryController : SettingsLegacyController() {
 
         preferenceCategory {
             titleRes = MR.strings.global_updates
-            intListPreference(activity) {
+            preference {
                 key = Keys.libraryUpdateInterval
+                isPersistent = false
                 titleRes = MR.strings.library_update_frequency
-                entriesRes = arrayOf(
-                    MR.strings.manual,
-                    MR.strings.every_12_hours,
-                    MR.strings.daily,
-                    MR.strings.every_2_days,
-                    MR.strings.every_3_days,
-                    MR.strings.weekly,
-                )
-                entryValues = listOf(0, 12, 24, 48, 72, 168)
-                defaultValue = 24
 
-                onChange { newValue ->
+                val presets = listOf(0, 1, 3, 6, 12, 24, 48, 72, 168)
+
+                fun formatInterval(hours: Int): String = when (hours) {
+                    0 -> context.getString(MR.strings.manual)
+                    1 -> context.getString(MR.strings.every_hour)
+                    3 -> context.getString(MR.strings.every_3_hours)
+                    6 -> context.getString(MR.strings.every_6_hours)
+                    12 -> context.getString(MR.strings.every_12_hours)
+                    24 -> context.getString(MR.strings.daily)
+                    48 -> context.getString(MR.strings.every_2_days)
+                    72 -> context.getString(MR.strings.every_3_days)
+                    168 -> context.getString(MR.strings.weekly)
+                    else -> context.getString(MR.strings.every_n_hours, hours)
+                }
+
+                fun applyInterval(interval: Int) {
+                    preferences.libraryUpdateInterval().set(interval)
+                    summary = formatInterval(interval)
                     // Always cancel the previous task, it seems that sometimes they are not updated.
                     LibraryUpdateJob.setupTask(context, 0)
-
-                    val interval = newValue as Int
                     if (interval > 0) {
                         (activity as? MainActivity)?.showNotificationPermissionPrompt(true)
                         LibraryUpdateJob.setupTask(context, interval)
                     }
-                    true
+                }
+
+                summary = formatInterval(preferences.libraryUpdateInterval().get())
+
+                onClick {
+                    val currentInterval = preferences.libraryUpdateInterval().get()
+                    val labels = presets.map { formatInterval(it) } +
+                        context.getString(MR.strings.custom_update_interval)
+                    val checkedIndex = presets.indexOf(currentInterval).takeIf { it >= 0 }
+                        ?: if (currentInterval > 0) presets.size else 0
+
+                    context.materialAlertDialog()
+                        .setTitle(context.getString(MR.strings.library_update_frequency))
+                        .setSingleChoiceItems(labels.toTypedArray(), checkedIndex) { dialog, which ->
+                            dialog.dismiss()
+                            if (which < presets.size) {
+                                applyInterval(presets[which])
+                            } else {
+                                val input = EditText(context).apply {
+                                    inputType = InputType.TYPE_CLASS_NUMBER
+                                    hint = context.getString(MR.strings.custom_update_interval_hint)
+                                    if (currentInterval > 0 && currentInterval !in presets) {
+                                        setText(currentInterval.toString())
+                                        setSelection(text.length)
+                                    }
+                                }
+                                val container = FrameLayout(context).apply {
+                                    val horizontal = 24.dpToPx
+                                    val top = 8.dpToPx
+                                    setPadding(horizontal, top, horizontal, 0)
+                                    addView(input)
+                                }
+                                val customDialog = context.materialAlertDialog()
+                                    .setTitle(context.getString(MR.strings.custom_update_interval))
+                                    .setView(container)
+                                    .setPositiveButton(AR.string.ok, null)
+                                    .setNegativeButton(AR.string.cancel, null)
+                                    .create()
+                                customDialog.setOnShowListener {
+                                    customDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                                        val hours = clampCustomLibraryUpdateHours(
+                                            input.text?.toString().orEmpty(),
+                                        )
+                                        if (hours == null) {
+                                            input.error = context.getString(
+                                                MR.strings.custom_update_interval_error,
+                                            )
+                                        } else {
+                                            applyInterval(hours)
+                                            customDialog.dismiss()
+                                        }
+                                    }
+                                }
+                                customDialog.show()
+                            }
+                        }
+                        .setNegativeButton(AR.string.cancel, null)
+                        .show()
                 }
             }
             multiSelectListPreferenceMat(activity) {

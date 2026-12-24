@@ -1245,4 +1245,20 @@
     <string name="open_source">Open</string>
     <string name="chapters_short_format">%1$d ch.</string>
     <string name="whats_new_1_0_4">• Redesigned Browse sources into a compact tile grid with long-press actions\n• Added display refresh rate setting (System, 60 Hz, 120 Hz)\n• Added suggestions when another source has more chapters and chapter-count sorting in global search\n• Hardened OAuth, WebView headers, update SHA-256 verification, and backup/repo limits\n• Fixed reader race conditions, archive stream reads, migration merging, and theme contrast</string>
+    <string name="library_update_extra_sources">Additional sources for update checks</string>
+    <string name="library_update_extra_sources_none">Disabled</string>
+    <string name="alt_source_new_chapters_title">New chapters on other sources</string>
+    <string name="alt_source_new_chapters_summary">%1$s: %2$d ch. (in library: %3$d)</string>
+    <string name="alt_source_new_chapters_group_summary">Found for %1$d titles</string>
+    <string name="every_hour">Every hour</string>
+    <string name="every_3_hours">Every 3 hours</string>
+    <string name="every_n_hours">Every %1$d hours</string>
+    <string name="custom_update_interval">Custom interval…</string>
+    <string name="custom_update_interval_hint">Hours (1–168)</string>
+    <string name="custom_update_interval_error">Enter a number from 1 to 168</string>
+    <string name="auto_check_app_updates">Auto-check for app updates</string>
+    <string name="auto_check_app_updates_summary">Silently check for new releases in the background and on launch</string>
+    <string name="app_update_behavior">When an update is found</string>
+    <string name="update_behavior_ask">Ask before downloading</string>
+    <string name="whats_new_1_0_5">• Hardened app lock resume check, backup preference exclusions, WebView origin matching, repo response caps, and TLS config\n• Fixed reader image recycling races, scanlator view filtering, backup restore locking, migration cancellation, and blocking UI queries\n• Fixed extension badge overlap on narrow screens and added accessibility actions on source tiles\n• Added multi-select additional sources for library update checks and custom update intervals (1–168 hours)\n• Added silent app update checks with one-time prompts, SHA-256 propagation, and an ask-before-downloading option</string>
 </resources>

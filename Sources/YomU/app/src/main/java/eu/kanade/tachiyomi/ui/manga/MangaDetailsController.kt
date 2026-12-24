@@ -878,36 +878,40 @@ class MangaDetailsController :
             title = act.getString(MR.strings.more_chapters_sheet_title),
         ) { _, index ->
             val alt = alternatives.getOrNull(index) ?: return@MaterialMenuSheet true
-            viewScope.launchUI {
-                val targetManga = withIOContext { presenter.resolveAlternativeManga(alt) }
-                if (!presenter.manga.favorite) {
+            if (!presenter.manga.favorite) {
+                viewScope.launchUI {
+                    val targetManga = withIOContext { presenter.resolveAlternativeManga(alt) }
                     router.pushController(MangaDetailsController(targetManga, true).withFadeTransaction())
-                } else {
-                    val dialogActivity = activity ?: return@launchUI
-                    dialogActivity.materialAlertDialog()
-                        .setTitle(alt.source.name)
-                        .setMessage(
-                            dialogActivity.getString(
-                                MR.strings.more_chapters_dialog_message,
-                                alt.source.name,
-                                alt.chapterCount,
-                                currentCount,
-                            ),
+                }
+            } else {
+                val dialogActivity = activity ?: return@MaterialMenuSheet true
+                dialogActivity.materialAlertDialog()
+                    .setTitle(alt.source.name)
+                    .setMessage(
+                        dialogActivity.getString(
+                            MR.strings.more_chapters_dialog_message,
+                            alt.source.name,
+                            alt.chapterCount,
+                            currentCount,
+                        ),
+                    )
+                    .setPositiveButton(MR.strings.migrate) { _, _ ->
+                        val mangaId = presenter.manga.id ?: return@setPositiveButton
+                        PreMigrationController.navigateToMigration(
+                            skipPre = true,
+                            router = router,
+                            mangaIds = listOf(mangaId),
+                            targetSourceIds = listOf(alt.source.id),
                         )
-                        .setPositiveButton(MR.strings.migrate) { _, _ ->
-                            val mangaId = presenter.manga.id ?: return@setPositiveButton
-                            PreMigrationController.navigateToMigration(
-                                presenter.preferences.skipPreMigration().get(),
-                                router,
-                                listOf(mangaId),
-                            )
-                        }
-                        .setNeutralButton(dialogActivity.getString(MR.strings.open_source)) { _, _ ->
+                    }
+                    .setNeutralButton(dialogActivity.getString(MR.strings.open_source)) { _, _ ->
+                        viewScope.launchUI {
+                            val targetManga = withIOContext { presenter.resolveAlternativeManga(alt) }
                             router.pushController(MangaDetailsController(targetManga, true).withFadeTransaction())
                         }
-                        .setNegativeButton(AR.string.cancel, null)
-                        .show()
-                }
+                    }
+                    .setNegativeButton(AR.string.cancel, null)
+                    .show()
             }
             true
         }.show()

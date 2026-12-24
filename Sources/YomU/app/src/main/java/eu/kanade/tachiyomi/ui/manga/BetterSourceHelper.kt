@@ -51,6 +51,46 @@ fun selectCandidateSourcesForBetterCheck(
         .take(maxCandidates)
 }
 
+fun selectConfiguredExtraUpdateSources(
+    allSources: List<CatalogueSource>,
+    currentSourceId: Long,
+    selectedSourceIds: Set<String>,
+): List<CatalogueSource> {
+    if (selectedSourceIds.isEmpty()) return emptyList()
+    return allSources
+        .filter { source ->
+            source.id != currentSourceId &&
+                source.id != LocalSource.ID &&
+                source.id.toString() in selectedSourceIds
+        }
+        .sortedBy { it.name.lowercase(Locale.ROOT) }
+}
+
+fun parseNotifiedChapterMap(entries: Set<String>): MutableMap<Pair<Long, Long>, Int> {
+    val result = HashMap<Pair<Long, Long>, Int>()
+    for (entry in entries) {
+        val parts = entry.split(':')
+        if (parts.size != 3) continue
+        val mangaId = parts[0].toLongOrNull() ?: continue
+        val sourceId = parts[1].toLongOrNull() ?: continue
+        val count = parts[2].toIntOrNull() ?: continue
+        result[mangaId to sourceId] = count
+    }
+    return result
+}
+
+fun encodeNotifiedChapterMap(map: Map<Pair<Long, Long>, Int>): Set<String> {
+    return map.entries.map { (key, count) -> "${key.first}:${key.second}:$count" }.toSet()
+}
+
+fun shouldNotifyAlternativeChapter(
+    currentCount: Int,
+    remoteCount: Int,
+    lastNotifiedCount: Int?,
+): Boolean {
+    return remoteCount > currentCount && (lastNotifiedCount == null || remoteCount > lastNotifiedCount)
+}
+
 fun findBestTitleMatch(
     targetTitle: String,
     candidates: List<SManga>,

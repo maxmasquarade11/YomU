@@ -38,11 +38,18 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.extension.ExtensionUpdateJob
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.manga.encodeNotifiedChapterMap
+import eu.kanade.tachiyomi.ui.manga.findBestTitleMatch
+import eu.kanade.tachiyomi.ui.manga.parseNotifiedChapterMap
+import eu.kanade.tachiyomi.ui.manga.selectConfiguredExtraUpdateSources
+import eu.kanade.tachiyomi.ui.manga.shouldNotifyAlternativeChapter
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithTrackServiceTwoWay
 import eu.kanade.tachiyomi.util.manga.MangaShortcutManager
@@ -78,6 +85,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -353,6 +361,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
         }
         newUpdates.clear()
+        if (!wasStopped && !isStopped) {
+            checkAlternativeSourcesUpdates()
+        }
         if (skippedUpdates.isNotEmpty() && Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_LIBRARY_SKIPPED)) {
             val skippedFile = writeErrorFile(
                 skippedUpdates,
@@ -372,6 +383,118 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             ExtensionUpdateJob.runJobAgain(context, NetworkType.CONNECTED)
             runExtensionUpdatesAfter = false
         }
+    }
+
+    private data class AlternativeCheckResult(
+        val manga: LibraryManga,
+        val source: CatalogueSource,
+        val currentCount: Int,
+        val remoteCount: Int,
+    )
+
+    private suspend fun checkAlternativeSourcesUpdates() {
+        val selectedExtraSourceIds = preferences.libraryUpdateExtraSources().get()
+        if (selectedExtraSourceIds.isEmpty()) return
+
+        val candidateManga = mangaToUpdate
+            .filter { it.source != LocalSource.ID && it.id != null }
+            .distinctBy { it.id }
+        if (candidateManga.isEmpty()) return
+
+        val allSources = sourceManager.getCatalogueSources()
+        val altSemaphore = Semaphore(3)
+
+        val checkResults = coroutineScope {
+            candidateManga.mapNotNull { manga ->
+                val extraSources = selectConfiguredExtraUpdateSources(
+                    allSources = allSources,
+                    currentSourceId = manga.source,
+                    selectedSourceIds = selectedExtraSourceIds,
+                )
+                if (extraSources.isEmpty()) {
+                    null
+                } else {
+                    async {
+                        try {
+                            checkAlternativeSourcesForManga(manga, extraSources, altSemaphore)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Logger.e(e) { "Failed checking alternative sources for ${manga.title}" }
+                            emptyList()
+                        }
+                    }
+                }
+            }.awaitAll().flatten()
+        }
+
+        if (checkResults.isEmpty()) return
+
+        val notifiedMap = parseNotifiedChapterMap(preferences.altSourceNotifiedChapters().get())
+        var mapChanged = false
+        val altUpdates = mutableListOf<LibraryUpdateNotifier.AlternativeSourceUpdate>()
+
+        for (result in checkResults) {
+            val mangaId = result.manga.id ?: continue
+            val key = mangaId to result.source.id
+            if (shouldNotifyAlternativeChapter(result.currentCount, result.remoteCount, notifiedMap[key])) {
+                notifiedMap[key] = result.remoteCount
+                mapChanged = true
+                altUpdates.add(
+                    LibraryUpdateNotifier.AlternativeSourceUpdate(
+                        manga = result.manga,
+                        sourceId = result.source.id,
+                        sourceName = result.source.name,
+                        remoteChapterCount = result.remoteCount,
+                        currentChapterCount = result.currentCount,
+                    ),
+                )
+            }
+        }
+
+        if (mapChanged) {
+            preferences.altSourceNotifiedChapters().set(encodeNotifiedChapterMap(notifiedMap))
+        }
+        if (altUpdates.isNotEmpty()) {
+            notifier.showAlternativeSourceUpdatesNotification(altUpdates)
+        }
+    }
+
+    private suspend fun checkAlternativeSourcesForManga(
+        manga: LibraryManga,
+        extraSources: List<CatalogueSource>,
+        semaphore: Semaphore,
+    ): List<AlternativeCheckResult> = coroutineScope {
+        val mangaId = manga.id ?: return@coroutineScope emptyList()
+        val currentCount = getChapter.awaitAll(mangaId, false).size
+        val results = mutableListOf<AlternativeCheckResult>()
+
+        for (altSource in extraSources) {
+            ensureActive()
+            val remoteCount = try {
+                semaphore.withPermit {
+                    withTimeoutOrNull(ALT_SOURCE_CHECK_TIMEOUT_MS) {
+                        val searchResults = altSource.getSearchManga(
+                            1,
+                            manga.title,
+                            altSource.getFilterList(),
+                        ).mangas
+                        val match = findBestTitleMatch(manga.title, searchResults) ?: return@withTimeoutOrNull null
+                        altSource.getChapterList(match).size
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed checking ${altSource.name} for ${manga.title}" }
+                null
+            }
+            if (remoteCount != null) {
+                results.add(AlternativeCheckResult(manga, altSource, currentCount, remoteCount))
+            }
+        }
+
+        results
     }
 
     private fun checkIfMassiveUpdate() {
@@ -622,6 +745,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         private const val ERROR_LOG_HELP_URL = "https://tachiyomi.org/help/guides/troubleshooting"
 
         private const val MANGA_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 60
+
+        private const val ALT_SOURCE_CHECK_TIMEOUT_MS = 8_000L
 
         /**
          * Key for category to update.

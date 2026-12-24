@@ -7,4 +7,5 @@ import kotlinx.parcelize.Parcelize
 data class MigrationProcedureConfig(
     var mangaIds: List<Long>,
     val extraSearchParams: String?,
+    val targetSourceIds: List<Long>? = null,
 ) : Parcelable

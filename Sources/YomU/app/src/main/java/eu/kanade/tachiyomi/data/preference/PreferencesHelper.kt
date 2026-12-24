@@ -373,9 +373,19 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun suggestBetterSources() = preferenceStore.getBoolean(Keys.suggestBetterSources, true)
 
+    fun libraryUpdateExtraSources() = preferenceStore.getStringSet(Keys.libraryUpdateExtraSources, emptySet())
+
+    fun altSourceNotifiedChapters() = preferenceStore.getStringSet("alt_source_notified_chapters", emptySet())
+
     fun globalSearchSortByChapters() = preferenceStore.getBoolean(Keys.globalSearchSortByChapters, true)
 
     fun displayRefreshRate() = preferenceStore.getInt(Keys.displayRefreshRate, 0)
+
+    fun autoCheckAppUpdates() = preferenceStore.getBoolean(Keys.autoCheckAppUpdates, true)
+
+    fun pendingUpdateJson() = preferenceStore.getString("pending_update_json", "")
+
+    fun lastPromptedUpdateVersion() = preferenceStore.getString("last_prompted_update_version", "")
 
     fun hideInLibraryItems() = preferenceStore.getBoolean("browse_hide_in_library_items", false)
 

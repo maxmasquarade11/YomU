@@ -159,13 +159,16 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 return@coroutineScope
             }
 
-            // Download to a temporary file, verify SHA-256 digest when published, then atomically replace.
+            // Download to a unique temporary file, verify SHA-256 digest when published, fsync, then replace.
             val cacheRoot = context.externalCacheDir ?: context.cacheDir
-            val partFile = File(cacheRoot, "update.apk.part")
+            val partFile = File(cacheRoot, "update_${System.currentTimeMillis()}.apk.part")
             val apkFile = File(cacheRoot, "update.apk")
 
             if (response.isSuccessful) {
                 response.body.source().saveTo(partFile)
+                runCatching {
+                    java.io.RandomAccessFile(partFile, "rw").use { it.fd.sync() }
+                }
             } else {
                 response.close()
                 throw Exception("Unsuccessful response")
@@ -174,10 +177,18 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 partFile.delete()
                 throw IOException("Update APK SHA-256 checksum mismatch")
             }
-            if (apkFile.exists()) {
-                apkFile.delete()
+            val moved = try {
+                java.nio.file.Files.move(
+                    partFile.toPath(),
+                    apkFile.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+                true
+            } catch (_: Exception) {
+                if (apkFile.exists()) apkFile.delete()
+                partFile.renameTo(apkFile)
             }
-            if (!partFile.renameTo(apkFile)) {
+            if (!moved) {
                 partFile.delete()
                 throw IOException("Failed to finalize downloaded update APK")
             }
@@ -191,7 +202,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             if (error is CancellationException || isStopped || error.isStreamCancelled()) {
                 notifier.cancel()
             } else {
-                notifier.onDownloadError(url)
+                notifier.onDownloadError(url, expectedDigest)
             }
         }
     }
@@ -274,6 +285,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         const val ALWAYS = 0
         const val ONLY_ON_UNMETERED = 1
         const val NEVER = 2
+        const val ASK = 3
 
         private var instance: WeakReference<AppDownloadInstallJob>? = null
 

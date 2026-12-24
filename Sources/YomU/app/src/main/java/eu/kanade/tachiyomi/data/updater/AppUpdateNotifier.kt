@@ -53,10 +53,11 @@ internal class AppUpdateNotifier(private val context: Context) {
     fun promptUpdate(release: GithubRelease) {
         val body = release.info.orEmpty()
         val url = release.downloadLink
+        val digest = release.downloadDigest
         val releaseUrl = release.releaseLink
         val isBeta = release.preRelease == true
 
-        val pendingIntent = NotificationReceiver.openUpdatePendingActivity(context, body, url)
+        val pendingIntent = NotificationReceiver.openUpdatePendingActivity(context, body, url, digest)
         releasePageUrl = releaseUrl
         with(notificationBuilder) {
             setContentTitle(context.getString(MR.strings.app_name))
@@ -80,7 +81,7 @@ internal class AppUpdateNotifier(private val context: Context) {
                 addAction(
                     AR.drawable.stat_sys_download_done,
                     context.getString(if (isOnA12) MR.strings.update else MR.strings.download),
-                    NotificationReceiver.startAppUpdatePendingJob(context, url, true),
+                    NotificationReceiver.startAppUpdatePendingJob(context, url, true, digest),
                 )
             }
             addReleasePageAction()
@@ -222,7 +223,7 @@ internal class AppUpdateNotifier(private val context: Context) {
      *
      * @param url web location of apk to download.
      */
-    fun onDownloadError(url: String) {
+    fun onDownloadError(url: String, digest: String? = null) {
         with(notificationBuilder) {
             setContentText(context.getString(MR.strings.download_error))
             setSmallIcon(AR.drawable.stat_sys_warning)
@@ -235,7 +236,7 @@ internal class AppUpdateNotifier(private val context: Context) {
             addAction(
                 R.drawable.ic_refresh_24dp,
                 context.getString(MR.strings.retry),
-                NotificationReceiver.dismissFailThenStartAppUpdatePendingJob(context, url),
+                NotificationReceiver.dismissFailThenStartAppUpdatePendingJob(context, url, digest = digest),
             )
             // Cancel action
             addAction(

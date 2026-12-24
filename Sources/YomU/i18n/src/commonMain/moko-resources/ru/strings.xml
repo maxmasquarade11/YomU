@@ -1166,4 +1166,20 @@
     <string name="open_source">Открыть</string>
     <string name="chapters_short_format">%1$d гл.</string>
     <string name="whats_new_1_0_4">• Переработал экран источников в компактную сетку плиток с меню по долгому нажатию\n• Добавил выбор частоты обновления экрана (Системная, 60 Гц, 120 Гц)\n• Добавил подсказки об источниках с большим числом глав и сортировку глобального поиска по числу глав\n• Усилил безопасность OAuth, заголовков WebView, проверку SHA-256 обновлений и лимиты загрузок\n• Исправил гонки в читалке, чтение архивов, объединение при миграции и контрастность тем</string>
+    <string name="library_update_extra_sources">Доп. источники для проверки обновлений</string>
+    <string name="library_update_extra_sources_none">Отключено</string>
+    <string name="alt_source_new_chapters_title">Новые главы в других источниках</string>
+    <string name="alt_source_new_chapters_summary">%1$s: %2$d гл. (в библиотеке: %3$d)</string>
+    <string name="alt_source_new_chapters_group_summary">Найдено для %1$d тайтлов</string>
+    <string name="every_hour">Каждый час</string>
+    <string name="every_3_hours">Каждые 3 часа</string>
+    <string name="every_n_hours">Каждые %1$d ч.</string>
+    <string name="custom_update_interval">Свой интервал…</string>
+    <string name="custom_update_interval_hint">Часы (1–168)</string>
+    <string name="custom_update_interval_error">Введите число от 1 до 168</string>
+    <string name="auto_check_app_updates">Автопроверка обновлений приложения</string>
+    <string name="auto_check_app_updates_summary">Незаметно проверять новые версии в фоне и при запуске</string>
+    <string name="app_update_behavior">При обнаружении обновления</string>
+    <string name="update_behavior_ask">Спрашивать перед загрузкой</string>
+    <string name="whats_new_1_0_5">• Усилено: блокировка приложения при возврате, исключение защищённых ключей из резервных копий, проверка origin в WebView, лимиты ответов репозиториев и конфигурация TLS\n• Исправлено: гонки освобождения страниц в читалке, фильтрация сканлейтеров, блокировка восстановления копий, отмена миграции и блокирующие вызовы в UI\n• Исправлено наложение меток на карточках расширений на узких экранах и добавлены действия доступности для плиток источников\n• Добавлен выбор дополнительных источников для проверки обновлений библиотеки и настраиваемый интервал (1–168 часов)\n• Добавлена фоновая проверка обновлений приложения с разовым предложением, передачей SHA-256 и режимом «Спрашивать перед загрузкой»</string>
 </resources>

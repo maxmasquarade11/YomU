@@ -11,15 +11,21 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.e
 import eu.kanade.tachiyomi.util.system.notificationManager
 import kotlinx.coroutines.coroutineScope
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.util.concurrent.TimeUnit
 
 class AppUpdateJob(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result = coroutineScope {
+        if (!Injekt.get<PreferencesHelper>().autoCheckAppUpdates().get()) {
+            return@coroutineScope Result.success()
+        }
         try {
             AppUpdateChecker().checkForUpdate(context)
             Result.success()
@@ -43,9 +49,9 @@ class AppUpdateJob(private val context: Context, workerParams: WorkerParameters)
                 .build()
 
             val request = PeriodicWorkRequestBuilder<AppUpdateJob>(
-                2,
-                TimeUnit.DAYS,
-                3,
+                24,
+                TimeUnit.HOURS,
+                6,
                 TimeUnit.HOURS,
             )
                 .addTag(TAG)

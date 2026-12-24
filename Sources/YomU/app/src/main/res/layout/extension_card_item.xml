@@ -21,7 +21,8 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="72dp">
+            android:minHeight="72dp"
+            android:paddingVertical="10dp">
 
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/install_progress"
@@ -83,8 +84,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:layout_marginEnd="6dp"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorOnSurfaceVariant"
+                app:layout_constrainedWidth="true"
                 app:layout_constraintBaseline_toBaselineOf="@id/version"
                 app:layout_constraintEnd_toStartOf="@id/version"
                 app:layout_constraintHorizontal_bias="0.0"
@@ -99,26 +102,29 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
+                android:layout_marginEnd="6dp"
                 android:ellipsize="middle"
                 android:maxLines="1"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintBottom_toTopOf="@id/warning"
                 app:layout_constraintEnd_toStartOf="@id/date"
                 app:layout_constraintStart_toEndOf="@id/lang"
                 app:layout_constraintTop_toBottomOf="@+id/ext_title"
-                tools:text="1.6.8" />
+                tools:text="1.6.118" />
 
             <TextView
                 android:id="@+id/date"
                 style="?textAppearanceBodySmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="start"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 app:layout_constrainedWidth="true"
                 app:layout_constraintBaseline_toBaselineOf="@id/version"
-                app:layout_constraintEnd_toStartOf="@id/warning"
+                app:layout_constraintEnd_toStartOf="@id/button_layout"
                 app:layout_constraintStart_toEndOf="@id/version"
                 tools:text="Updated 5 days ago" />
 
@@ -127,9 +133,11 @@
                 style="?textAppearanceLabelSmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="10dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_extension_warning_pill"
+                android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:paddingHorizontal="6dp"
@@ -138,11 +146,13 @@
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                app:layout_constraintBaseline_toBaselineOf="@id/version"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/button_layout"
                 app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toEndOf="@id/date"
-                tools:text="18+"
+                app:layout_constraintStart_toEndOf="@id/source_icon_container"
+                app:layout_constraintTop_toBottomOf="@id/version"
+                tools:text="18+ • УСТАРЕЛО"
                 tools:visibility="visible" />
 
             <androidx.constraintlayout.widget.ConstraintLayout

@@ -140,11 +140,15 @@ class MigrationListController(bundle: Bundle? = null) :
     private suspend fun runMigrations(mangas: List<MigratingManga>) {
         val useSourceWithMost = preferences.useSourceWithMost().get()
 
-        val sources = preferences.migrationSources().get().split("/").mapNotNull {
-            val value = it.toLongOrNull() ?: return@mapNotNull null
-            sourceManager.get(value) as? CatalogueSource
-        }
         if (config == null) return
+        val sources = if (!config.targetSourceIds.isNullOrEmpty()) {
+            config.targetSourceIds.mapNotNull { sourceManager.get(it) as? CatalogueSource }
+        } else {
+            preferences.migrationSources().get().split("/").mapNotNull {
+                val value = it.toLongOrNull() ?: return@mapNotNull null
+                sourceManager.get(value) as? CatalogueSource
+            }
+        }
         if (sources.isEmpty()) {
             for (manga in mangas) {
                 if (manga.mangaId !in config.mangaIds) continue

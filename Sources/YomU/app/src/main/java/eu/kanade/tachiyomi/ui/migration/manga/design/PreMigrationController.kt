@@ -206,15 +206,21 @@ class PreMigrationController(bundle: Bundle? = null) :
     companion object {
         private const val MANGA_IDS_EXTRA = "manga_ids"
 
-        fun navigateToMigration(skipPre: Boolean, router: Router, mangaIds: List<Long>) {
+        fun navigateToMigration(
+            skipPre: Boolean,
+            router: Router,
+            mangaIds: List<Long>,
+            targetSourceIds: List<Long>? = null,
+        ) {
+            val useDirectList = skipPre || !targetSourceIds.isNullOrEmpty()
             router.pushController(
-                if (skipPre) {
+                if (useDirectList) {
                     MigrationListController.create(
-                        MigrationProcedureConfig(mangaIds, null),
+                        MigrationProcedureConfig(mangaIds, null, targetSourceIds),
                     )
                 } else {
                     create(mangaIds)
-                }.withFadeTransaction().tag(if (skipPre) MigrationListController.TAG else null),
+                }.withFadeTransaction().tag(if (useDirectList) MigrationListController.TAG else null),
             )
         }
 

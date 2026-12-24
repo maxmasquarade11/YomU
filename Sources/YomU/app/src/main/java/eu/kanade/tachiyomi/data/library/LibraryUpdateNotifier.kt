@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.models.cover
 import yokai.i18n.*
+import yokai.presentation.core.Constants
 import yokai.util.lang.getString
 import android.R as AR
 
@@ -326,6 +327,117 @@ class LibraryUpdateNotifier(private val context: Context) {
      */
     fun cancelProgressNotification() {
         context.notificationManager.cancel(Notifications.ID_LIBRARY_PROGRESS)
+    }
+
+    data class AlternativeSourceUpdate(
+        val manga: LibraryManga,
+        val sourceId: Long,
+        val sourceName: String,
+        val remoteChapterCount: Int,
+        val currentChapterCount: Int,
+    )
+
+    fun showAlternativeSourceUpdatesNotification(updates: List<AlternativeSourceUpdate>) {
+        if (updates.isEmpty()) return
+        if (!Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_NEW_CHAPTERS)) return
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        val hideContent = preferences.hideNotificationContent().get()
+        val notificationManager = NotificationManagerCompat.from(context)
+        val summaryText = if (updates.size == 1 && !hideContent) {
+            val single = updates.first()
+            "${single.manga.title.chop(45)} — " + context.getString(
+                MR.strings.alt_source_new_chapters_summary,
+                single.sourceName,
+                single.remoteChapterCount,
+                single.currentChapterCount,
+            )
+        } else {
+            context.getString(MR.strings.alt_source_new_chapters_group_summary, updates.size)
+        }
+
+        notificationManager.notify(
+            Notifications.ID_ALT_SOURCE_UPDATES,
+            context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
+                setSmallIcon(R.drawable.ic_yomu)
+                setLargeIcon(notificationBitmap)
+                setContentTitle(context.getString(MR.strings.alt_source_new_chapters_title))
+                setContentText(summaryText)
+                color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                if (!hideContent && updates.size > 1) {
+                    setStyle(
+                        NotificationCompat.BigTextStyle().bigText(
+                            updates.joinToString("\n") { update ->
+                                "${update.manga.title.chop(32)} · ${update.sourceName} (${update.remoteChapterCount})"
+                            },
+                        ),
+                    )
+                }
+                priority = NotificationCompat.PRIORITY_DEFAULT
+                setGroup(Notifications.GROUP_ALT_SOURCE_UPDATES)
+                setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+                setGroupSummary(true)
+                setContentIntent(
+                    if (updates.size == 1) {
+                        getOpenMangaIntent(updates.first())
+                    } else {
+                        getNotificationIntent()
+                    },
+                )
+                setAutoCancel(true)
+            },
+        )
+
+        if (!hideContent) {
+            updates.forEach { update ->
+                val rawId = ((update.manga.id ?: 0L).hashCode() * 31) + update.sourceId.hashCode()
+                val notifId = if (rawId == Notifications.ID_ALT_SOURCE_UPDATES || rawId == Notifications.ID_NEW_CHAPTERS) {
+                    rawId + 17
+                } else {
+                    rawId
+                }
+                val detail = context.getString(
+                    MR.strings.alt_source_new_chapters_summary,
+                    update.sourceName,
+                    update.remoteChapterCount,
+                    update.currentChapterCount,
+                )
+                notificationManager.notify(
+                    notifId,
+                    context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
+                        setSmallIcon(R.drawable.ic_yomu)
+                        setContentTitle(update.manga.title)
+                        setContentText(detail)
+                        setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+                        color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                        priority = NotificationCompat.PRIORITY_DEFAULT
+                        setGroup(Notifications.GROUP_ALT_SOURCE_UPDATES)
+                        setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+                        setContentIntent(getOpenMangaIntent(update))
+                        setAutoCancel(true)
+                    },
+                )
+            }
+        }
+    }
+
+    private fun getOpenMangaIntent(update: AlternativeSourceUpdate): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            action = Constants.SHORTCUT_MANGA
+            putExtra(Constants.MANGA_EXTRA, update.manga.id ?: 0L)
+        }
+        val requestCode = ((update.manga.id ?: 0L).hashCode() * 31) + update.sourceId.hashCode()
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     /**

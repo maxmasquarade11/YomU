@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.ExtensionUpdateJob
+import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.migration.MigrationController
@@ -23,6 +24,7 @@ import eu.kanade.tachiyomi.ui.setting.bindTo
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.infoPreference
 import eu.kanade.tachiyomi.ui.setting.intListPreference
+import eu.kanade.tachiyomi.ui.setting.multiSelectListPreferenceMat
 import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
@@ -57,6 +59,30 @@ class SettingsBrowseController : SettingsLegacyController() {
                 bindTo(preferences.suggestBetterSources())
                 titleRes = MR.strings.suggest_better_sources
                 summaryRes = MR.strings.suggest_better_sources_summary
+            }
+            multiSelectListPreferenceMat(activity) {
+                bindTo(preferences.libraryUpdateExtraSources())
+                titleRes = MR.strings.library_update_extra_sources
+                noSelectionRes = MR.strings.library_update_extra_sources_none
+
+                val languages = preferences.enabledLanguages().get()
+                val hiddenCatalogues = preferences.hiddenSources().get()
+                val pinnedSources = preferences.pinnedCatalogues().get()
+                val extraSources = sourceManager.getCatalogueSources()
+                    .filter {
+                        it.id != LocalSource.ID &&
+                            it.lang in languages &&
+                            it.id.toString() !in hiddenCatalogues
+                    }
+                    .sortedWith(
+                        compareBy(
+                            { it.id.toString() !in pinnedSources },
+                            { "(${it.lang}) ${it.name.lowercase()}" },
+                        ),
+                    )
+                entries = extraSources.map { "${it.name} (${it.lang.uppercase()})" }
+                entryValues = extraSources.map { it.id.toString() }
+                isEnabled = extraSources.isNotEmpty()
             }
         }
 

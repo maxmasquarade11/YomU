@@ -46,6 +46,8 @@ object Notifications {
     const val CHANNEL_NEW_CHAPTERS = "new_chapters_channel"
     const val ID_NEW_CHAPTERS = -301
     const val GROUP_NEW_CHAPTERS = "eu.kanade.tachiyomi.NEW_CHAPTERS"
+    const val ID_ALT_SOURCE_UPDATES = -302
+    const val GROUP_ALT_SOURCE_UPDATES = "eu.kanade.tachiyomi.ALT_SOURCE_UPDATES"
 
     /**
      * Notification channel and ids used by the library updater.

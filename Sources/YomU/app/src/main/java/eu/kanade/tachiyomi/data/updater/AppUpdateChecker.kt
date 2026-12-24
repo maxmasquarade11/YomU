@@ -11,13 +11,14 @@ import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Headers
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.base.models.Version
-import java.util.*
-import java.util.concurrent.*
+import java.util.Date
+import java.util.concurrent.TimeUnit
 
 class AppUpdateChecker(
     private val json: Json = Injekt.get(),
@@ -25,9 +26,19 @@ class AppUpdateChecker(
     private val preferences: PreferencesHelper = Injekt.get(),
 ) {
 
-    suspend fun checkForUpdate(context: Context, isUserPrompt: Boolean = false, doExtrasAfterNewUpdate: Boolean = true): AppUpdateResult {
-        // Limit checks to once a day at most
-        if (!isUserPrompt && Date().time < preferences.lastAppCheck().get() + TimeUnit.DAYS.toMillis(1)) {
+    suspend fun checkForUpdate(
+        context: Context,
+        isUserPrompt: Boolean = false,
+        doExtrasAfterNewUpdate: Boolean = true,
+    ): AppUpdateResult {
+        val nowMs = Date().time
+        if (!shouldCheckForUpdatesNow(
+                nowMs = nowMs,
+                lastCheckMs = preferences.lastAppCheck().get(),
+                minIntervalMs = TimeUnit.HOURS.toMillis(12),
+                isUserPrompt = isUserPrompt,
+            )
+        ) {
             return AppUpdateResult.NoNewUpdate
         }
 
@@ -39,17 +50,14 @@ class AppUpdateChecker(
                         .await()
                         .parseAs<List<GithubRelease>>(json)
                         .let { githubReleases ->
-                            val releases =
-                                githubReleases.take(10).filter { isNewVersion(it.version) }
-                            // Check if any of the latest versions are newer than the current version
-                            val release = releases
-                                .maxWithOrNull { r1, r2 ->
-                                    when {
-                                        r1.version == r2.version -> 0
-                                        isNewVersion(r2.version, r1.version) -> -1
-                                        else -> 1
-                                    }
+                            val releases = githubReleases.take(10).filter { isNewVersion(it.version) }
+                            val release = releases.maxWithOrNull { r1, r2 ->
+                                when {
+                                    r1.version == r2.version -> 0
+                                    isNewVersion(r2.version, r1.version) -> -1
+                                    else -> 1
                                 }
+                            }
                             preferences.lastAppCheck().set(Date().time)
 
                             if (release != null) {
@@ -66,7 +74,6 @@ class AppUpdateChecker(
                         .let {
                             preferences.lastAppCheck().set(Date().time)
 
-                            // Check if latest version is newer than the current version
                             if (isNewVersion(it.version)) {
                                 AppUpdateResult.NewUpdate(it)
                             } else {
@@ -75,13 +82,29 @@ class AppUpdateChecker(
                         }
                 }
             }
-            if (doExtrasAfterNewUpdate && result is AppUpdateResult.NewUpdate) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    preferences.appShouldAutoUpdate().get() != AppDownloadInstallJob.NEVER
-                ) {
-                    AppDownloadInstallJob.start(context, null, false, waitUntilIdle = true)
+
+            if (result is AppUpdateResult.NewUpdate) {
+                val pending = PendingAppUpdate(
+                    version = result.release.version,
+                    info = result.release.info.orEmpty(),
+                    downloadLink = result.release.downloadLink,
+                    releaseLink = result.release.releaseLink,
+                    downloadDigest = result.release.downloadDigest,
+                    preRelease = result.release.preRelease == true,
+                )
+                preferences.pendingUpdateJson().set(json.encodeToString(pending))
+
+                if (doExtrasAfterNewUpdate) {
+                    val autoMode = preferences.appShouldAutoUpdate().get()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        (autoMode == AppDownloadInstallJob.ALWAYS || autoMode == AppDownloadInstallJob.ONLY_ON_UNMETERED)
+                    ) {
+                        AppDownloadInstallJob.start(context, null, false, waitUntilIdle = true)
+                    }
+                    AppUpdateNotifier(context.localeContext).promptUpdate(result.release)
                 }
-                AppUpdateNotifier(context.localeContext).promptUpdate(result.release)
+            } else {
+                preferences.pendingUpdateJson().set("")
             }
 
             result

@@ -15,19 +15,26 @@ import androidx.preference.PreferenceScreen
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
+import eu.kanade.tachiyomi.data.updater.AppUpdateJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateNotifier
 import eu.kanade.tachiyomi.data.updater.AppUpdateResult
 import eu.kanade.tachiyomi.data.updater.GITHUB_REPO
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.addThenInit
+import eu.kanade.tachiyomi.ui.setting.bindTo
+import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.iconRes
 import eu.kanade.tachiyomi.ui.setting.iconTint
+import eu.kanade.tachiyomi.ui.setting.intListPreference
+import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.titleMRes
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.lang.toTimestampString
@@ -109,6 +116,40 @@ class AboutController : SettingsLegacyController() {
                         activity!!.toast(MR.strings.no_network_connection)
                     }
                 }
+            }
+            switchPreference {
+                bindTo(preferences.autoCheckAppUpdates())
+                iconRes = R.drawable.ic_sync_24dp
+                iconTint = tintColor
+                titleMRes = MR.strings.auto_check_app_updates
+                summary = context.getString(MR.strings.auto_check_app_updates_summary)
+                onChange { value ->
+                    if (value as Boolean) {
+                        AppUpdateJob.setupTask(context)
+                    } else {
+                        AppUpdateJob.cancelTask(context)
+                    }
+                    true
+                }
+            }
+            intListPreference(activity) {
+                key = PreferenceKeys.shouldAutoUpdate
+                iconRes = R.drawable.ic_system_update_24dp
+                iconTint = tintColor
+                titleMRes = MR.strings.app_update_behavior
+                entriesRes = arrayOf(
+                    MR.strings.update_behavior_ask,
+                    MR.strings.over_wifi_only,
+                    MR.strings.over_any_network,
+                    MR.strings.dont_auto_update,
+                )
+                entryValues = listOf(
+                    AppDownloadInstallJob.ASK,
+                    AppDownloadInstallJob.ONLY_ON_UNMETERED,
+                    AppDownloadInstallJob.ALWAYS,
+                    AppDownloadInstallJob.NEVER,
+                )
+                defaultValue = AppDownloadInstallJob.ONLY_ON_UNMETERED
             }
         }
 

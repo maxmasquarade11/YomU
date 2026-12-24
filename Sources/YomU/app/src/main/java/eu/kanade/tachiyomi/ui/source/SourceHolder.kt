@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.ui.source
 
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.SourceItemBinding
@@ -9,6 +11,8 @@ import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import yokai.i18n.*
+import yokai.util.lang.getString
 
 class SourceHolder(view: View, val adapter: SourceAdapter) :
     BaseFlexibleViewHolder(view, adapter) {
@@ -56,6 +60,25 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             else -> {
                 binding.sourcePinBadge.isVisible = false
             }
+        }
+
+        val stateLabel = when {
+            isPinned -> context.getString(MR.strings.pinned)
+            underLastUsedSection -> context.getString(MR.strings.last_used)
+            else -> null
+        }
+        binding.card.contentDescription = listOfNotNull(
+            source.name,
+            subtitle.takeIf { showSubtitle },
+            stateLabel,
+        ).joinToString(", ")
+        ViewCompat.replaceAccessibilityAction(
+            itemView,
+            AccessibilityActionCompat.ACTION_LONG_CLICK,
+            context.getString(MR.strings.more),
+        ) { _, _ ->
+            adapter.controller.onItemLongClick(flexibleAdapterPosition)
+            true
         }
 
         // Reset before loading to prevent recycled ViewHolder icon flicker/mismatch

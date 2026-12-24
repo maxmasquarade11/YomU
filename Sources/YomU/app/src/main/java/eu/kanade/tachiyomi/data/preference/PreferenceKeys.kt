@@ -240,5 +240,9 @@ object PreferenceKeys {
 
     const val suggestBetterSources = "pref_suggest_better_sources"
 
+    const val libraryUpdateExtraSources = "pref_library_update_extra_sources"
+
     const val globalSearchSortByChapters = "pref_global_search_sort_by_chapters"
+
+    const val autoCheckAppUpdates = "pref_auto_check_app_updates"
 }

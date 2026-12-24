@@ -247,9 +247,10 @@ class NotificationReceiver : BroadcastReceiver() {
 
     private fun startAppUpdate(context: Context, intent: Intent) {
         val url = intent.getStringExtra(AppDownloadInstallJob.EXTRA_DOWNLOAD_URL) ?: return
+        val digest = intent.getStringExtra(AppDownloadInstallJob.EXTRA_DOWNLOAD_DIGEST)
         val notifyOnInstall =
             intent.getBooleanExtra(AppDownloadInstallJob.EXTRA_NOTIFY_ON_INSTALL, false)
-        AppDownloadInstallJob.start(context, url, notifyOnInstall)
+        AppDownloadInstallJob.start(context, url, notifyOnInstall, digest = digest)
     }
 
     companion object {
@@ -465,12 +466,18 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param notes notes of the release
          * @param downloadLink download link to the apk
          */
-        internal fun openUpdatePendingActivity(context: Context, notes: String, downloadLink: String): PendingIntent {
+        internal fun openUpdatePendingActivity(
+            context: Context,
+            notes: String,
+            downloadLink: String,
+            digest: String? = null,
+        ): PendingIntent {
             val newIntent =
                 Intent(context, MainActivity::class.java).setAction(MainActivity.SHORTCUT_UPDATE_NOTES)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(AboutController.NewUpdateDialogController.BODY_KEY, notes)
                     .putExtra(AboutController.NewUpdateDialogController.URL_KEY, downloadLink)
+                    .putExtra(AboutController.NewUpdateDialogController.DIGEST_KEY, digest)
             return PendingIntent.getActivity(
                 context,
                 downloadLink.hashCode(),
@@ -596,10 +603,18 @@ class NotificationReceiver : BroadcastReceiver() {
             )
         }
 
-        internal fun startAppUpdatePendingJob(context: Context, url: String, notifyOnInstall: Boolean = false): PendingIntent {
+        internal fun startAppUpdatePendingJob(
+            context: Context,
+            url: String,
+            notifyOnInstall: Boolean = false,
+            digest: String? = null,
+        ): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_START_APP_UPDATE
                 putExtra(AppDownloadInstallJob.EXTRA_DOWNLOAD_URL, url)
+                if (!digest.isNullOrBlank()) {
+                    putExtra(AppDownloadInstallJob.EXTRA_DOWNLOAD_DIGEST, digest)
+                }
                 putExtra(AppDownloadInstallJob.EXTRA_NOTIFY_ON_INSTALL, notifyOnInstall)
             }
             return PendingIntent.getBroadcast(
@@ -610,9 +625,14 @@ class NotificationReceiver : BroadcastReceiver() {
             )
         }
 
-        internal fun dismissFailThenStartAppUpdatePendingJob(context: Context, url: String, notifyOnInstall: Boolean = false): PendingIntent {
+        internal fun dismissFailThenStartAppUpdatePendingJob(
+            context: Context,
+            url: String,
+            notifyOnInstall: Boolean = false,
+            digest: String? = null,
+        ): PendingIntent {
             dismissNotification(context, Notifications.ID_UPDATER_FAILED)
-            return startAppUpdatePendingJob(context, url, notifyOnInstall)
+            return startAppUpdatePendingJob(context, url, notifyOnInstall, digest)
         }
 
         /**
