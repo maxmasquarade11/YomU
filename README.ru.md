@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/yomu-icon.svg" alt="YomU" width="104" />
   <h1>YomU</h1>
-  <p>Читалка манги, манхвы и комиксов для Android на основе экосистемы Tachiyomi/Mihon.</p>
+  <p>Открытая читалка манги, манхвы и комиксов для Android — альтернатива Tachiyomi/Mihon на Material 3 Expressive.</p>
   <p>
     <a href="https://github.com/maxmasquarade11/YomU/releases/latest"><img src="https://img.shields.io/github/v/release/maxmasquarade11/YomU?style=flat-square&label=release&color=2563eb" alt="Релиз" /></a>
     <a href="https://github.com/maxmasquarade11/YomU/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/maxmasquarade11/YomU/ci.yml?style=flat-square&label=build" alt="Сборка" /></a>
@@ -21,13 +21,14 @@
     <a href="#скриншоты">Скриншоты</a> ·
     <a href="#добавление-расширений-keiyoushi">Расширения</a> ·
     <a href="#загрузка">Загрузка</a> ·
+    <a href="#частые-вопросы-и-приватность">FAQ</a> ·
     <a href="#технические-детали">Сборка</a>
   </p>
 </div>
 
 ---
 
-YomU читает мангу, манхву и комиксы из источников, добавленных пользователем. Поддерживается формат репозиториев Keiyoushi (`index.pb`), локальные и удалённые резервные копии, загрузки, трекеры и статистика чтения.
+YomU — читалка манги, манхвы и комиксов для Android, независимая альтернатива Tachiyomi/Mihon с интерфейсом Material 3 Expressive, прямой поддержкой репозиториев Keiyoushi (`index.pb`), локальными и удалёнными резервными копиями, загрузками, трекерами и статистикой чтения.
 
 ## Возможности
 
@@ -46,10 +47,12 @@ YomU читает мангу, манхву и комиксы из источни
 <div align="center">
   <table>
     <tr>
-      <td align="center"><img src="assets/screenshots/library.png" alt="Библиотека" width="195" /><br /><sub><b>Библиотека</b></sub></td>
-      <td align="center"><img src="assets/screenshots/manga.png" alt="Карточка манги" width="195" /><br /><sub><b>Карточка манги</b></sub></td>
-      <td align="center"><img src="assets/screenshots/browse.png" alt="Поисковик" width="195" /><br /><sub><b>Поисковик</b></sub></td>
-      <td align="center"><img src="assets/screenshots/appearance.png" alt="Темы и экран" width="195" /><br /><sub><b>Темы и экран</b></sub></td>
+      <td align="center"><img src="assets/screenshots/library.png" alt="Библиотека" width="240" /><br /><sub><b>Библиотека</b></sub></td>
+      <td align="center"><img src="assets/screenshots/manga.png" alt="Карточка манги" width="240" /><br /><sub><b>Карточка манги</b></sub></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="assets/screenshots/browse.png" alt="Поисковик" width="240" /><br /><sub><b>Поисковик</b></sub></td>
+      <td align="center"><img src="assets/screenshots/appearance.png" alt="Темы и экран" width="240" /><br /><sub><b>Темы и экран</b></sub></td>
     </tr>
   </table>
 </div>
@@ -79,6 +82,36 @@ adb install -r YomU-1.0.5-universal.apk
 ```
 
 История изменений: [CHANGELOG.ru.md](CHANGELOG.ru.md) · [CHANGELOG.md](CHANGELOG.md)
+
+## Частые вопросы и приватность
+
+<details>
+<summary><b>Как YomU связан с Tachiyomi, Mihon, TachiyomiJ2K и Keiyoushi?</b></summary>
+
+YomU — независимый форк с открытым исходным кодом в линейке [Tachiyomi](https://github.com/tachiyomiorg/tachiyomi), [Mihon](https://github.com/mihonapp/mihon) и [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K). Проект **не аффилирован и не поддерживается** командами Tachiyomi, Mihon, TachiyomiJ2K или Keiyoushi. Расширения и сторонние источники принадлежат их авторам.
+
+</details>
+
+<details>
+<summary><b>Есть ли в YomU встроенные источники манги или контент?</b></summary>
+
+Нет. YomU — только приложение для чтения без встроенных каталогов и защищённого контента. Пользователь добавляет локальные файлы или сторонние репозитории расширений самостоятельно.
+
+</details>
+
+<details>
+<summary><b>Собирается ли телеметрия или аналитика?</b></summary>
+
+Нет. В приложении отсутствуют реклама, Firebase Analytics/Crashlytics и телеметрия. Сетевые запросы выполняются только к источникам, репозиториям расширений, трекерам (если подключены) и при проверке обновлений на GitHub Releases.
+
+</details>
+
+<details>
+<summary><b>Как проверить подлинность скачанного APK?</b></summary>
+
+Официальные сборки используют пакет `app.yomu` и подписываются одним сертификатом (V2 SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`). Команда проверки указана в [SECURITY.md](SECURITY.md).
+
+</details>
 
 ## Технические детали
 
@@ -118,7 +151,7 @@ cd Sources\YomU
 
 Выходной файл: `Sources/YomU/app/build/outputs/apk/standard/release/app-standard-universal-release.apk`.
 
-Конфигурация подписи релиза хранится локально вне репозитория. Для release-сборки укажите `-PyomuSigningDir=<путь>` (или `-PyomuAllowDebugReleaseSigning=true` для локальной тестовой сборки).
+Конфигурация подписи релиза хранится локально вне репозитория. Для release-сборки укажите `-PyomuSigningDir=<путь>` (или `-PyomuAllowDebugReleaseSigning=true` для локальной release-сборки с debug-подписью).
 
 Запуск модульных тестов:
 
@@ -134,8 +167,10 @@ cd Sources/YomU
 
 ```text
 Sources/YomU/                  исходники Android-приложения (Kotlin, Jetpack Compose, XML)
-.github/workflows/ci.yml       workflow непрерывной интеграции
+.github/                       CI workflow, шаблоны issue/PR, конфигурация Dependabot
+assets/                        иконка приложения и скриншоты для README
 CHANGELOG.md, CHANGELOG.ru.md  список изменений (EN / RU)
+CONTRIBUTING.md, SECURITY.md   руководство контрибутора и политика безопасности
 LICENSE, NOTICE                лицензия и уведомления сторонних компонентов
 ```
 
