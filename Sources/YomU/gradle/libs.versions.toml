@@ -12,8 +12,8 @@ shizuku = "13.1.5"
 #sqlite = "2.5.0-alpha04"
 sqlite = "2.4.0"
 sqldelight = "2.4.1"
-junit = "5.11.3"
-junit-platform = "1.11.3"
+junit = "6.1.3"
+junit-platform = "6.1.3"
 kermit = "2.2.0"
 koin = "4.2.2"
 leakcanary = "2.14"
@@ -51,7 +51,7 @@ koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core" }
 koin-injekt = { module = "com.github.null2264:injekt-koin", version = "aad18b6148" }
 
-kotest-assertions = { module = "io.kotest:kotest-assertions-core", version = "5.9.1" }
+kotest-assertions = { module = "io.kotest:kotest-assertions-core", version = "6.3.0" }
 
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 leakcanary-plumber = { module = "com.squareup.leakcanary:plumber-android", version.ref = "leakcanary" }
@@ -111,7 +111,7 @@ voyager-screenmodel = { module = "cafe.adriel.voyager:voyager-screenmodel", vers
 aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }
 aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }
 gradle-versions = { id = "com.github.ben-manes.versions", version = "0.67.0" }
-kotlinter = { id = "org.jmailen.kotlinter", version = "5.7.0" }
+kotlinter = { id = "org.jmailen.kotlinter", version = "6.0.0" }
 moko = { id = "dev.icerock.mobile.multiplatform-resources", version.ref = "moko" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 
