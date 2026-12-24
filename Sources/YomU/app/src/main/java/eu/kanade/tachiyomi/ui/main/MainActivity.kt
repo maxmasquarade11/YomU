@@ -1609,6 +1609,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         3 -> getString(MR.strings.whats_new_1_0_2)
         4 -> getString(MR.strings.whats_new_1_0_3)
         5 -> getString(MR.strings.whats_new_1_0_4)
+        6 -> getString(MR.strings.whats_new_1_0_5)
         else -> getString(MR.strings.whats_new_default, BuildConfig.VERSION_NAME)
     }
 
