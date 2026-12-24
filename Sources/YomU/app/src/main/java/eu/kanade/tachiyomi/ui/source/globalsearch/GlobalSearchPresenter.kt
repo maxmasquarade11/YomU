@@ -18,6 +18,8 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.withUIContext
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.launchIn
@@ -25,9 +27,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.UpdateManga
@@ -47,6 +51,7 @@ open class GlobalSearchPresenter(
     private val preferences: PreferencesHelper = Injekt.get(),
     private val coverCache: CoverCache = Injekt.get(),
 ) : BaseCoroutinePresenter<GlobalSearchController>() {
+    private val getChapter: GetChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
     private val insertManga: InsertManga by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
@@ -58,7 +63,11 @@ open class GlobalSearchPresenter(
 
     private var fetchSourcesJob: Job? = null
 
+    private var fetchChapterCountsJob: Job? = null
+
     private var loadTime = hashMapOf<Long, Long>()
+
+    private val sourceChapterCounts = hashMapOf<Long, Int>()
 
     var query = ""
 
@@ -73,6 +82,8 @@ open class GlobalSearchPresenter(
     var items: List<GlobalSearchItem> = emptyList()
 
     private val semaphore = Semaphore(5)
+
+    private val chapterCountSemaphore = Semaphore(3)
 
     override fun onCreate() {
         super.onCreate()
@@ -170,6 +181,13 @@ open class GlobalSearchPresenter(
         items = initialItems
         presenterScope.launchUI { view?.setItems(items) }
         val pinnedSourceIds = preferences.pinnedCatalogues().get()
+        val sortByChapters = preferences.globalSearchSortByChapters().get()
+
+        loadTime.clear()
+        sourceChapterCounts.clear()
+        fetchChapterCountsJob?.cancel()
+        val chapterJob = Job(presenterScope.coroutineContext[Job])
+        fetchChapterCountsJob = chapterJob
 
         fetchSourcesJob?.cancel()
         fetchSourcesJob = presenterScope.launch {
@@ -181,41 +199,89 @@ open class GlobalSearchPresenter(
                         }
                         val mangas = try {
                             source.getSearchManga(1, query, source.getFilterList())
-                        } catch (error: Exception) {
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
                             MangasPage(emptyList(), false)
                         }
                             .mangas.take(10)
                             .map { networkToLocalManga(it, source.id) }
                         fetchImage(mangas, source)
-                        if (mangas.isNotEmpty() && !loadTime.containsKey(source.id)) {
-                            loadTime[source.id] = Date().time
-                        }
-                        val result = createCatalogueSearchItem(
-                            source,
-                            mangas.map {
-                                GlobalSearchMangaItem(
-                                    it,
-                                    getManga.subscribeByUrlAndSource(it.url, it.source),
-                                )
-                            },
-                        )
-                        items = items
-                            .map { item -> if (item.source == result.source) result else item }
-                            .sortedWith(
-                                compareBy(
-                                    // Bubble up sources that actually have results
-                                    { it.results.isNullOrEmpty() },
-                                    // Same as initial sort, i.e. pinned first then alphabetically
-                                    { it.source.id.toString() !in pinnedSourceIds },
-                                    { loadTime[it.source.id] ?: 0L },
-                                    { "${it.source.name.lowercase(Locale.getDefault())} (${it.source.lang})" },
-                                ),
+                        val mangaItems = mangas.map {
+                            GlobalSearchMangaItem(
+                                it,
+                                getManga.subscribeByUrlAndSource(it.url, it.source),
                             )
-                        withUIContext { view?.setItems(items) }
+                        }
+                        val result = createCatalogueSearchItem(source, mangaItems)
+                        withUIContext {
+                            if (this@GlobalSearchPresenter.query != query) return@withUIContext
+                            if (mangas.isNotEmpty() && !loadTime.containsKey(source.id)) {
+                                loadTime[source.id] = Date().time
+                            }
+                            items = items.map { item -> if (item.source == result.source) result else item }
+                            updateAndSortItems(pinnedSourceIds, sortByChapters)
+                        }
+
+                        if (sortByChapters && mangas.isNotEmpty()) {
+                            val bestManga = pickBestMatchingSearchManga(query, mangas)
+                            if (bestManga != null) {
+                                presenterScope.launch(Dispatchers.IO + chapterJob) {
+                                    val count = chapterCountSemaphore.withPermit {
+                                        val remoteCount = try {
+                                            withTimeoutOrNull(6_000L) {
+                                                source.getChapterList(bestManga.copy()).size
+                                            }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                        remoteCount ?: bestManga.id
+                                            ?.let { getChapter.awaitAll(it, false).size }
+                                            ?.takeIf { it > 0 }
+                                    }
+                                    if (count != null) {
+                                        withUIContext {
+                                            if (this@GlobalSearchPresenter.query != query) return@withUIContext
+                                            sourceChapterCounts[source.id] = count
+                                            mangaItems.firstOrNull { it.mangaId == bestManga.id }?.chapterCount = count
+                                            result.topChapterCount = count
+                                            updateAndSortItems(pinnedSourceIds, sortByChapters = true)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    private fun updateAndSortItems(pinnedSourceIds: Set<String>, sortByChapters: Boolean) {
+        items = items.sortedWith { a, b ->
+            compareGlobalSearchItems(
+                a = GlobalSearchSortKey(
+                    sourceId = a.source.id,
+                    hasResults = !a.results.isNullOrEmpty(),
+                    chapterCount = sourceChapterCounts[a.source.id],
+                    isPinned = a.source.id.toString() in pinnedSourceIds,
+                    loadTime = loadTime[a.source.id] ?: 0L,
+                    sortName = "${a.source.name.lowercase(Locale.getDefault())} (${a.source.lang})",
+                ),
+                b = GlobalSearchSortKey(
+                    sourceId = b.source.id,
+                    hasResults = !b.results.isNullOrEmpty(),
+                    chapterCount = sourceChapterCounts[b.source.id],
+                    isPinned = b.source.id.toString() in pinnedSourceIds,
+                    loadTime = loadTime[b.source.id] ?: 0L,
+                    sortName = "${b.source.name.lowercase(Locale.getDefault())} (${b.source.lang})",
+                ),
+                sortByChapters = sortByChapters,
+            )
+        }
+        view?.setItems(items)
     }
 
     /**

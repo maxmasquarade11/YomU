@@ -45,6 +45,32 @@
             app:layout_constraintTop_toTopOf="parent"
             app:trackThickness="3dp" />
 
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/chapter_count_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="4dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#CC141418"
+            app:cardCornerRadius="8dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/chapter_count_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                tools:text="142 ch." />
+
+        </com.google.android.material.card.MaterialCardView>
+
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.card.MaterialCardView

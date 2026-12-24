@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.data.database.models.History
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.bookmarkedFilter
 import eu.kanade.tachiyomi.data.database.models.chapterOrder
+import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.database.models.downloadedFilter
 import eu.kanade.tachiyomi.data.database.models.prepareCoverUpdate
 import eu.kanade.tachiyomi.data.database.models.readFilter
@@ -36,6 +37,7 @@ import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkPreferences
+import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
@@ -56,6 +58,7 @@ import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithTrackServiceTwoWay
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.isLocal
+import eu.kanade.tachiyomi.util.lang.toNormalized
 import eu.kanade.tachiyomi.util.lang.trimOrNull
 import eu.kanade.tachiyomi.util.manga.MangaShortcutManager
 import eu.kanade.tachiyomi.util.manga.MangaUtil
@@ -85,7 +88,10 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -96,6 +102,7 @@ import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.history.interactor.GetHistory
 import yokai.domain.library.custom.model.CustomMangaInfo
 import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.manga.models.cover
@@ -120,6 +127,7 @@ class MangaDetailsPresenter(
     private val getCategories: GetCategories by injectLazy()
     private val getChapter: GetChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
+    private val insertManga: InsertManga by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
     private val deleteTrack: DeleteTrack by injectLazy()
@@ -181,6 +189,14 @@ class MangaDetailsPresenter(
 
     var allChapterScanlators: Set<String> = emptySet()
 
+    var betterSourceAlternatives: List<BetterSourceAlternative> = emptyList()
+        private set
+
+    var betterSourceBannerDismissed: Boolean = false
+        private set
+
+    private var betterSourceCheckJob: Job? = null
+
     override val progressJobs: MutableMap<Download, Job> = mutableMapOf()
     override val queueListenerScope get() = presenterScope
 
@@ -237,6 +253,7 @@ class MangaDetailsPresenter(
                 controller.updateChapters()
             }
 
+            checkBetterSourcesIfNeeded()
             setTrackItems()
         }
 
@@ -541,6 +558,116 @@ class MangaDetailsPresenter(
             isLoading = false
             withUIContext {
                 view?.updateChapters()
+            }
+            checkBetterSourcesIfNeeded()
+        }
+    }
+
+    fun dismissBetterSourceBanner() {
+        betterSourceBannerDismissed = true
+        view?.updateBetterSourceBanner()
+    }
+
+    suspend fun resolveAlternativeManga(alternative: BetterSourceAlternative): Manga {
+        val existing = getManga.awaitByUrlAndSource(alternative.sManga.url, alternative.source.id)
+        if (existing != null) return existing
+
+        val newManga = Manga.create(alternative.sManga.url, alternative.sManga.title, alternative.source.id)
+        newManga.copyFrom(alternative.sManga)
+        newManga.id = insertManga.await(newManga)
+        return newManga
+    }
+
+    fun checkBetterSourcesIfNeeded() {
+        if (!preferences.suggestBetterSources().get() ||
+            !isMangaLateInitInitialized() ||
+            manga.isLocal() ||
+            isLockedFromSearch ||
+            manga.title.isBlank() ||
+            betterSourceBannerDismissed
+        ) {
+            return
+        }
+
+        val currentChapterCount = allChapters.size
+        val enabledLanguages = preferences.enabledLanguages().get()
+        val hiddenSourceIds = preferences.hiddenSources().get()
+        val pinnedSourceIds = preferences.pinnedCatalogues().get()
+        val candidates = selectCandidateSourcesForBetterCheck(
+            allSources = sourceManager.getCatalogueSources(),
+            currentSourceId = manga.source,
+            currentLang = source.lang,
+            enabledLanguages = enabledLanguages,
+            hiddenSourceIds = hiddenSourceIds,
+            pinnedSourceIds = pinnedSourceIds,
+        )
+        if (candidates.isEmpty()) {
+            betterSourceAlternatives = emptyList()
+            presenterScope.launchUI { view?.updateBetterSourceBanner() }
+            return
+        }
+
+        val cacheKey = Triple(
+            mangaId,
+            currentChapterCount,
+            candidates.joinToString(",") { it.id.toString() },
+        )
+        val now = System.currentTimeMillis()
+        val cached = synchronized(betterSourceCache) {
+            betterSourceCache[cacheKey]?.takeIf { now - it.timestampMs < BETTER_SOURCE_CACHE_TTL_MS }
+        }
+        if (cached != null) {
+            betterSourceAlternatives = cached.items
+            presenterScope.launchUI { view?.updateBetterSourceBanner() }
+            return
+        }
+
+        val targetTitle = manga.title
+        val queryTitle = targetTitle.toNormalized()
+        betterSourceCheckJob?.cancel()
+        betterSourceCheckJob = presenterScope.launch(Dispatchers.IO) {
+            val semaphore = Semaphore(3)
+            val found = candidates.map { candidate ->
+                async {
+                    semaphore.withPermit {
+                        try {
+                            val page = withTimeoutOrNull(8_000L) {
+                                candidate.getSearchManga(1, queryTitle, candidate.getFilterList())
+                            } ?: return@withPermit null
+                            val matched = findBestTitleMatch(targetTitle, page.mangas) ?: return@withPermit null
+                            val remoteChapters = withTimeoutOrNull(8_000L) {
+                                candidate.getChapterList(matched)
+                            } ?: return@withPermit null
+                            val count = remoteChapters.size
+                            if (count <= currentChapterCount) return@withPermit null
+                            val latestNum = remoteChapters.maxOfOrNull { it.chapter_number }?.takeIf { it > 0f }
+                            BetterSourceAlternative(
+                                source = candidate,
+                                sManga = matched,
+                                chapterCount = count,
+                                extraChapters = count - currentChapterCount,
+                                latestChapterNumber = latestNum,
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                }
+            }.awaitAll().filterNotNull()
+
+            val ranked = rankBetterSourceAlternatives(found, currentChapterCount, pinnedSourceIds)
+            synchronized(betterSourceCache) {
+                betterSourceCache[cacheKey] = CachedBetterSources(System.currentTimeMillis(), ranked)
+                while (betterSourceCache.size > BETTER_SOURCE_CACHE_MAX_SIZE) {
+                    val oldestKey = betterSourceCache.entries.firstOrNull()?.key ?: break
+                    betterSourceCache.remove(oldestKey)
+                }
+            }
+            betterSourceAlternatives = ranked
+            withUIContext {
+                view?.updateBetterSourceBanner()
             }
         }
     }
@@ -1170,9 +1297,18 @@ class MangaDetailsPresenter(
         view?.updateChapterDownload(download)
     }
 
+    private data class CachedBetterSources(
+        val timestampMs: Long,
+        val items: List<BetterSourceAlternative>,
+    )
+
     companion object {
         const val MULTIPLE_VOLUMES = 1
         const val TENS_OF_CHAPTERS = 2
         const val MULTIPLE_SEASONS = 3
+
+        private const val BETTER_SOURCE_CACHE_TTL_MS = 15 * 60 * 1000L
+        private const val BETTER_SOURCE_CACHE_MAX_SIZE = 30
+        private val betterSourceCache = LinkedHashMap<Triple<Long, Int, String>, CachedBetterSources>()
     }
 }

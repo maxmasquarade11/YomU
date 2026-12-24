@@ -1147,4 +1147,22 @@
     <string name="repo_added_section">Добавленные репозитории</string>
     <string name="repo_url_copied">Ссылка репозитория скопирована</string>
     <string name="whats_new_1_0_3">• Добавил подтверждение при открытии ссылок на репозитории\n• Убрал сброс авторизации трекеров по некорректному OAuth-callback и добавил проверку внешних ссылок в читалке\n• Исправил сброс версии миграций, статус устаревших расширений и сохранение/отправку разворотов\n• Снял 2-минутный таймаут обновления, исправил разбор prerelease-версий и пустого описания релиза\n• Ускорил загрузку расширений, удалил неиспользуемый Firebase и защитил подпись release-сборки</string>
+    <string name="pref_category_display">Экран</string>
+    <string name="display_refresh_rate">Частота обновления экрана</string>
+    <string name="display_refresh_rate_auto">Системная (авто)</string>
+    <string name="display_refresh_rate_60">60 Гц</string>
+    <string name="display_refresh_rate_120">120 Гц</string>
+    <string name="display_refresh_rate_info">Снижение частоты до 60 Гц помогает экономить заряд аккумулятора.</string>
+    <string name="suggest_better_sources">Предлагать источники с большим числом глав</string>
+    <string name="suggest_better_sources_summary">Проверять другие включённые источники при открытии манги</string>
+    <string name="global_search_sort_by_chapters">Сначала с большим числом глав</string>
+    <string name="global_search_sort_by_chapters_summary">Показывать источники с наибольшим числом глав в начале глобального поиска</string>
+    <string name="more_chapters_banner_single">Больше глав в %1$s (+%2$d)</string>
+    <string name="more_chapters_banner_multiple">Больше глав в %1$d источниках</string>
+    <string name="more_chapters_banner_subtitle">%1$d гл. вместо %2$d · Нажмите для выбора</string>
+    <string name="more_chapters_sheet_title">Источники с большим числом глав</string>
+    <string name="more_chapters_option_format">%1$s — %2$d гл. (+%3$d)</string>
+    <string name="more_chapters_dialog_message">В %1$s доступно %2$d глав (сейчас: %3$d). Открыть источник или перенести туда мангу?</string>
+    <string name="open_source">Открыть</string>
+    <string name="chapters_short_format">%1$d гл.</string>
 </resources>

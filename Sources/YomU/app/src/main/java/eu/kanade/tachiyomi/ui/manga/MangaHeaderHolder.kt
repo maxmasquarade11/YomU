@@ -165,6 +165,8 @@ class MangaHeaderHolder(
             applyBlur()
             mangaCover.setOnClickListener { adapter.delegate.zoomImageFromThumb(coverCard) }
             trackButton.setOnClickListener { adapter.delegate.showTrackingSheet() }
+            betterSourceBanner?.setOnClickListener { adapter.delegate.openBetterSourcePicker() }
+            betterSourceDismiss?.setOnClickListener { adapter.delegate.dismissBetterSourceBanner() }
             if (startExpanded) {
                 expandDesc()
             } else {
@@ -466,6 +468,8 @@ class MangaHeaderHolder(
             binding.shareButton.isVisible = false
         }
 
+        bindBetterSources()
+
         if (!manga.initialized) return
         updateCover(manga)
         if (adapter.preferences.themeMangaDetails().get()) {
@@ -644,10 +648,36 @@ class MangaHeaderHolder(
         }
     }
 
+    fun bindBetterSources() {
+        binding ?: return
+        val presenter = adapter.delegate.mangaPresenter()
+        val alternatives = presenter.betterSourceAlternatives
+        val shouldShow = !presenter.betterSourceBannerDismissed &&
+            alternatives.isNotEmpty() &&
+            !adapter.hasFilter()
+        binding.betterSourceBanner?.isVisible = shouldShow
+        if (!shouldShow) return
+
+        val context = itemView.context
+        val top = alternatives.first()
+        val currentCount = presenter.allChapters.size
+        binding.betterSourceTitle?.text = if (alternatives.size == 1) {
+            context.getString(MR.strings.more_chapters_banner_single, top.source.name, top.extraChapters)
+        } else {
+            context.getString(MR.strings.more_chapters_banner_multiple, alternatives.size)
+        }
+        binding.betterSourceSubtitle?.text = context.getString(
+            MR.strings.more_chapters_banner_subtitle,
+            top.chapterCount,
+            currentCount,
+        )
+    }
+
     fun collapse() {
         binding ?: return
         if (!canCollapse) return
         binding.subItemGroup.isVisible = false
+        binding.betterSourceBanner?.isVisible = false
         binding.startReadingButton.isVisible = false
         if (binding.moreButton.isVisible || binding.moreButton.isInvisible) {
             binding.moreButtonGroup.isInvisible = !isTablet
@@ -695,6 +725,7 @@ class MangaHeaderHolder(
     fun expand() {
         binding ?: return
         binding.subItemGroup.isVisible = true
+        bindBetterSources()
         if (!showMoreButton) {
             binding.moreButtonGroup.isVisible = false
         } else {

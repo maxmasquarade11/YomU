@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.main.SearchActivity
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
+import eu.kanade.tachiyomi.util.system.applyPreferredRefreshRate
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getThemeWithExtras
 import eu.kanade.tachiyomi.util.system.setLocaleByAppCompat
@@ -40,6 +41,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         updatedTheme = null
         setThemeByPref(preferences)
         super.onCreate(savedInstanceState)
+        applyPreferredRefreshRate(preferences.displayRefreshRate().get())
         SecureActivityDelegate.setSecure(this)
     }
 
@@ -101,6 +103,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyPreferredRefreshRate(preferences.displayRefreshRate().get())
         if (this !is SearchActivity) {
             SecureActivityDelegate.promptLockIfNeeded(this)
         }

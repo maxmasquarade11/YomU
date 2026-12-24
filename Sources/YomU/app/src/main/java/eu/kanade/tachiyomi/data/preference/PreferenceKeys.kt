@@ -235,4 +235,10 @@ object PreferenceKeys {
     const val hideChapterTitles = "hide_chapter_titles"
 
     const val chaptersDescAsDefault = "chapters_desc_as_default"
+
+    const val displayRefreshRate = "pref_display_refresh_rate"
+
+    const val suggestBetterSources = "pref_suggest_better_sources"
+
+    const val globalSearchSortByChapters = "pref_global_search_sort_by_chapters"
 }

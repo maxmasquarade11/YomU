@@ -1208,4 +1208,22 @@
     <string name="repo_added_section">Додані репозиторії</string>
     <string name="repo_url_copied">Посилання репозиторію скопійовано</string>
     <string name="whats_new_1_0_3">• Додав підтвердження під час відкриття посилань на репозиторії\n• Прибрав вихід із трекерів через некоректний OAuth-callback і додав перевірку зовнішніх посилань у читалці\n• Виправив скидання версії міграцій, статус застарілих розширень і збереження/надсилання розворотів\n• Зняв 2-хвилинний таймаут оновлення, виправив розбір prerelease-версій і порожнього опису релізу\n• Прискорив завантаження розширень, видалив невикористовуваний Firebase і захистив підпис release-збірки</string>
+    <string name="pref_category_display">Екран</string>
+    <string name="display_refresh_rate">Частота оновлення екрана</string>
+    <string name="display_refresh_rate_auto">Системна (авто)</string>
+    <string name="display_refresh_rate_60">60 Гц</string>
+    <string name="display_refresh_rate_120">120 Гц</string>
+    <string name="display_refresh_rate_info">Зниження частоти до 60 Гц допомагає економити заряд акумулятора.</string>
+    <string name="suggest_better_sources">Пропонувати джерела з більшою кількістю розділів</string>
+    <string name="suggest_better_sources_summary">Перевіряти інші увімкнені джерела при відкритті манґи</string>
+    <string name="global_search_sort_by_chapters">Спочатку з найбільшою кількістю розділів</string>
+    <string name="global_search_sort_by_chapters_summary">Показувати джерела з найбільшою кількістю розділів на початку глобального пошуку</string>
+    <string name="more_chapters_banner_single">Більше розділів у %1$s (+%2$d)</string>
+    <string name="more_chapters_banner_multiple">Більше розділів у %1$d джерелах</string>
+    <string name="more_chapters_banner_subtitle">%1$d розд. замість %2$d · Натисніть для вибору</string>
+    <string name="more_chapters_sheet_title">Джерела з більшою кількістю розділів</string>
+    <string name="more_chapters_option_format">%1$s — %2$d розд. (+%3$d)</string>
+    <string name="more_chapters_dialog_message">У %1$s доступно %2$d розділів (зараз: %3$d). Відкрити джерело чи перенести туди манґу?</string>
+    <string name="open_source">Відкрити</string>
+    <string name="chapters_short_format">%1$d розд.</string>
 </resources>

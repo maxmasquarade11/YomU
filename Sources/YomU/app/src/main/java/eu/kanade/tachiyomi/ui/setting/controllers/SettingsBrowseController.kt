@@ -53,6 +53,11 @@ class SettingsBrowseController : SettingsLegacyController() {
                 bindTo(preferences.hideInLibraryItems())
                 titleRes = MR.strings.hide_in_library_items
             }
+            switchPreference {
+                bindTo(preferences.suggestBetterSources())
+                titleRes = MR.strings.suggest_better_sources
+                summaryRes = MR.strings.suggest_better_sources_summary
+            }
         }
 
         preferenceCategory {
@@ -128,6 +133,11 @@ class SettingsBrowseController : SettingsLegacyController() {
             switchPreference {
                 key = PreferenceKeys.onlySearchPinned
                 titleRes = MR.strings.only_search_pinned_when
+            }
+            switchPreference {
+                bindTo(preferences.globalSearchSortByChapters())
+                titleRes = MR.strings.global_search_sort_by_chapters
+                summaryRes = MR.strings.global_search_sort_by_chapters_summary
             }
         }
 

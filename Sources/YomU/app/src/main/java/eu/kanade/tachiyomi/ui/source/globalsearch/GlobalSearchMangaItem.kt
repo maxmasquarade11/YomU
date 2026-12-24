@@ -22,6 +22,7 @@ class GlobalSearchMangaItem(
     val mangaId: Long? = initialManga.id
     var manga: Manga = initialManga
         private set
+    var chapterCount: Int? = null
     private val scope = MainScope()
     private var job: Job? = null
 
@@ -39,12 +40,12 @@ class GlobalSearchMangaItem(
         position: Int,
         payloads: MutableList<Any?>?,
     ) {
-        if (job == null) holder.bind(manga)
+        if (job == null) holder.bind(manga, chapterCount)
         job?.cancel()
         job = scope.launch {
             mangaFlow.collectLatest {
                 manga = it ?: return@collectLatest
-                holder.bind(manga)
+                holder.bind(manga, chapterCount)
             }
         }
     }

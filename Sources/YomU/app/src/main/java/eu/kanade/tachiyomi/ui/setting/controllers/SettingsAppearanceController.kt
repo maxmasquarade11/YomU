@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.ui.setting.themePreference
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 import eu.kanade.tachiyomi.util.system.SideNavMode
 import eu.kanade.tachiyomi.util.system.appDelegateNightMode
+import eu.kanade.tachiyomi.util.system.applyPreferredRefreshRate
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getPrefTheme
 import eu.kanade.tachiyomi.util.system.isInNightMode
@@ -101,6 +102,29 @@ class SettingsAppearanceController : SettingsLegacyController() {
                     true
                 }
             }
+        }
+
+        preferenceCategory {
+            titleRes = MR.strings.pref_category_display
+
+            intListPreference(activity) {
+                key = Keys.displayRefreshRate
+                titleRes = MR.strings.display_refresh_rate
+                entriesRes = arrayOf(
+                    MR.strings.display_refresh_rate_auto,
+                    MR.strings.display_refresh_rate_60,
+                    MR.strings.display_refresh_rate_120,
+                )
+                entryValues = listOf(0, 60, 120)
+                defaultValue = 0
+
+                onChange { value ->
+                    activity?.applyPreferredRefreshRate(value as Int)
+                    true
+                }
+            }
+
+            infoPreference(MR.strings.display_refresh_rate_info)
         }
 
         preferenceCategory {

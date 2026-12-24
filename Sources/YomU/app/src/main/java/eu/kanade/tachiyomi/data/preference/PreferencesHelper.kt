@@ -371,6 +371,12 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun onlySearchPinned() = preferenceStore.getBoolean(Keys.onlySearchPinned, false)
 
+    fun suggestBetterSources() = preferenceStore.getBoolean(Keys.suggestBetterSources, true)
+
+    fun globalSearchSortByChapters() = preferenceStore.getBoolean(Keys.globalSearchSortByChapters, true)
+
+    fun displayRefreshRate() = preferenceStore.getInt(Keys.displayRefreshRate, 0)
+
     fun hideInLibraryItems() = preferenceStore.getBoolean("browse_hide_in_library_items", false)
 
     fun hiddenCategories() = preferenceStore.getStringSet("hidden_categories", emptySet())

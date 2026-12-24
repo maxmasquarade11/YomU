@@ -9,6 +9,8 @@ import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.migration.SearchController
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import yokai.i18n.*
+import yokai.util.lang.getString
 
 /**
  * Holder that binds the [GlobalSearchItem] containing catalogue cards.
@@ -25,6 +27,7 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
     private val mangaAdapter = GlobalSearchCardAdapter(adapter.controller)
 
     private var lastBoundResults: List<GlobalSearchMangaItem>? = null
+    private var lastBoundTopChapterCount: Int? = null
 
     private val binding = SourceGlobalSearchControllerCardBinding.bind(view)
 
@@ -56,8 +59,19 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
 
         // Set Title with country code if available.
         binding.title.text = titlePrefix + source.name + langSuffix
-        binding.subtitle.isVisible = source !is LocalSource
-        binding.subtitle.text = LocaleHelper.getLocalizedDisplayName(source.lang)
+        val count = item.topChapterCount
+        if (count != null && count > 0) {
+            val countText = itemView.context.getString(MR.strings.chapters_short_format, count)
+            binding.subtitle.isVisible = true
+            binding.subtitle.text = if (source is LocalSource) {
+                countText
+            } else {
+                "${LocaleHelper.getLocalizedDisplayName(source.lang)} · $countText"
+            }
+        } else {
+            binding.subtitle.isVisible = source !is LocalSource
+            binding.subtitle.text = LocaleHelper.getLocalizedDisplayName(source.lang)
+        }
 
         when {
             results == null -> {
@@ -77,7 +91,10 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
         if (results !== lastBoundResults) {
             mangaAdapter.updateDataSet(results)
             lastBoundResults = results
+        } else if (count != lastBoundTopChapterCount) {
+            mangaAdapter.notifyDataSetChanged()
         }
+        lastBoundTopChapterCount = count
     }
 
     fun updateManga(position: Int) = mangaAdapter.notifyItemChanged(position)

@@ -118,6 +118,7 @@ import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.copyToClipboard
@@ -844,6 +845,72 @@ class MangaDetailsController :
         addMangaHeader()
         colorToolbar(binding.recycler.canScrollVertically(-1))
         updateMenuVisibility(activityBinding?.toolbar?.menu)
+    }
+
+    fun updateBetterSourceBanner() {
+        getHeader()?.bindBetterSources()
+    }
+
+    override fun dismissBetterSourceBanner() {
+        presenter.dismissBetterSourceBanner()
+    }
+
+    override fun openBetterSourcePicker() {
+        val act = activity ?: return
+        val alternatives = presenter.betterSourceAlternatives
+        if (alternatives.isEmpty()) return
+        val currentCount = presenter.allChapters.size
+        val menuItems = alternatives.mapIndexed { index, alt ->
+            MaterialMenuSheet.MenuSheetItem(
+                id = index,
+                drawable = R.drawable.ic_swap_calls_24dp,
+                text = act.getString(
+                    MR.strings.more_chapters_option_format,
+                    alt.source.name,
+                    alt.chapterCount,
+                    alt.extraChapters,
+                ),
+            )
+        }
+        MaterialMenuSheet(
+            activity = act,
+            items = menuItems,
+            title = act.getString(MR.strings.more_chapters_sheet_title),
+        ) { _, index ->
+            val alt = alternatives.getOrNull(index) ?: return@MaterialMenuSheet true
+            viewScope.launchUI {
+                val targetManga = withIOContext { presenter.resolveAlternativeManga(alt) }
+                if (!presenter.manga.favorite) {
+                    router.pushController(MangaDetailsController(targetManga, true).withFadeTransaction())
+                } else {
+                    val dialogActivity = activity ?: return@launchUI
+                    dialogActivity.materialAlertDialog()
+                        .setTitle(alt.source.name)
+                        .setMessage(
+                            dialogActivity.getString(
+                                MR.strings.more_chapters_dialog_message,
+                                alt.source.name,
+                                alt.chapterCount,
+                                currentCount,
+                            ),
+                        )
+                        .setPositiveButton(MR.strings.migrate) { _, _ ->
+                            val mangaId = presenter.manga.id ?: return@setPositiveButton
+                            PreMigrationController.navigateToMigration(
+                                presenter.preferences.skipPreMigration().get(),
+                                router,
+                                listOf(mangaId),
+                            )
+                        }
+                        .setNeutralButton(dialogActivity.getString(MR.strings.open_source)) { _, _ ->
+                            router.pushController(MangaDetailsController(targetManga, true).withFadeTransaction())
+                        }
+                        .setNegativeButton(AR.string.cancel, null)
+                        .show()
+                }
+            }
+            true
+        }.show()
     }
 
     private fun addMangaHeader() {

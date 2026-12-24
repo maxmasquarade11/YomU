@@ -11,7 +11,9 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.makeShapeCorners
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.domain.manga.models.cover
+import yokai.i18n.*
 import yokai.presentation.core.util.coil.loadManga
+import yokai.util.lang.getString
 
 class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
     BaseFlexibleViewHolder(view, adapter) {
@@ -41,9 +43,17 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
         setCards(adapter.showOutlines, binding.card, binding.favoriteButton)
     }
 
-    fun bind(manga: Manga) {
+    fun bind(manga: Manga, chapterCount: Int? = null) {
         binding.title.text = manga.title
         binding.favoriteButton.isVisible = manga.favorite
+        val showCount = chapterCount != null && chapterCount > 0
+        binding.chapterCountBadge.isVisible = showCount
+        if (showCount) {
+            binding.chapterCountText.text = itemView.context.getString(
+                MR.strings.chapters_short_format,
+                chapterCount,
+            )
+        }
         setImage(manga)
     }
 

@@ -1226,4 +1226,22 @@
     <string name="repo_added_section">Added repositories</string>
     <string name="repo_url_copied">Repository URL copied</string>
     <string name="whats_new_1_0_3">• Added confirmation prompt when opening repository links\n• Prevented OAuth callbacks from logging out trackers and validated external reader links\n• Fixed version migration reset, extension obsolete status, and spread save/share bugs\n• Removed updater 2-minute timeout, fixed prerelease version parsing and nullable release notes\n• Sped up extension loading, removed unused Firebase dependencies, and hardened release signing</string>
+    <string name="pref_category_display">Display</string>
+    <string name="display_refresh_rate">Refresh rate</string>
+    <string name="display_refresh_rate_auto">System default</string>
+    <string name="display_refresh_rate_60">60 Hz</string>
+    <string name="display_refresh_rate_120">120 Hz</string>
+    <string name="display_refresh_rate_info">Lowering the refresh rate to 60 Hz helps save battery power.</string>
+    <string name="suggest_better_sources">Suggest sources with more chapters</string>
+    <string name="suggest_better_sources_summary">Check other enabled sources when opening a manga</string>
+    <string name="global_search_sort_by_chapters">Sort by chapter count</string>
+    <string name="global_search_sort_by_chapters_summary">Show sources with the most chapters first in global search</string>
+    <string name="more_chapters_banner_single">More chapters in %1$s (+%2$d)</string>
+    <string name="more_chapters_banner_multiple">More chapters in %1$d sources</string>
+    <string name="more_chapters_banner_subtitle">%1$d chapters vs %2$d · Tap to choose</string>
+    <string name="more_chapters_sheet_title">Sources with more chapters</string>
+    <string name="more_chapters_option_format">%1$s — %2$d ch. (+%3$d)</string>
+    <string name="more_chapters_dialog_message">%1$s has %2$d chapters (current source: %3$d). Open it or start migration?</string>
+    <string name="open_source">Open</string>
+    <string name="chapters_short_format">%1$d ch.</string>
 </resources>
