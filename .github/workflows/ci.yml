@@ -66,7 +66,7 @@ jobs:
             "cmake;3.22.1"
           chmod +x gradlew
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Unit tests
         run: ./gradlew :domain:testDebugUnitTest :app:testStandardDebugUnitTest --stacktrace
