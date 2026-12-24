@@ -1,0 +1,76 @@
+package eu.kanade.tachiyomi.ui.setting.track
+
+import android.content.Context
+import android.util.Base64
+import androidx.core.content.edit
+import java.security.SecureRandom
+
+internal data class PendingOAuth(
+    val state: String,
+    val createdAtMs: Long,
+)
+
+internal fun validateOAuthState(
+    pending: PendingOAuth?,
+    returnedState: String?,
+    requireStateParam: Boolean,
+    nowMs: Long,
+    ttlMs: Long = OAuthStateManager.STATE_TTL_MS,
+): Boolean {
+    if (pending == null || pending.state.isBlank()) return false
+    if (nowMs - pending.createdAtMs > ttlMs || nowMs < pending.createdAtMs) return false
+    return if (requireStateParam) {
+        !returnedState.isNullOrBlank() && returnedState == pending.state
+    } else {
+        returnedState.isNullOrBlank() || returnedState == pending.state
+    }
+}
+
+internal object OAuthStateManager {
+    private const val PREFS_NAME = "oauth_pending_state"
+    private const val KEY_STATE_SUFFIX = "_state"
+    private const val KEY_TIME_SUFFIX = "_time"
+    internal const val STATE_TTL_MS = 10L * 60L * 1000L
+
+    const val PROVIDER_MAL = "mal"
+    const val PROVIDER_ANILIST = "anilist"
+    const val PROVIDER_SHIKIMORI = "shikimori"
+    const val PROVIDER_BANGUMI = "bangumi"
+
+    private val random = SecureRandom()
+
+    fun createState(context: Context, provider: String): String {
+        val bytes = ByteArray(24)
+        random.nextBytes(bytes)
+        val state = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit {
+                putString("$provider$KEY_STATE_SUFFIX", state)
+                putLong("$provider$KEY_TIME_SUFFIX", System.currentTimeMillis())
+            }
+        return state
+    }
+
+    fun consumeAndValidate(
+        context: Context,
+        provider: String,
+        returnedState: String?,
+        requireStateParam: Boolean,
+    ): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val storedState = prefs.getString("$provider$KEY_STATE_SUFFIX", null)
+        val createdAt = prefs.getLong("$provider$KEY_TIME_SUFFIX", 0L)
+        prefs.edit {
+            remove("$provider$KEY_STATE_SUFFIX")
+            remove("$provider$KEY_TIME_SUFFIX")
+        }
+        val pending = storedState?.let { PendingOAuth(it, createdAt) }
+        return validateOAuthState(
+            pending = pending,
+            returnedState = returnedState,
+            requireStateParam = requireStateParam,
+            nowMs = System.currentTimeMillis(),
+        )
+    }
+}

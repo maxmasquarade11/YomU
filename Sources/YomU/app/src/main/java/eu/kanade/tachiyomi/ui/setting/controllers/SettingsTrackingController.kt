@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.view.snack
+import eu.kanade.tachiyomi.ui.setting.track.OAuthStateManager
 import eu.kanade.tachiyomi.widget.preference.TrackLoginDialog
 import eu.kanade.tachiyomi.widget.preference.TrackLogoutDialog
 import eu.kanade.tachiyomi.widget.preference.TrackerPreference
@@ -63,10 +64,14 @@ class SettingsTrackingController :
             titleRes = MR.strings.services
 
             trackPreference(trackManager.myAnimeList) {
-                activity?.openInBrowser(MyAnimeListApi.authUrl(), trackManager.myAnimeList.getLogoColor(), true)
+                val act = activity ?: return@trackPreference
+                val state = OAuthStateManager.createState(act, OAuthStateManager.PROVIDER_MAL)
+                act.openInBrowser(MyAnimeListApi.authUrl(state), trackManager.myAnimeList.getLogoColor(), true)
             }
             trackPreference(trackManager.aniList) {
-                activity?.openInBrowser(AnilistApi.authUrl(), trackManager.aniList.getLogoColor(), true)
+                val act = activity ?: return@trackPreference
+                val state = OAuthStateManager.createState(act, OAuthStateManager.PROVIDER_ANILIST)
+                act.openInBrowser(AnilistApi.authUrl(state), trackManager.aniList.getLogoColor(), true)
             }
             preference {
                 key = "update_anilist_scoring"
@@ -106,10 +111,14 @@ class SettingsTrackingController :
                 dialog.showDialog(router)
             }
             trackPreference(trackManager.shikimori) {
-                activity?.openInBrowser(ShikimoriApi.authUrl(), trackManager.shikimori.getLogoColor(), true)
+                val act = activity ?: return@trackPreference
+                val state = OAuthStateManager.createState(act, OAuthStateManager.PROVIDER_SHIKIMORI)
+                act.openInBrowser(ShikimoriApi.authUrl(state), trackManager.shikimori.getLogoColor(), true)
             }
             trackPreference(trackManager.bangumi) {
-                activity?.openInBrowser(BangumiApi.authUrl(), trackManager.bangumi.getLogoColor(), true)
+                val act = activity ?: return@trackPreference
+                val state = OAuthStateManager.createState(act, OAuthStateManager.PROVIDER_BANGUMI)
+                act.openInBrowser(BangumiApi.authUrl(state), trackManager.bangumi.getLogoColor(), true)
             }
             infoPreference(MR.strings.tracking_info)
         }

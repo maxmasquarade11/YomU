@@ -12,6 +12,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
@@ -71,6 +72,7 @@ fun PreferenceScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val highlightKey = ComposableSettings.highlightKey
+    val scope = rememberCoroutineScope()
     if (highlightKey != null) {
         LaunchedEffect(Unit) {
             val i = items.findHighlightedIndex(highlightKey)
@@ -98,7 +100,7 @@ fun PreferenceScreen(
                         }
                     }
                     items(preference.preferenceItems) { item ->
-                        PreferenceItem(item = item, highlightKey = highlightKey)
+                        PreferenceItem(item = item, highlightKey = highlightKey, scope = scope)
                     }
                     item {
                         if (i < items.lastIndex) {
@@ -107,7 +109,7 @@ fun PreferenceScreen(
                     }
                 }
                 is Preference.PreferenceItem<*> -> item {
-                    PreferenceItem(item = preference, highlightKey = highlightKey)
+                    PreferenceItem(item = preference, highlightKey = highlightKey, scope = scope)
                 }
             }
         }

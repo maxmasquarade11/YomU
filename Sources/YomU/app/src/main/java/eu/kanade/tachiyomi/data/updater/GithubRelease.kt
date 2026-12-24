@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.updater
 import android.os.Build
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.File
+import java.security.MessageDigest
 
 /**
  * Release object.
@@ -28,24 +30,63 @@ data class GithubRelease(
     val downloadLink: String
         get() = selectDownloadLink(Build.SUPPORTED_ABIS)
 
-    fun selectDownloadLink(supportedAbis: Array<String>): String {
+    val downloadDigest: String?
+        get() = selectAsset(Build.SUPPORTED_ABIS)?.digest
+
+    fun selectDownloadLink(supportedAbis: Array<String>): String =
+        selectAsset(supportedAbis)?.downloadLink.orEmpty()
+
+    fun selectAsset(supportedAbis: Array<String>): Assets? {
         val apkAssets = assets.filter { it.downloadLink.endsWith(".apk", ignoreCase = true) }
         for (abi in supportedAbis) {
-            val match = apkAssets.firstOrNull {
-                it.downloadLink.contains(abi, ignoreCase = true)
+            val match = apkAssets.firstOrNull { asset ->
+                val fileName = asset.downloadLink.substringAfterLast('/')
+                val detectedAbis = ABI_TOKEN_REGEX.findAll(fileName)
+                    .map { it.groupValues[2].lowercase() }
+                    .toSet()
+                abi.lowercase() in detectedAbis
             }
-            if (match != null) return match.downloadLink
+            if (match != null) return match
         }
-        val apkAsset = apkAssets.firstOrNull {
+        return apkAssets.firstOrNull {
             it.downloadLink.contains("universal", ignoreCase = true)
         } ?: apkAssets.firstOrNull()
-        return apkAsset?.downloadLink.orEmpty()
+    }
+
+    companion object {
+        // Order longer tokens before prefixes (x86_64 before x86, armeabi-v7a before armeabi).
+        private val ABI_TOKEN_REGEX = Regex(
+            """(^|[-_.])(arm64-v8a|armeabi-v7a|x86_64|armeabi|x86)(?=$|[-_.])""",
+            RegexOption.IGNORE_CASE,
+        )
     }
 
     /**
-     * Assets class containing download url.
+     * Assets class containing download url and optional SHA-256 digest (e.g. "sha256:<hex>").
      * @param downloadLink download url.
      */
     @Serializable
-    data class Assets(@SerialName("browser_download_url") val downloadLink: String)
+    data class Assets(
+        @SerialName("browser_download_url") val downloadLink: String,
+        @SerialName("digest") val digest: String? = null,
+    )
+}
+
+internal fun verifySha256Digest(file: File, expectedDigest: String?): Boolean {
+    if (expectedDigest.isNullOrBlank()) return true
+    val expectedHex = expectedDigest.trim().removePrefix("sha256:").removePrefix("SHA256:").lowercase()
+    if (expectedHex.length != 64 || expectedHex.any { it !in '0'..'9' && it !in 'a'..'f' }) {
+        return false
+    }
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val read = input.read(buffer)
+            if (read == -1) break
+            digest.update(buffer, 0, read)
+        }
+    }
+    val actualHex = digest.digest().joinToString("") { "%02x".format(it) }
+    return actualHex == expectedHex
 }

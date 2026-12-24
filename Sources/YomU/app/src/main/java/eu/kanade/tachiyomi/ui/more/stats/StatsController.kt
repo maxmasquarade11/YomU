@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.mapStatus
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.roundToTwoDecimal
+import kotlinx.coroutines.launch
 import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
@@ -37,7 +38,7 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
 
     val presenter = StatsPresenter()
 
-    private val mangaDistinct = presenter.mangaDistinct
+    private var mangaDistinct: List<LibraryManga> = emptyList()
     private var scoresList = emptyList<Double>()
 
     /**
@@ -50,18 +51,23 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
         scrollViewWith(binding.statsScrollView, true)
-        handleGeneralStats()
-        if (mangaDistinct.isNotEmpty()) {
-            binding.viewDetailLayout.setOnClickListener {
-                router.pushController(StatsDetailsController().withFadeTransaction())
+        viewScope.launch {
+            val snapshot = presenter.loadStats()
+            if (this@StatsController.view == null || activity == null) return@launch
+            mangaDistinct = snapshot.mangaDistinct
+            handleGeneralStats(snapshot)
+            if (mangaDistinct.isNotEmpty()) {
+                binding.viewDetailLayout.setOnClickListener {
+                    router.pushController(StatsDetailsController().withFadeTransaction())
+                }
+                handleStatusDistribution()
             }
-            handleStatusDistribution()
+            if (scoresList.isNotEmpty()) handleScoreDistribution()
         }
-        if (scoresList.isNotEmpty()) handleScoreDistribution()
     }
 
-    private fun handleGeneralStats() {
-        val mangaTracks = mangaDistinct.map { it to presenter.getTracks(it) }
+    private fun handleGeneralStats(snapshot: StatsPresenter.StatsSnapshot) {
+        val mangaTracks = snapshot.mangaTracks
         scoresList = getScoresList(mangaTracks)
         with(binding) {
             viewDetailLayout.isVisible = mangaDistinct.isNotEmpty()
@@ -81,7 +87,7 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
             statsGlobalUpdateMangaText.text = presenter.getGlobalUpdateManga().count().toString()
             statsSourcesText.text = presenter.getSources().count().toString()
             statsTrackersText.text = presenter.getLoggedTrackers().count().toString()
-            statsReadDurationText.text = presenter.getReadDuration()
+            statsReadDurationText.text = snapshot.readDuration
             statsReadDurationLayout.compatToolTipText = activity?.getString(MR.strings.read_duration_info)
         }
     }

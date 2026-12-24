@@ -173,12 +173,13 @@ class AboutController : SettingsLegacyController() {
                 is AppUpdateResult.NewUpdate -> {
                     val body = result.release.info.orEmpty()
                     val url = result.release.downloadLink
+                    val digest = result.release.downloadDigest
                     val isBeta = result.release.preRelease == true
 
                     // Create confirmation window
                     withContext(Dispatchers.Main) {
                         AppUpdateNotifier.releasePageUrl = result.release.releaseLink
-                        NewUpdateDialogController(body, url, isBeta).showDialog(router)
+                        NewUpdateDialogController(body, url, isBeta, digest).showDialog(router)
                     }
                 }
                 is AppUpdateResult.NoNewUpdate -> {
@@ -192,11 +193,12 @@ class AboutController : SettingsLegacyController() {
 
     class NewUpdateDialogController(bundle: Bundle? = null) : DialogController(bundle) {
 
-        constructor(body: String, url: String, isBeta: Boolean?) : this(
+        constructor(body: String, url: String, isBeta: Boolean?, digest: String? = null) : this(
             Bundle().apply {
                 putString(BODY_KEY, body)
                 putString(URL_KEY, url)
                 putBoolean(IS_BETA, isBeta == true)
+                putString(DIGEST_KEY, digest)
             },
         )
 
@@ -208,6 +210,7 @@ class AboutController : SettingsLegacyController() {
             val isOnA12 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val isBeta = args.getBoolean(IS_BETA, false)
             val downloadUrl = args.getString(URL_KEY).orEmpty()
+            val downloadDigest = args.getString(DIGEST_KEY)
             return activity!!.materialAlertDialog()
                 .setTitle(
                     if (isBeta) {
@@ -225,7 +228,9 @@ class AboutController : SettingsLegacyController() {
                     },
                 ) { _, _ ->
                     if (downloadUrl.isNotBlank()) {
-                        applicationContext?.let { AppDownloadInstallJob.start(it, downloadUrl, true) }
+                        applicationContext?.let {
+                            AppDownloadInstallJob.start(it, downloadUrl, true, digest = downloadDigest)
+                        }
                     } else {
                         AppUpdateNotifier.releasePageUrl?.let { releaseUrl ->
                             runCatching {
@@ -248,6 +253,7 @@ class AboutController : SettingsLegacyController() {
             const val BODY_KEY = "NewUpdateDialogController.body"
             const val URL_KEY = "NewUpdateDialogController.key"
             const val IS_BETA = "NewUpdateDialogController.is_beta"
+            const val DIGEST_KEY = "NewUpdateDialogController.digest"
         }
     }
 

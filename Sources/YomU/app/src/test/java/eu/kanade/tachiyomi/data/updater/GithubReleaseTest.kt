@@ -73,4 +73,61 @@ class GithubReleaseTest {
             noUniversal.selectDownloadLink(arrayOf("x86_64")),
         )
     }
+
+    @Test
+    fun `Matches ABI as exact filename token and handles underscore and empty assets`() {
+        val x8664Only = GithubRelease(
+            version = "v1.0.4",
+            info = null,
+            releaseLink = "https://example.com/release",
+            preRelease = false,
+            assets = listOf(
+                GithubRelease.Assets("https://example.com/YomU-1.0.4-x86_64.apk"),
+                GithubRelease.Assets("https://example.com/YomU-1.0.4-universal.apk"),
+            ),
+        )
+        assertEquals(
+            "https://example.com/YomU-1.0.4-universal.apk",
+            x8664Only.selectDownloadLink(arrayOf("x86")),
+        )
+
+        val armv7Only = GithubRelease(
+            version = "v1.0.4",
+            info = null,
+            releaseLink = "https://example.com/release",
+            preRelease = false,
+            assets = listOf(
+                GithubRelease.Assets("https://example.com/YomU-1.0.4-armeabi-v7a.apk"),
+                GithubRelease.Assets("https://example.com/YomU-1.0.4-universal.apk"),
+            ),
+        )
+        assertEquals(
+            "https://example.com/YomU-1.0.4-universal.apk",
+            armv7Only.selectDownloadLink(arrayOf("armeabi")),
+        )
+
+        val underscoreAsset = GithubRelease(
+            version = "v1.0.4",
+            info = null,
+            releaseLink = "https://example.com/release",
+            preRelease = false,
+            assets = listOf(
+                GithubRelease.Assets("https://example.com/YomU_universal_release.apk"),
+                GithubRelease.Assets("https://example.com/YomU_arm64-v8a_release.apk"),
+            ),
+        )
+        assertEquals(
+            "https://example.com/YomU_arm64-v8a_release.apk",
+            underscoreAsset.selectDownloadLink(arrayOf("arm64-v8a")),
+        )
+
+        val emptyAssets = GithubRelease(
+            version = "v1.0.4",
+            info = null,
+            releaseLink = "https://example.com/release",
+            preRelease = false,
+            assets = emptyList(),
+        )
+        assertEquals("", emptyAssets.selectDownloadLink(arrayOf("arm64-v8a")))
+    }
 }

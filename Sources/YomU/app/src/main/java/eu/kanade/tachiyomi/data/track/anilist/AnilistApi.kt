@@ -191,9 +191,12 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
             return BASE_MANGA_URL + mediaId
         }
 
-        fun authUrl() = "${BASE_URL.toUri()}oauth/authorize".toUri().buildUpon()
+        fun authUrl(state: String? = null) = "${BASE_URL.toUri()}oauth/authorize".toUri().buildUpon()
             .appendQueryParameter("client_id", CLIENT_ID)
             .appendQueryParameter("response_type", "token")
+            .apply {
+                if (!state.isNullOrBlank()) appendQueryParameter("state", state)
+            }
             .build()!!
 
         fun addToLibraryQuery() =

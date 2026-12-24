@@ -52,6 +52,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import java.io.File
+import java.io.IOException
 import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 
@@ -76,6 +77,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
     override suspend fun doWork(): Result {
         val idleRun = inputData.getBoolean(IDLE_RUN, false)
         val url: String
+        val expectedDigest: String?
         if (idleRun) {
             if (
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -96,11 +98,13 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 AppUpdateNotifier(context.localeContext).cancel()
                 AppUpdateNotifier.releasePageUrl = result.release.releaseLink
                 url = result.release.downloadLink
+                expectedDigest = result.release.downloadDigest
             } else {
                 return Result.success()
             }
         } else {
             url = inputData.getString(EXTRA_DOWNLOAD_URL) ?: return Result.failure()
+            expectedDigest = inputData.getString(EXTRA_DOWNLOAD_DIGEST)
         }
 
         tryToSetForeground()
@@ -109,7 +113,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         val notifyOnInstall = inputData.getBoolean(EXTRA_NOTIFY_ON_INSTALL, false)
 
         withIOContext {
-            downloadApk(url, notifyOnInstall)
+            downloadApk(url, expectedDigest, notifyOnInstall)
         }
 
         runningCall?.cancel()
@@ -122,7 +126,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
      *
      * @param url url location of file
      */
-    private suspend fun downloadApk(url: String, notifyOnInstall: Boolean) = coroutineScope {
+    private suspend fun downloadApk(url: String, expectedDigest: String?, notifyOnInstall: Boolean) = coroutineScope {
         val progressListener = object : ProgressListener {
             // Progress of the download
             var savedProgress = 0
@@ -155,14 +159,27 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 return@coroutineScope
             }
 
-            // File where the apk will be saved.
-            val apkFile = File(context.externalCacheDir, "update.apk")
+            // Download to a temporary file, verify SHA-256 digest when published, then atomically replace.
+            val cacheRoot = context.externalCacheDir ?: context.cacheDir
+            val partFile = File(cacheRoot, "update.apk.part")
+            val apkFile = File(cacheRoot, "update.apk")
 
             if (response.isSuccessful) {
-                response.body.source().saveTo(apkFile)
+                response.body.source().saveTo(partFile)
             } else {
                 response.close()
                 throw Exception("Unsuccessful response")
+            }
+            if (!verifySha256Digest(partFile, expectedDigest)) {
+                partFile.delete()
+                throw IOException("Update APK SHA-256 checksum mismatch")
+            }
+            if (apkFile.exists()) {
+                apkFile.delete()
+            }
+            if (!partFile.renameTo(apkFile)) {
+                partFile.delete()
+                throw IOException("Failed to finalize downloaded update APK")
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 startInstalling(apkFile, notifyOnInstall)
@@ -250,6 +267,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         internal const val EXTRA_FILE_URI = "${BuildConfig.APPLICATION_ID}.AppInstaller.FILE_URI"
         internal const val EXTRA_NOTIFY_ON_INSTALL = "ACTION_ON_INSTALL"
         internal const val EXTRA_DOWNLOAD_URL = "DOWNLOAD_URL"
+        internal const val EXTRA_DOWNLOAD_DIGEST = "DOWNLOAD_DIGEST"
         internal const val NOTIFY_ON_INSTALL_KEY = "notify_on_install_complete"
         private const val IDLE_RUN = "idle_run"
 
@@ -259,9 +277,18 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
 
         private var instance: WeakReference<AppDownloadInstallJob>? = null
 
-        fun start(context: Context, url: String?, notifyOnInstall: Boolean, waitUntilIdle: Boolean = false) {
+        fun start(
+            context: Context,
+            url: String?,
+            notifyOnInstall: Boolean,
+            waitUntilIdle: Boolean = false,
+            digest: String? = null,
+        ) {
             val data = Data.Builder()
             data.putString(EXTRA_DOWNLOAD_URL, url)
+            if (!digest.isNullOrBlank()) {
+                data.putString(EXTRA_DOWNLOAD_DIGEST, digest)
+            }
             data.putBoolean(EXTRA_NOTIFY_ON_INSTALL, notifyOnInstall)
             val request = OneTimeWorkRequestBuilder<AppDownloadInstallJob>()
                 .addTag(TAG)

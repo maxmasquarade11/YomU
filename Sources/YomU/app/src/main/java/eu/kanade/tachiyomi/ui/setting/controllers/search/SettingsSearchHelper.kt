@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.ui.setting.controllers.SettingsTrackingController
 import eu.kanade.tachiyomi.ui.setting.controllers.legacy.SettingsDataLegacyController
 import eu.kanade.tachiyomi.util.system.isLTR
 import eu.kanade.tachiyomi.util.system.launchNow
+import kotlinx.coroutines.cancel
 import kotlin.reflect.KClass
 import kotlin.reflect.full.createInstance
 
@@ -57,13 +58,17 @@ object SettingsSearchHelper {
             settingControllersList.forEach { kClass ->
                 when (val ctrl = kClass.createInstance()) {
                     is SettingsLegacyController -> {
-                        val settingsPrefScreen =
-                            ctrl.setupPreferenceScreen(preferenceManager.createPreferenceScreen(context))
-                        val prefCount = settingsPrefScreen.preferenceCount
-                        for (i in 0 until prefCount) {
-                            val rootPref = settingsPrefScreen.getPreference(i)
-                            if (rootPref.title == null) continue // no title, not a preference. (note: only info notes appear to not have titles)
-                            getLegacySettingSearchResult(ctrl, rootPref, "${settingsPrefScreen.title}")
+                        try {
+                            val settingsPrefScreen =
+                                ctrl.setupPreferenceScreen(preferenceManager.createPreferenceScreen(context))
+                            val prefCount = settingsPrefScreen.preferenceCount
+                            for (i in 0 until prefCount) {
+                                val rootPref = settingsPrefScreen.getPreference(i)
+                                if (rootPref.title == null) continue // no title, not a preference. (note: only info notes appear to not have titles)
+                                getLegacySettingSearchResult(ctrl, rootPref, "${settingsPrefScreen.title}")
+                            }
+                        } finally {
+                            ctrl.viewScope.cancel()
                         }
                     }
                     is SettingsComposeController -> {
@@ -124,7 +129,7 @@ object SettingsSearchHelper {
                         title = title,
                         summary = summary,
                         breadcrumb = breadcrumbs,
-                        searchController = ctrl,
+                        searchControllerClass = ctrl::class,
                     ),
                 )
             }
@@ -146,6 +151,6 @@ object SettingsSearchHelper {
         val title: String,
         val summary: String,
         val breadcrumb: String,
-        val searchController: SettingsControllerInterface,
+        val searchControllerClass: KClass<out SettingsControllerInterface>,
     )
 }

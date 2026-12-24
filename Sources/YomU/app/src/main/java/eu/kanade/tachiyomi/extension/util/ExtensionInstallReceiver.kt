@@ -11,13 +11,10 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.util.system.launchNow
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Broadcast receiver that listens for the system's packages installed, updated or removed, and only
@@ -30,20 +27,34 @@ internal class ExtensionInstallReceiver(private val listener: Listener) :
 
     val scope = CoroutineScope(SupervisorJob())
 
-    /**
-     * Registers this broadcast receiver
-     */
-    fun register(context: Context) {
-        ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_EXPORTED)
+    private val internalReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent?) {
+            this@ExtensionInstallReceiver.onReceive(context, intent)
+        }
     }
 
     /**
-     * Returns the intent filter this receiver should subscribe to.
+     * Registers this broadcast receiver (system package broadcasts exported; internal actions not exported).
      */
-    private val filter get() = IntentFilter().apply {
+    fun register(context: Context) {
+        ContextCompat.registerReceiver(context, this, systemFilter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(context, internalReceiver, internalFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    /**
+     * Returns the intent filter for system package broadcasts.
+     */
+    private val systemFilter get() = IntentFilter().apply {
         addAction(Intent.ACTION_PACKAGE_ADDED)
         addAction(Intent.ACTION_PACKAGE_REPLACED)
         addAction(Intent.ACTION_PACKAGE_REMOVED)
+        addDataScheme("package")
+    }
+
+    /**
+     * Returns the intent filter for app-internal extension broadcasts.
+     */
+    private val internalFilter get() = IntentFilter().apply {
         addAction(ACTION_EXTENSION_ADDED)
         addAction(ACTION_EXTENSION_REPLACED)
         addAction(ACTION_EXTENSION_REMOVED)
@@ -104,11 +115,12 @@ internal class ExtensionInstallReceiver(private val listener: Listener) :
      * @param context The application context.
      * @param intent The intent containing the package name of the extension.
      */
-    @OptIn(DelicateCoroutinesApi::class)
     private suspend fun getExtensionFromIntent(context: Context, intent: Intent?): LoadResult {
         val pkgName = getPackageNameFromIntent(intent)
             ?: return LoadResult.Error
-        return GlobalScope.async(Dispatchers.Default, CoroutineStart.DEFAULT) { ExtensionLoader.loadExtensionFromPkgName(context, pkgName) }.await()
+        return withContext(Dispatchers.Default) {
+            ExtensionLoader.loadExtensionFromPkgName(context, pkgName)
+        }
     }
 
     /**

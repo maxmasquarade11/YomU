@@ -163,11 +163,14 @@ class BangumiApi(
             return "$BASE_MANGA_URL/$remoteId"
         }
 
-        fun authUrl(): Uri =
+        fun authUrl(state: String? = null): Uri =
             LOGIN_URL.toUri().buildUpon()
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("redirect_uri", REDIRECT_URL)
+                .apply {
+                    if (!state.isNullOrBlank()) appendQueryParameter("state", state)
+                }
                 .build()
 
         fun refreshTokenRequest(token: String) = POST(

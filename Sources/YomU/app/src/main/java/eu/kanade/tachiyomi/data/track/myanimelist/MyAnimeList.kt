@@ -134,7 +134,6 @@ class MyAnimeList(private val context: Context, id: Long) : TrackService(id) {
             true
         } catch (e: Exception) {
             Logger.e(e) { "Unable to login" }
-            logout()
             false
         }
     }

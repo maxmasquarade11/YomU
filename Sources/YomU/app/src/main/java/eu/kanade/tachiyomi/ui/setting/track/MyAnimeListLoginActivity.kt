@@ -9,13 +9,20 @@ class MyAnimeListLoginActivity : BaseOAuthLoginActivity() {
 
     override fun handleResult(data: Uri?) {
         val code = data?.getQueryParameter("code")
-        if (code != null) {
+        val state = data?.getQueryParameter("state")
+        val validState = OAuthStateManager.consumeAndValidate(
+            context = this,
+            provider = OAuthStateManager.PROVIDER_MAL,
+            returnedState = state,
+            requireStateParam = true,
+        )
+        if (code != null && validState) {
             lifecycleScope.launchIO {
                 trackManager.myAnimeList.login(code)
                 returnToSettings()
             }
         } else {
-            Logger.w { "MyAnimeList OAuth callback missing code; keeping existing session" }
+            Logger.w { "MyAnimeList OAuth callback rejected (missing code or invalid state); keeping existing session" }
             returnToSettings()
         }
     }

@@ -177,11 +177,14 @@ class ShikimoriApi(
             return "$BASE_MANGA_URL/$remoteId"
         }
 
-        fun authUrl(): Uri =
+        fun authUrl(state: String? = null): Uri =
             LOGIN_URL.toUri().buildUpon()
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("redirect_uri", REDIRECT_URL)
                 .appendQueryParameter("response_type", "code")
+                .apply {
+                    if (!state.isNullOrBlank()) appendQueryParameter("state", state)
+                }
                 .build()
 
         fun refreshTokenRequest(token: String) = POST(

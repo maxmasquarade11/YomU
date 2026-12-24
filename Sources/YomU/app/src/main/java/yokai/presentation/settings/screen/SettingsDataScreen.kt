@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -259,7 +260,17 @@ object SettingsDataScreen : ComposableSettings {
         val coverCache = remember { Injekt.get<CoverCache>() }
         val chapterCache = remember { Injekt.get<ChapterCache>() }
         var cacheReadableSizeSema by remember { mutableIntStateOf(0) }
-        val cacheReadableSize = remember(cacheReadableSizeSema) { chapterCache.readableSize }
+        var onlineCoversSema by remember { mutableIntStateOf(0) }
+        var oldCoversSema by remember { mutableIntStateOf(0) }
+        val cacheReadableSize by produceState(initialValue = "…", key1 = cacheReadableSizeSema) {
+            value = withContext(Dispatchers.IO) { chapterCache.readableSize }
+        }
+        val onlineCoverCacheSize by produceState(initialValue = "…", key1 = onlineCoversSema) {
+            value = withContext(Dispatchers.IO) { coverCache.getOnlineCoverCacheSize() }
+        }
+        val oldCoverCacheSize by produceState(initialValue = "…", key1 = oldCoversSema) {
+            value = withContext(Dispatchers.IO) { coverCache.getChapterCacheSize() }
+        }
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.storage_usage),
@@ -302,12 +313,13 @@ object SettingsDataScreen : ComposableSettings {
                     title = stringResource(MR.strings.clear_cached_covers_non_library),
                     subtitle = stringResource(
                         MR.strings.delete_all_covers__not_in_library_used_,
-                        coverCache.getOnlineCoverCacheSize(),
+                        onlineCoverCacheSize,
                     ),
                     onClick = {
                         context.toast(MR.strings.starting_cleanup)
                         scope.launchNonCancellableIO {
                             coverCache.deleteAllCachedCovers()
+                            withUIContext { onlineCoversSema++ }
                         }
                     }
                 ),
@@ -315,12 +327,13 @@ object SettingsDataScreen : ComposableSettings {
                     title = stringResource(MR.strings.clean_up_cached_covers),
                     subtitle = stringResource(
                         MR.strings.delete_old_covers_in_library_used_,
-                        coverCache.getChapterCacheSize(),
+                        oldCoverCacheSize,
                     ),
                     onClick = {
                         context.toast(MR.strings.starting_cleanup)
                         scope.launchNonCancellableIO {
                             coverCache.deleteOldCovers()
+                            withUIContext { oldCoversSema++ }
                         }
                     }
                 ),

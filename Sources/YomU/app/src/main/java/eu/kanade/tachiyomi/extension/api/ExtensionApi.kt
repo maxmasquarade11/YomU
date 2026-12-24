@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
+import eu.kanade.tachiyomi.util.storage.readByteArrayLimited
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -101,7 +102,9 @@ internal class ExtensionApi {
             .newCall(GET(indexUrl))
             .awaitSuccess()
 
-        val bytes = response.body.source().decompressIfGzipped().use { it.readByteArray() }
+        val bytes = response.body.source().decompressIfGzipped().use {
+            it.readByteArrayLimited(MAX_INDEX_BYTES)
+        }
         val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
         val extensionList = store.extensionList ?: return emptyList()
 
@@ -194,6 +197,7 @@ internal class ExtensionApi {
     }
 
     private companion object {
+        const val MAX_INDEX_BYTES = 32L * 1024L * 1024L
         val NAG_NAME_KEYWORDS = listOf("outdated app", "update to mihon", "update to tachiyomi")
     }
 }

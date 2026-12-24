@@ -126,7 +126,6 @@ class Shikimori(private val context: Context, id: Long) : TrackService(id) {
             true
         } catch (e: java.lang.Exception) {
             Logger.e(e) { "Unable to login" }
-            logout()
             false
         }
     }

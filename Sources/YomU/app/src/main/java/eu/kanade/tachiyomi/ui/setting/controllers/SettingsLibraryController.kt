@@ -104,13 +104,16 @@ class SettingsLibraryController : SettingsLegacyController() {
                 if (catCount > 0) summary = context.getString(MR.plurals.category_plural, catCount, catCount)
                 onClick { router.pushController(CategoryController().withFadeTransaction()) }
             }
-            if (dbCategories.isNotEmpty()) {
+            val validCategories = dbCategories.mapNotNull { category ->
+                category.id?.let { category.name to it.toString() }
+            }
+            if (validCategories.isNotEmpty()) {
                 multiSelectListPreferenceMat(activity) {
                     key = "hidden_categories"
                     titleRes = MR.strings.hidden_categories
                     summaryRes = MR.strings.hidden_categories_summary
-                    entries = dbCategories.map { it.name }
-                    entryValues = dbCategories.mapNotNull { it.id?.toString() }
+                    entries = validCategories.map { it.first }
+                    entryValues = validCategories.map { it.second }
                     allSelectionRes = MR.strings.none
                 }
             }

@@ -126,7 +126,6 @@ class Bangumi(private val context: Context, id: Long) : TrackService(id) {
             return true
         } catch (e: Exception) {
             Logger.e(e) { "Unable to login" }
-            logout()
         }
         return false
     }

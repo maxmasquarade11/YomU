@@ -8,13 +8,20 @@ class ShikimoriLoginActivity : BaseOAuthLoginActivity() {
 
     override fun handleResult(data: Uri?) {
         val code = data?.getQueryParameter("code")
-        if (code != null) {
+        val state = data?.getQueryParameter("state")
+        val validState = OAuthStateManager.consumeAndValidate(
+            context = this,
+            provider = OAuthStateManager.PROVIDER_SHIKIMORI,
+            returnedState = state,
+            requireStateParam = true,
+        )
+        if (code != null && validState) {
             lifecycleScope.launchIO {
                 trackManager.shikimori.login(code)
                 returnToSettings()
             }
         } else {
-            Logger.w { "Shikimori OAuth callback missing code; keeping existing session" }
+            Logger.w { "Shikimori OAuth callback rejected (missing code or invalid state); keeping existing session" }
             returnToSettings()
         }
     }

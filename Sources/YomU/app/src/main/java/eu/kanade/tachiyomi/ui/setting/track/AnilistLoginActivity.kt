@@ -8,15 +8,25 @@ import eu.kanade.tachiyomi.util.system.launchIO
 class AnilistLoginActivity : BaseOAuthLoginActivity() {
 
     override fun handleResult(data: Uri?) {
-        val regex = "(?:access_token=)(.*?)(?:&)".toRegex()
-        val matchResult = regex.find(data?.fragment.toString())
-        if (matchResult?.groups?.get(1) != null) {
+        val fragment = data?.fragment.orEmpty()
+        val tokenRegex = "(?:^|&)access_token=([^&]+)".toRegex()
+        val stateRegex = "(?:^|&)state=([^&]+)".toRegex()
+        val token = tokenRegex.find(fragment)?.groupValues?.getOrNull(1)
+        val returnedState = stateRegex.find(fragment)?.groupValues?.getOrNull(1)
+            ?: data?.getQueryParameter("state")
+        val validState = OAuthStateManager.consumeAndValidate(
+            context = this,
+            provider = OAuthStateManager.PROVIDER_ANILIST,
+            returnedState = returnedState,
+            requireStateParam = false,
+        )
+        if (!token.isNullOrBlank() && validState) {
             lifecycleScope.launchIO {
-                trackManager.aniList.login(matchResult.groups[1]!!.value)
+                trackManager.aniList.login(token)
                 returnToSettings()
             }
         } else {
-            Logger.w { "AniList OAuth callback missing access token; keeping existing session" }
+            Logger.w { "AniList OAuth callback rejected (missing token or invalid state); keeping existing session" }
             returnToSettings()
         }
     }

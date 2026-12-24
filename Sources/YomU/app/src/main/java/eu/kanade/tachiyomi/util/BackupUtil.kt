@@ -5,11 +5,14 @@ import android.content.Context
 import android.net.Uri
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import eu.kanade.tachiyomi.util.storage.readByteArrayLimited
 import okio.buffer
 import okio.gzip
 import okio.source
 
 object BackupUtil {
+    private const val MAX_BACKUP_BYTES = 64L * 1024L * 1024L
+
     /**
      * Decode a potentially-gzipped backup.
      */
@@ -28,9 +31,9 @@ object BackupUtil {
                 throw IllegalStateException("Файл резервной копии пуст или обрезан")
             }
             if (source.peek().readShort().toInt() == 0x1f8b) { // 0x1f8b is gzip magic bytes
-                source.gzip().buffer().use { it.readByteArray() }
+                source.gzip().buffer().use { it.readByteArrayLimited(MAX_BACKUP_BYTES) }
             } else {
-                source.readByteArray()
+                source.readByteArrayLimited(MAX_BACKUP_BYTES)
             }
         }
 

@@ -30,7 +30,10 @@ import eu.kanade.tachiyomi.util.view.backgroundColor
 import eu.kanade.tachiyomi.util.view.isControllerVisible
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
 import java.util.*
@@ -40,7 +43,8 @@ abstract class SettingsLegacyController : PreferenceController(), SettingsContro
     var preferenceKey: String? = null
     val basePreferences: BasePreferences by injectLazy()
     val preferences: PreferencesHelper by injectLazy()
-    val viewScope = MainScope()
+    var viewScope: CoroutineScope = MainScope()
+        private set
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -48,10 +52,18 @@ abstract class SettingsLegacyController : PreferenceController(), SettingsContro
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, savedInstanceState: Bundle?): View {
+        if (!viewScope.isActive) {
+            viewScope = MainScope()
+        }
         val view = super.onCreateView(inflater, container, savedInstanceState)
         view.backgroundColor = view.context.getResourceColor(R.attr.background)
         scrollViewWith(listView, padBottom = true)
         return view
+    }
+
+    override fun onDestroyView(view: View) {
+        viewScope.cancel()
+        super.onDestroyView(view)
     }
 
     override fun onAttach(view: View) {

@@ -83,8 +83,9 @@ class SettingsDownloadController : SettingsLegacyController() {
             multiSelectListPreferenceMat(activity) {
                 bindTo(preferences.removeExcludeCategories())
                 titleRes = MR.strings.pref_remove_exclude_categories
-                entries = categories.map { it.name }
-                entryValues = categories.map { it.id.toString() }
+                val validCategories = categories.mapNotNull { c -> c.id?.let { c.name to it.toString() } }
+                entries = validCategories.map { it.first }
+                entryValues = validCategories.map { it.second }
                 noSelectionRes = MR.strings.none
                 preferences.removeAfterReadSlots().changesIn(viewScope) { isVisible = it != -1 }
             }
@@ -106,8 +107,9 @@ class SettingsDownloadController : SettingsLegacyController() {
                     bindTo(downloadNewChaptersInCategories(), excludeCategoriesInDownloadNew())
                 }
                 titleRes = MR.strings.categories
-                entries = categories.map { it.name }
-                entryValues = categories.map { it.id.toString() }
+                val validCategories = categories.mapNotNull { c -> c.id?.let { c.name to it.toString() } }
+                entries = validCategories.map { it.first }
+                entryValues = validCategories.map { it.second }
                 allSelectionRes = MR.strings.all
 
                 preferences.downloadNewChapters().changesIn(viewScope) { isVisible = it }

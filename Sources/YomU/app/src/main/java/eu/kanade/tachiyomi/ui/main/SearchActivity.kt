@@ -152,7 +152,11 @@ class SearchActivity : MainActivity() {
             }
             Constants.SHORTCUT_MANGA, Constants.SHORTCUT_MANGA_BACK -> {
                 val extras = intent.extras ?: return false
-                if (intent.action == Constants.SHORTCUT_MANGA_BACK && preferences.openChapterInShortcuts().get()) {
+                SecureActivityDelegate.promptLockIfNeeded(this, true)
+                if (intent.action == Constants.SHORTCUT_MANGA_BACK &&
+                    preferences.openChapterInShortcuts().get() &&
+                    !SecureActivityDelegate.shouldBeLocked()
+                ) {
                     val mangaId = extras.getLong(Constants.MANGA_EXTRA)
                     if (mangaId != 0L) {
                         runBlocking { getManga.awaitById(mangaId) }?.let { manga ->
@@ -167,9 +171,6 @@ class SearchActivity : MainActivity() {
                             }
                         }
                     }
-                }
-                if (intent.action == Constants.SHORTCUT_MANGA_BACK) {
-                    SecureActivityDelegate.promptLockIfNeeded(this, true)
                 }
                 router.replaceTopController(
                     RouterTransaction.with(MangaDetailsController(extras))
@@ -187,6 +188,7 @@ class SearchActivity : MainActivity() {
                 )
             }
             SHORTCUT_READER_SETTINGS -> {
+                SecureActivityDelegate.promptLockIfNeeded(this, true)
                 router.replaceTopController(
                     RouterTransaction.with(SettingsReaderController())
                         .pushChangeHandler(SimpleSwapChangeHandler())

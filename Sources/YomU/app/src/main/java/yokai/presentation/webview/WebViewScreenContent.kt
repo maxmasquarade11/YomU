@@ -47,6 +47,7 @@ import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import yokai.i18n.*
 import yokai.presentation.component.AppBar
 import yokai.presentation.component.AppBarActions
@@ -110,23 +111,24 @@ fun WebViewScreenContent(
                 request: WebResourceRequest?,
             ): Boolean {
                 request?.let {
+                    val requestUrl = it.url.toString()
                     // Don't attempt to open blobs as webpages
-                    if (it.url.toString().startsWith("blob:http")) {
+                    if (requestUrl.startsWith("blob:http:") || requestUrl.startsWith("blob:https:")) {
                         return false
                     }
 
                     // Ignore intents urls
-                    if (it.url.toString().startsWith("intent://")) {
+                    if (requestUrl.startsWith("intent://")) {
                         return true
                     }
 
                     // Re-issuing the navigation through `loadUrl` always performs a GET. For the
                     // usual login form submit (POST) that drops both the body and the Set-Cookie
                     // that arrives with the response, so the session never lands in the cookie
-                    // store. Non-GET navigations are left to WebView itself.
-                    if (it.method == "GET") {
-                        // Continue with request, but with custom headers
-                        view?.loadUrl(it.url.toString(), headers)
+                    // store. Non-GET navigations and cross-origin/subframe requests are left to WebView.
+                    if (shouldForwardSourceHeaders(requestUrl, url, it.isForMainFrame, it.method, headers)) {
+                        view?.loadUrl(requestUrl, headers)
+                        return true
                     }
                 }
                 return super.shouldOverrideUrlLoading(view, request)
@@ -285,3 +287,19 @@ fun WebViewScreenContent(
 /** Case-insensitive header lookup: HTTP header names from [okhttp3.Headers] are case-preserving. */
 private fun Map<String, String>.headerValue(name: String): String? =
     entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.takeIf { it.isNotBlank() }
+
+internal fun shouldForwardSourceHeaders(
+    requestUrl: String,
+    initialUrl: String,
+    isForMainFrame: Boolean,
+    method: String?,
+    headers: Map<String, String>,
+): Boolean {
+    if (headers.isEmpty() || !isForMainFrame || !method.equals("GET", ignoreCase = true)) {
+        return false
+    }
+    val req = requestUrl.toHttpUrlOrNull() ?: return false
+    val init = initialUrl.toHttpUrlOrNull() ?: return false
+    return req.host.equals(init.host, ignoreCase = true) &&
+        (req.scheme.equals("https", ignoreCase = true) || req.scheme.equals("http", ignoreCase = true))
+}

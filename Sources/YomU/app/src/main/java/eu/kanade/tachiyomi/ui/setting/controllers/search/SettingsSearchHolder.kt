@@ -26,7 +26,7 @@ class SettingsSearchHolder(view: View, val adapter: SettingsSearchAdapter) :
     init {
         binding.titleWrapper.setOnClickListener {
             adapter.getItem(bindingAdapterPosition)?.let {
-                val ctrl = it.settingsSearchResult.searchController::class.createInstance()
+                val ctrl = it.settingsSearchResult.searchControllerClass.createInstance()
                 if (ctrl !is SettingsLegacyController) return@let
 
                 ctrl.preferenceKey = it.settingsSearchResult.key

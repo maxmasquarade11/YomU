@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.util.system.disableItems
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
+import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
@@ -411,14 +412,16 @@ class SettingsAdvancedController : SettingsLegacyController() {
 
     }
 
-    @OptIn(DelicateCoroutinesApi::class)
+    private var cleanupJob: Job? = null
+
     private fun cleanupDownloads(removeRead: Boolean, removeNonFavorite: Boolean) {
-        if (job?.isActive == true) return
+        if (cleanupJob?.isActive == true) return
+        val appContext = applicationContext ?: activity?.applicationContext ?: return
         activity?.toast(MR.strings.starting_cleanup)
-        job = GlobalScope.launch(Dispatchers.IO, CoroutineStart.DEFAULT) {
+        cleanupJob = viewScope.launchIO {
             val mangaList = getManga.awaitAll()
             val sourceManager: SourceManager = Injekt.get()
-            val downloadProvider = DownloadProvider(activity!!)
+            val downloadProvider = DownloadProvider(appContext)
             var foldersCleared = 0
             val sources = sourceManager.getOnlineSources()
 
@@ -440,19 +443,19 @@ class SettingsAdvancedController : SettingsLegacyController() {
                     foldersCleared += downloadManager.cleanupChapters(chapterList, manga, source, removeRead, removeNonFavorite)
                 }
             }
-            launchUI {
-                val activity = activity ?: return@launchUI
+            withUIContext {
+                val act = activity ?: return@withUIContext
                 val cleanupString =
                     if (foldersCleared == 0) {
-                        activity.getString(MR.strings.no_folders_to_cleanup)
+                        act.getString(MR.strings.no_folders_to_cleanup)
                     } else {
-                        activity.getString(
+                        act.getString(
                             MR.plurals.cleanup_done,
                             foldersCleared,
                             foldersCleared,
                         )
                     }
-                activity.toast(cleanupString, Toast.LENGTH_LONG)
+                act.toast(cleanupString, Toast.LENGTH_LONG)
             }
         }
     }
@@ -473,9 +476,5 @@ class SettingsAdvancedController : SettingsLegacyController() {
             Logger.e(e) { "Unable to delete WebView data" }
             activity?.toast(MR.strings.cache_delete_error)
         }
-    }
-
-    private companion object {
-        private var job: Job? = null
     }
 }

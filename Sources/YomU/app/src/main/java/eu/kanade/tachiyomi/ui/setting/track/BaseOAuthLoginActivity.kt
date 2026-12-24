@@ -31,7 +31,9 @@ abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
             ),
         )
 
-        handleResult(intent.data)
+        if (savedInstanceState == null) {
+            handleResult(intent.data)
+        }
     }
 
     internal fun returnToSettings() {

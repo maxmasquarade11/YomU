@@ -15,7 +15,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.ui.more.stats.StatsHelper.getReadDuration
-import kotlinx.coroutines.runBlocking
+import eu.kanade.tachiyomi.util.system.withIOContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -38,15 +38,26 @@ class StatsPresenter(
     private val getLibraryManga: GetLibraryManga by injectLazy()
     private val getTrack: GetTrack by injectLazy()
 
-    private val libraryMangas = getLibrary()
-    val mangaDistinct = libraryMangas.distinct()
+    var mangaDistinct: List<LibraryManga> = emptyList()
+        private set
 
-    private fun getLibrary(): MutableList<LibraryManga> {
-        return runBlocking { getLibraryManga.await() }.toMutableList()
-    }
+    private var libraryMangas: MutableList<LibraryManga> = mutableListOf()
 
-    fun getTracks(manga: Manga): MutableList<Track> {
-        return runBlocking { getTrack.awaitAllByMangaId(manga.id) }.toMutableList()
+    data class StatsSnapshot(
+        val mangaDistinct: List<LibraryManga>,
+        val mangaTracks: List<Pair<LibraryManga, MutableList<Track>>>,
+        val readDuration: String,
+    )
+
+    suspend fun loadStats(): StatsSnapshot = withIOContext {
+        val loaded = getLibraryManga.await().toMutableList()
+        val distinct = loaded.distinct()
+        val tracks = distinct.map { it to getTrack.awaitAllByMangaId(it.id).toMutableList() }
+        val chaptersTime = handler.awaitOneOrNull { historyQueries.getTotalReadDuration() }?.sum?.toLong()
+        val duration = chaptersTime.getReadDuration(prefs.context.getString(MR.strings.none))
+        libraryMangas = loaded
+        mangaDistinct = distinct
+        StatsSnapshot(distinct, tracks, duration)
     }
 
     fun getLoggedTrackers(): List<TrackService> {
@@ -83,12 +94,5 @@ class StatsPresenter(
     fun get10PointScore(track: Track): Float? {
         val service = trackManager.getService(track.sync_id)
         return service?.get10PointScore(track.score)
-    }
-
-    fun getReadDuration(): String {
-        val chaptersTime = runBlocking {
-            handler.awaitOneOrNull { historyQueries.getTotalReadDuration() }?.sum?.toLong()
-        }
-        return chaptersTime.getReadDuration(prefs.context.getString(MR.strings.none))
     }
 }
