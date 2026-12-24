@@ -116,12 +116,6 @@ class SettingsAdvancedController : SettingsLegacyController() {
         preferenceCategory {
             titleRes = MR.strings.diagnostics
 
-            switchPreference {
-                bindTo(basePreferences.crashReport())
-                titleRes = MR.strings.send_crash_report
-                summaryRes = MR.strings.helps_fix_bugs
-            }
-
             preference {
                 key = "dump_crash_logs"
                 titleRes = MR.strings.dump_crash_logs

@@ -46,6 +46,8 @@ internal object ExtensionLoader {
     private const val METADATA_NSFW = "tachiyomi.extension.nsfw"
     private const val METADATA_HAS_README = "tachiyomi.extension.hasReadme"
     private const val METADATA_HAS_CHANGELOG = "tachiyomi.extension.hasChangelog"
+    private const val METADATA_TACHIYOMIX_NAME = "tachiyomix.name"
+    private const val METADATA_TACHIYOMIX_CONTENT_WARNING = "tachiyomix.contentWarning"
     const val LIB_VERSION_MIN = 1.3
     const val LIB_VERSION_MAX = 1.6
 
@@ -327,7 +329,11 @@ internal object ExtensionLoader {
             return LoadResult.Error
         }
 
-        val isNsfw = metaData.getInt(METADATA_NSFW) == 1
+        val resolvedExtName = metaData.getString(METADATA_TACHIYOMIX_NAME)?.takeIf { it.isNotBlank() } ?: extName
+        val isNsfw = isNsfwExtensionMetadata(
+            legacyNsfwInt = metaData.getInt(METADATA_NSFW),
+            contentWarning = metaData.getString(METADATA_TACHIYOMIX_CONTENT_WARNING),
+        )
         if (!loadNsfwSource && isNsfw) {
             Logger.w { "NSFW extension $pkgName not allowed" }
             return LoadResult.Error
@@ -376,7 +382,7 @@ internal object ExtensionLoader {
         }
 
         val extension = Extension.Installed(
-            name = extName,
+            name = resolvedExtName,
             pkgName = pkgName,
             versionName = versionName,
             versionCode = versionCode,
@@ -464,4 +470,10 @@ internal object ExtensionLoader {
         val packageInfo: PackageInfo,
         val isShared: Boolean,
     )
+}
+
+internal fun isNsfwExtensionMetadata(legacyNsfwInt: Int, contentWarning: String?): Boolean {
+    if (legacyNsfwInt == 1) return true
+    return contentWarning.equals("NSFW", ignoreCase = true) ||
+        contentWarning.equals("MIXED", ignoreCase = true)
 }

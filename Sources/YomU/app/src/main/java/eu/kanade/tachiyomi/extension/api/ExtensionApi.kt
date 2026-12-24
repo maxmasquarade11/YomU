@@ -36,10 +36,11 @@ internal class ExtensionApi {
 
     suspend fun findExtensions(): List<Extension.Available> {
         return withIOContext {
-            getExtensionRepo.getAll()
+            val all = getExtensionRepo.getAll()
                 .map { async { getExtensions(it) } }
                 .awaitAll()
                 .flatten()
+            deduplicateExtensions(all)
         }
     }
 
@@ -106,7 +107,16 @@ internal class ExtensionApi {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
         val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
-        val extensionList = store.extensionList ?: return emptyList()
+        val extensionList = store.extensionList ?: run {
+            val listUrl = store.extensionListUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
+            val listResponse = networkService.client
+                .newCall(GET(listUrl))
+                .awaitSuccess()
+            val listBytes = listResponse.body.source().decompressIfGzipped().use {
+                it.readByteArrayLimited(MAX_INDEX_BYTES)
+            }
+            protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(listBytes)
+        }
 
         return extensionList
             .toAvailableExtensions(repoBaseUrl)
@@ -180,7 +190,7 @@ internal class ExtensionApi {
     }
 
     private fun ExtensionJsonObject.extractLibVersion(): Double {
-        return version.substringBeforeLast('.').toDouble()
+        return version.substringBeforeLast('.').toDoubleOrNull() ?: 0.0
     }
 
     /**
@@ -215,3 +225,10 @@ private data class ExtensionJsonObject(
     val hasChangelog: Int = 0,
     val sources: List<Extension.AvailableSource>?,
 )
+
+internal fun deduplicateExtensions(extensions: List<Extension.Available>): List<Extension.Available> {
+    return extensions
+        .groupBy { it.pkgName }
+        .values
+        .map { candidates -> candidates.maxBy { it.versionCode } }
+}

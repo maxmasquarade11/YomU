@@ -189,7 +189,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
     private fun getPageHolder(page: ReaderPage): PagerPageHolder? =
         pager.children
             .filterIsInstance(PagerPageHolder::class.java)
-            .firstOrNull { it.item.first.index == page.index || it.item.second?.index == page.index }
+            .firstOrNull { it.item.first == page || it.item.second == page }
 
     /**
      * Called when a new page (either a [ReaderPage] or [ChapterTransition]) is marked as active
@@ -313,7 +313,10 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         if (!hasMoved) {
             activity.isScrollingThroughPagesOrChapters = true
             chapters.currChapter.pages?.let { pages ->
-                moveToPage(pages[chapters.currChapter.requestedPage], false)
+                val targetPage = pages.getOrNull(chapters.currChapter.requestedPage) ?: pages.lastOrNull()
+                if (targetPage != null) {
+                    moveToPage(targetPage, false)
+                }
             }
             activity.isScrollingThroughPagesOrChapters = false
         }
@@ -355,7 +358,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         if (pager.visibility == View.GONE) {
             Logger.d { "Pager first layout" }
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[chapters.currChapter.requestedPage])
+            val targetPage = pages.getOrNull(chapters.currChapter.requestedPage) ?: pages.lastOrNull() ?: return
+            moveToPage(targetPage)
             pager.isVisible = true
         }
         activity.invalidateOptionsMenu()

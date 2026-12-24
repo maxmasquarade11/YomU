@@ -66,19 +66,25 @@ suspend fun syncChaptersWithSource(
     // Chapters whose metadata have changed.
     val toChange = mutableListOf<ChapterUpdate>()
 
+    val sourceChapterUrls = HashSet<String>(sourceChapters.size)
+    for (sourceChapter in sourceChapters) {
+        sourceChapterUrls.add(sourceChapter.url)
+    }
+    val dbChapterByUrl = HashMap<String, Chapter>(dbChapters.size)
+    for (dbChapter in dbChapters) {
+        dbChapterByUrl.putIfAbsent(dbChapter.url, dbChapter)
+    }
     val duplicates = dbChapters.groupBy { it.url }
         .filter { it.value.size > 1 }
         .flatMap { (_, chapters) ->
             chapters.drop(1)
         }
     val notInSource = dbChapters.filterNot { dbChapter ->
-        sourceChapters.any { sourceChapter ->
-            dbChapter.url == sourceChapter.url
-        }
+        dbChapter.url in sourceChapterUrls
     }
     val toDelete = duplicates + notInSource
 
-    val managedUrls = mutableListOf<String>()
+    val managedUrls = HashSet<String>(sourceChapters.size)
 
     for (sourceChapter in sourceChapters) {
         val chapter = sourceChapter
@@ -90,7 +96,7 @@ suspend fun syncChaptersWithSource(
         }
         chapter.chapter_number = ChapterRecognition.parseChapterNumber(chapter.name, manga.title, chapter.chapter_number)
 
-        val dbChapter = dbChapters.find { it.url == chapter.url }
+        val dbChapter = dbChapterByUrl[chapter.url]
 
         // Add the chapter if not in db already, or update if the metadata changed.
         if (dbChapter == null) {
@@ -174,13 +180,15 @@ suspend fun syncChaptersWithSource(
         updateChapter.awaitAll(toChange)
     }
 
-    // Fix order in source.
+    // Fix order in source only for chapters whose order actually changed.
     handler.await(inTransaction = true) {
         sourceChapters.forEach { chapter ->
-            if (chapter.manga_id == null) return@forEach
+            val mangaId = chapter.manga_id ?: return@forEach
+            val existingOrder = dbChapterByUrl[chapter.url]?.source_order
+            if (existingOrder == chapter.source_order) return@forEach
             chaptersQueries.fixSourceOrder(
                 url = chapter.url,
-                mangaId = chapter.manga_id!!,
+                mangaId = mangaId,
                 sourceOrder = chapter.source_order.toLong(),
             )
         }

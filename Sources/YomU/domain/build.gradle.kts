@@ -25,6 +25,14 @@ kotlin {
     }
 }
 
+dependencies {
+    testRuntimeOnly(libs.bundles.test.runtime)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
 android {
     namespace = "yokai.domain"
 

@@ -2015,6 +2015,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private inner class ReaderConfig {
 
         var showNewChapter = false
+        private var customBrightnessJob: Job? = null
+        private var colorFilterJob: Job? = null
 
         /**
          * Initializes the reader subscriptions.
@@ -2135,8 +2137,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
          * Sets the custom brightness overlay according to [enabled].
          */
         private fun setCustomBrightness(enabled: Boolean) {
+            customBrightnessJob?.cancel()
+            customBrightnessJob = null
             if (enabled) {
-                preferences.customBrightnessValue().changes()
+                customBrightnessJob = preferences.customBrightnessValue().changes()
                     .sample(100)
                     .onEach { setCustomBrightnessValue(it) }
                     .launchIn(scope)
@@ -2149,8 +2153,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
          * Sets the color filter overlay according to [enabled].
          */
         private fun setColorFilter(enabled: Boolean) {
+            colorFilterJob?.cancel()
+            colorFilterJob = null
             if (enabled) {
-                preferences.colorFilterValue().changes()
+                colorFilterJob = preferences.colorFilterValue().changes()
                     .sample(100)
                     .onEach { setColorFilterValue(it) }
                     .launchIn(scope)

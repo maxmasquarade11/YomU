@@ -235,7 +235,7 @@
              ("Группировать", "Обновления") wrapped to two lines, which also doubled the height of the
              whole tab row. "auto" keeps the current equal-width look when the labels fit and falls
              back to scrolling when they don't, so nothing wraps. -->
-        <item name="tabMode">fixed</item>
+        <item name="tabMode">auto</item>
         <item name="tabIndicatorAnimationMode">elastic</item>
         <item name="tabIndicatorFullWidth">true</item>
     </style>

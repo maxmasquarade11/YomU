@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -91,6 +93,7 @@ fun ThemeItem(theme: Themes, isDarkTheme: Boolean, selected: Boolean, onClick: (
 
 @Composable
 private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, onClick: () -> Unit) {
+    val themeName = stringResource(if (contextTheme.isDarkTheme) contextTheme.theme.darkNameRes else contextTheme.theme.nameRes)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(110.dp)) {
         ThemePreviewItem(
             contextTheme.colorScheme,
@@ -98,10 +101,11 @@ private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, onClic
             selectedColor = MaterialTheme.colorScheme.primary,
             contextTheme.isThemeMatchesApp,
             onClick,
+            themeName = themeName,
         )
 
         Text(
-            text = stringResource(if (contextTheme.isDarkTheme) contextTheme.theme.darkNameRes else contextTheme.theme.nameRes),
+            text = themeName,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -115,6 +119,7 @@ fun ThemePreviewItem(
     selectedColor: Color,
     themeMatchesApp: Boolean,
     onClick: () -> Unit,
+    themeName: String? = null,
 ) {
     val targetBorderColor = when {
         themeMatchesApp && selected -> colorScheme.primary
@@ -141,6 +146,11 @@ fun ThemePreviewItem(
         modifier = Modifier
             .height(180.dp)
             .fillMaxWidth()
+            .semantics {
+                if (!themeName.isNullOrBlank()) {
+                    contentDescription = themeName
+                }
+            }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

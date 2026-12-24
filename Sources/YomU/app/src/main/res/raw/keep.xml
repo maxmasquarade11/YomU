@@ -2,4 +2,4 @@
 <!-- AGP 9 enables optimized resource shrinking by default, which would strip the
      AboutLibraries JSON that is loaded at runtime from R.raw.aboutlibraries. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/aboutlibraries" />
+    tools:keep="@raw/aboutlibraries,@drawable/ic_flag_*" />

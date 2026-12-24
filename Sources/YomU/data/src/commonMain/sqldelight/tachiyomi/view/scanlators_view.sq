@@ -2,7 +2,7 @@
 CREATE VIEW scanlators_view AS
 SELECT S.* FROM (
     WITH RECURSIVE split(seq, _id, name, str) AS (
-        SELECT 0, mangas._id, NULL, mangas.filtered_scanlators||' [.] ' FROM mangas WHERE mangas._id
+        SELECT 0, mangas._id, NULL, mangas.filtered_scanlators||' [.] ' FROM mangas WHERE mangas._id AND mangas.filtered_scanlators IS NOT NULL
         UNION ALL SELECT
             seq+1,
             _id,

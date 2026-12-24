@@ -14,7 +14,7 @@
         android:paddingTop="14dp"
         android:paddingEnd="16dp"
         android:paddingBottom="6dp"
-        android:textColor="?attr/colorPrimary"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp"
         android:fontFamily="sans-serif-medium"
         tools:text="Russian" />

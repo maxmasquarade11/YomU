@@ -25,9 +25,6 @@ class SourceAdapter(val controller: BrowseController) :
 
     val sourceListener: SourceListener = controller
 
-    val enabledLanguages: Set<String>
-        get() = Injekt.get<PreferencesHelper>().enabledLanguages().get()
-
     val extensionManager = controller.presenter.extensionManager
 
     class CachedColors(context: Context) {

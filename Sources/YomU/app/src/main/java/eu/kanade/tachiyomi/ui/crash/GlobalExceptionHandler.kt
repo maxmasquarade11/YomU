@@ -50,7 +50,7 @@ class GlobalExceptionHandler private constructor(
             exception is LinkageError &&
             exception !is ExceptionInInitializerError
         ) {
-            persistCrashReport(thread, exception)
+            persistCrashReport(thread, exception, fileName = "last_recovered_error.txt")
             Logger.e(exception) { "Recovered from a background LinkageError (likely an outdated extension/source)" }
             Handler(Looper.getMainLooper()).post {
                 applicationContext.toast(
@@ -65,7 +65,7 @@ class GlobalExceptionHandler private constructor(
             // milliseconds later, and the rolling log writer may still have this line buffered.
             // Crashlytics is disabled in this fork, so this file is the only post-mortem artifact
             // left on the device.
-            persistCrashReport(thread, exception)
+            persistCrashReport(thread, exception, fileName = "last_recovered_error.txt")
             Logger.e(exception)
             launchActivity(applicationContext, activityToBeLaunched, exception)
             exitProcess(0)
@@ -87,11 +87,11 @@ class GlobalExceptionHandler private constructor(
      * Deliberately swallowed: this runs inside the uncaught-exception handler, and an exception
      * here would turn a reported crash into a silent process kill.
      */
-    private fun persistCrashReport(thread: Thread, exception: Throwable) {
+    private fun persistCrashReport(thread: Thread, exception: Throwable, fileName: String = "last_crash.txt") {
         try {
             val dir = File(applicationContext.filesDir, "crash")
             dir.mkdirs()
-            File(dir, "last_crash.txt").writeText(
+            File(dir, fileName).writeText(
                 buildString {
                     append("time=").append(System.currentTimeMillis()).append('\n')
                     append("thread=").append(thread.name).append('\n')

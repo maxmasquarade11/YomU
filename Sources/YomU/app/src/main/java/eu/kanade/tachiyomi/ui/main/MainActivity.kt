@@ -1012,7 +1012,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     private fun saveExtras() {
         mangaShortcutManager.updateShortcuts(this)
-        MangaCoverMetadata.savePrefs()
+        lifecycleScope.launchIO {
+            MangaCoverMetadata.savePrefs()
+        }
     }
 
     private fun checkForAppUpdates() {

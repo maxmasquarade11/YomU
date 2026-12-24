@@ -117,7 +117,7 @@ class ReaderViewModel(
 
     private val downloadProvider = DownloadProvider(preferences.context)
 
-    private val eventChannel = Channel<Event>()
+    private val eventChannel = Channel<Event>(Channel.BUFFERED)
     val eventFlow = eventChannel.receiveAsFlow()
 
     /**
@@ -422,14 +422,12 @@ class ReaderViewModel(
         )
 
         withUIContext {
-            mutableState.update {
-                // Add new references first to avoid unnecessary recycling
-                newChapters.ref()
-                it.viewerChapters?.unref()
-
-                chapterToDownload = deleteChapterFromDownloadQueue(newChapters.currChapter)
-                it.copy(viewerChapters = newChapters)
-            }
+            val previousChapters = state.value.viewerChapters
+            // Add new references first to avoid unnecessary recycling
+            newChapters.ref()
+            mutableState.update { it.copy(viewerChapters = newChapters) }
+            previousChapters?.unref()
+            chapterToDownload = deleteChapterFromDownloadQueue(newChapters.currChapter)
         }
         return newChapters
     }
@@ -439,6 +437,8 @@ class ReaderViewModel(
      */
     suspend fun loadChapter(chapter: ReaderChapter): Int? {
         val loader = loader ?: return -1
+        loadChapterJob?.cancel()
+        loadChapterJob = null
 
         Logger.d { "Loading adjacent ${chapter.chapter.url}" }
         var lastPage: Int? = chapter.chapter.last_page_read
@@ -924,6 +924,7 @@ class ReaderViewModel(
 
         // Copy file in background.
         viewModelScope.launchNonCancellableIO {
+            page.chapter.ref()
             try {
                 val file = saveImage(page, destDir, manga)
                 DiskUtil.scanMedia(context, file)
@@ -932,6 +933,8 @@ class ReaderViewModel(
             } catch (e: Exception) {
                 notifier.onError(e.message)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Error(e)))
+            } finally {
+                page.chapter.unref()
             }
         }
     }
@@ -954,6 +957,9 @@ class ReaderViewModel(
             val notifier = SaveImageNotifier(context.localeContext)
             notifier.onClear()
 
+            firstPage.chapter.ref()
+            val refSecond = secondPage.chapter != firstPage.chapter
+            if (refSecond) secondPage.chapter.ref()
             try {
                 val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
                 DiskUtil.scanMedia(context, file)
@@ -962,6 +968,9 @@ class ReaderViewModel(
             } catch (e: Exception) {
                 notifier.onError(e.message)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Error(e)))
+            } finally {
+                firstPage.chapter.unref()
+                if (refSecond) secondPage.chapter.unref()
             }
         }
     }
@@ -979,6 +988,7 @@ class ReaderViewModel(
         val context = Injekt.get<Application>()
 
         viewModelScope.launchNonCancellableIO {
+            page.chapter.ref()
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
                     ?: return@launchNonCancellableIO
@@ -987,6 +997,8 @@ class ReaderViewModel(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.e(e) { "Failed to share image" }
+            } finally {
+                page.chapter.unref()
             }
         }
     }
@@ -998,6 +1010,9 @@ class ReaderViewModel(
             val manga = manga ?: return@launchNonCancellableIO
             val context = Injekt.get<Application>()
 
+            firstPage.chapter.ref()
+            val refSecond = secondPage.chapter != firstPage.chapter
+            if (refSecond) secondPage.chapter.ref()
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
                     ?: return@launchNonCancellableIO
@@ -1005,6 +1020,9 @@ class ReaderViewModel(
                 eventChannel.send(Event.ShareImage(file, firstPage, secondPage))
             } catch (e: Exception) {
                 Logger.e(e) { "Failed to share merged image" }
+            } finally {
+                firstPage.chapter.unref()
+                if (refSecond) secondPage.chapter.unref()
             }
         }
     }

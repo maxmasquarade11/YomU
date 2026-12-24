@@ -65,8 +65,8 @@ val supportedAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 //     keystore.properties (storeFile=yomu.jks, storePassword=..., keyAlias=yomu, keyPassword=...)
 // Lookup order: `-PyomuSigningDir=...` / `YOMU_SIGNING_DIR`, then the project root and parent
 // directories (`keystore.properties` or `signing/yomu/keystore.properties`).
-// If absent, the release build falls back to the debug key so `assembleStandardRelease`
-// still produces an installable APK.
+// If absent, release packaging tasks fail unless `-PyomuAllowDebugReleaseSigning=true` is passed
+// (which falls back to the debug key for local CI/R8 verification).
 fun findKeystoreProperties(): File? {
     val explicit = providers.gradleProperty("yomuSigningDir").orNull?.takeIf { it.isNotBlank() }
         ?: System.getenv("YOMU_SIGNING_DIR")?.takeIf { it.isNotBlank() }
@@ -118,7 +118,6 @@ android {
         versionCode = 4
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        multiDexEnabled = true
 
         buildConfigField("String", "COMMIT_COUNT", "\"${commitCount}\"")
         buildConfigField("String", "BETA_COUNT", "\"${betaCount}\"")
@@ -156,8 +155,12 @@ android {
             val hasReleaseKeystore = keystorePropsFile != null && keystoreFile?.exists() == true
             val allowDebugReleaseSigning = providers.gradleProperty("yomuAllowDebugReleaseSigning")
                 .orNull?.toBoolean() == true
-            val releaseTaskRequested = gradle.startParameter.taskNames.any {
-                it.contains("Release", ignoreCase = true)
+            val releaseTaskRequested = gradle.startParameter.taskNames.any { raw ->
+                val task = raw.substringAfterLast(':').lowercase()
+                task == "assemble" ||
+                    task == "build" ||
+                    ((task.startsWith("assemble") || task.startsWith("bundle") || task.startsWith("package")) &&
+                        task.contains("release"))
             }
             if (!hasReleaseKeystore && !allowDebugReleaseSigning && releaseTaskRequested) {
                 throw GradleException(
@@ -291,8 +294,6 @@ dependencies {
 
     // HTML parser
     implementation(libs.jsoup)
-
-    implementation(libs.play.services.gcm)
 
     // Database
     implementation(libs.sqlite.android)
