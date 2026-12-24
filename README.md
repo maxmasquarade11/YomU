@@ -142,6 +142,7 @@ LICENSE, NOTICE                License and third-party notices
 </details>
 
 > [!NOTE]
+> - AI and neural-network tools are openly used in the development of YomU; this is not hidden, and changes are reviewed and tested before release.
 > - Some third-party native libraries use 4 KB ELF alignment. 16 KB page-size devices are not qualified.
 > - YomU is built on the open-source Tachiyomi/Mihon ecosystem. Extensions and sources belong to their respective authors; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
