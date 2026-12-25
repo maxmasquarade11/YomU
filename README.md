@@ -75,7 +75,14 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 
 ## Download
 
-Download the universal APK from [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest) (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
+Latest release: **YomU 1.0.6** (`2026-12-25`, `versionCode 7`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
+
+| File | Size | SHA-256 | Notes |
+|---|---|---|---|
+| `YomU-1.0.6-arm64-v8a.apk` | `24,445,208` bytes | `3282da911b09f21320070a276f362ddff22257dabe564aeed34009b2487ca021` | Recommended for modern 64-bit ARM devices |
+| `YomU-1.0.6-universal.apk` | `62,771,740` bytes | `5fe8e62e40c6782f7d30d7d9ce98b20bc0724b87a1cb7ae1aa1400c15e9cea87` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
+
+Verify downloads against `SHA256SUMS.txt` attached to the release and the signing certificate documented in [SECURITY.md](SECURITY.md) (V2 SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`).
 
 ```bash
 adb install -r YomU-1.0.6-universal.apk

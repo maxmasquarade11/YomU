@@ -2,6 +2,32 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.6 — 2026-12-25
+
+### Added
+- In-app indicators for available app updates: More menu badge dot, Settings update row, and reactive `About` update button.
+- Alternative-source chapter mentions under manga cards and an interactive Migrate/Open/Dismiss source picker in **Recents → Updates** (without inserting into the DB before opening).
+- Typed `tachiyomix 1.6` manifest metadata parsing (`tachiyomix.extensionLib`, `tachiyomix.contentWarning` integer `0`/`1`/`2` and enum strings) and Keiyoushi `index.json` repository fallback.
+- Repository social preview banner (`assets/social-preview.png`, `1280×640`).
+
+### Security
+- Extension APK signing-certificate SHA-256 verification against repository `signingKey` before installation (mismatched APKs are deleted and rejected).
+- Persisted MyAnimeList OAuth PKCE verifier across process death.
+
+### Fixed & Improved
+- Fixed Better Source banner visibility across tablet layouts (`sw600dp`), detached ViewHolders, filtered chapter lists, non-enabled same-language sources, and flaky network responses (raised timeout to `12 s` and avoided negative caching on failures).
+- Fixed `SearchActivity` startup crash (`IllegalStateException: Fragment AndroidXLifecycleHandlerImpl not attached to Activity`) in `GlobalSearchController.onViewCreated`, skipped redundant extension intent resolution when `extensionFilter` is set, and ignored blank/schemeless URIs in `extensionIntentForText`.
+- Tightened vertical spacing between genre chips in the manga details header and compacted the `Less` button padding.
+- Added SQLite indexes migration `30.sqm` (`mangas_categories`, `chapters.url`, `history.history_last_read`).
+- Pruned `ChapterLoader` mutex map when exceeding 32 entries, fixed `.nomedia` creation in the renamed download directory, and prevented display resolution downgrades when switching refresh rates.
+- Removed the `Beta` tag from `Source repos`, polished Russian localization strings (`Поиск: %1$s`, `Обновлено до v%1$s`), updated Conductor to `4.0.0-preview5`, and fixed the broken Tachiyomi link in READMEs.
+
+### Artifacts & Verification
+- `versionCode`: `7` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.6-arm64-v8a.apk`: `24445208` bytes · SHA-256: `3282da911b09f21320070a276f362ddff22257dabe564aeed34009b2487ca021`
+- `YomU-1.0.6-universal.apk`: `62771740` bytes · SHA-256: `5fe8e62e40c6782f7d30d7d9ce98b20bc0724b87a1cb7ae1aa1400c15e9cea87`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
+
 ## 1.0.5
 
 ### Added
