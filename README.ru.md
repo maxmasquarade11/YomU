@@ -78,7 +78,7 @@ YomU — читалка манги, манхвы и комиксов для Andr
 Универсальный APK доступен в [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest) (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
 
 ```bash
-adb install -r YomU-1.0.5-universal.apk
+adb install -r YomU-1.0.6-universal.apk
 ```
 
 История изменений: [CHANGELOG.ru.md](CHANGELOG.ru.md) · [CHANGELOG.md](CHANGELOG.md)
@@ -88,7 +88,7 @@ adb install -r YomU-1.0.5-universal.apk
 <details>
 <summary><b>Как YomU связан с Tachiyomi, Mihon, TachiyomiJ2K и Keiyoushi?</b></summary>
 
-YomU — независимый форк с открытым исходным кодом в линейке [Tachiyomi](https://github.com/tachiyomiorg/tachiyomi), [Mihon](https://github.com/mihonapp/mihon) и [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K). Проект **не аффилирован и не поддерживается** командами Tachiyomi, Mihon, TachiyomiJ2K или Keiyoushi. Расширения и сторонние источники принадлежат их авторам.
+YomU — независимый форк с открытым исходным кодом в линейке Tachiyomi, [Mihon](https://mihon.app) и [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K). Проект **не аффилирован и не поддерживается** командами Tachiyomi, Mihon, TachiyomiJ2K или Keiyoushi, а также не связан с другими приложениями или репозиториями под названием «Yomu». Расширения и сторонние источники принадлежат их авторам.
 
 </details>
 

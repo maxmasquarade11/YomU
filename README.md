@@ -78,7 +78,7 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 Download the universal APK from [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest) (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
 
 ```bash
-adb install -r YomU-1.0.5-universal.apk
+adb install -r YomU-1.0.6-universal.apk
 ```
 
 Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.md)
@@ -88,7 +88,7 @@ Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.
 <details>
 <summary><b>How is YomU related to Tachiyomi, Mihon, TachiyomiJ2K, and Keiyoushi?</b></summary>
 
-YomU is an independent open-source fork in the [Tachiyomi](https://github.com/tachiyomiorg/tachiyomi), [Mihon](https://github.com/mihonapp/mihon), and [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K) lineage. It is **not affiliated with, endorsed by, or maintained by** Tachiyomi, Mihon, TachiyomiJ2K, or Keiyoushi. Extensions and third-party sources belong to their respective authors.
+YomU is an independent open-source fork in the Tachiyomi, [Mihon](https://mihon.app), and [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K) lineage. It is **not affiliated with, endorsed by, or maintained by** Tachiyomi, Mihon, TachiyomiJ2K, or Keiyoushi, nor related to other apps or repositories named "Yomu". Extensions and third-party sources belong to their respective authors.
 
 </details>
 
