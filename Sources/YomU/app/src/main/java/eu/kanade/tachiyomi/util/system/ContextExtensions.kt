@@ -174,7 +174,11 @@ fun Context.withOriginalWidth(): Context {
 }
 
 fun Context.extensionIntentForText(text: String): Intent? {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(text))
+    val trimmed = text.trim()
+    if (trimmed.isBlank()) return null
+    val uri = Uri.parse(trimmed)
+    if (uri.scheme.isNullOrBlank()) return null
+    val intent = Intent(Intent.ACTION_VIEW, uri)
     val info = packageManager.queryIntentActivitiesCompat(intent, PackageManager.MATCH_ALL)
         .firstOrNull {
             try {

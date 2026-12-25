@@ -131,10 +131,13 @@ class SearchActivity : MainActivity() {
                 // Get the search query provided in extras, and if not null, perform a global search with it.
                 val query = intent.getStringExtra(SearchManager.QUERY) ?: intent.getStringExtra(Intent.EXTRA_TEXT)
                 if (!query.isNullOrEmpty()) {
-                    extensionIntentForText(query)?.let {
-                        startActivity(it)
-                        finish()
-                        return true
+                    extensionIntentForText(query)?.let { extIntent ->
+                        try {
+                            startActivity(extIntent)
+                            finish()
+                            return true
+                        } catch (_: Exception) {
+                        }
                     }
                     router.replaceTopController(GlobalSearchController(query).withFadeTransaction())
                 } else {

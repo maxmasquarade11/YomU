@@ -178,9 +178,7 @@ open class GlobalSearchController(
 
         setOnQueryTextChangeListener(activityBinding?.searchToolbar?.searchView, onlyOnSubmit = true, hideKbOnSubmit = true) {
             // try to handle the query as a manga URL
-            applicationContext?.extensionIntentForText(it ?: "")?.let {
-                startActivity(it)
-            }
+            tryOpenExtensionIntent(it ?: "")
             presenter.search(it ?: "")
             setTitle() // Update toolbar title
             true
@@ -242,8 +240,19 @@ open class GlobalSearchController(
         }
 
         // try to handle the query as a manga URL
-        applicationContext?.extensionIntentForText(presenter.query)?.let {
-            startActivity(it)
+        if (shouldResolveExtensionIntentOnViewCreated(presenter.query, extensionFilter)) {
+            tryOpenExtensionIntent(presenter.query)
+        }
+    }
+
+    private fun tryOpenExtensionIntent(query: String): Boolean {
+        val hostActivity = activity ?: return false
+        val intent = hostActivity.extensionIntentForText(query) ?: return false
+        return try {
+            hostActivity.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -316,3 +325,8 @@ open class GlobalSearchController(
         getHolder(source)?.setImage(manga)
     }
 }
+
+internal fun shouldResolveExtensionIntentOnViewCreated(
+    query: String?,
+    extensionFilter: String?,
+): Boolean = !query.isNullOrBlank() && extensionFilter == null
