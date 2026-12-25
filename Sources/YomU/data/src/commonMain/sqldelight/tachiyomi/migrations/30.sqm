@@ -1,0 +1,4 @@
+CREATE INDEX IF NOT EXISTS mangas_categories_manga_id_index ON mangas_categories(manga_id);
+CREATE INDEX IF NOT EXISTS mangas_categories_category_id_index ON mangas_categories(category_id);
+CREATE INDEX IF NOT EXISTS chapters_url_index ON chapters(url);
+CREATE INDEX IF NOT EXISTS history_last_read_index ON history(history_last_read);

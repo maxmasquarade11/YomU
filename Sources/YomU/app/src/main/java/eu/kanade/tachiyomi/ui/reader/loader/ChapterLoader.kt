@@ -37,46 +37,52 @@ class ChapterLoader(
     suspend fun loadChapter(chapter: ReaderChapter) {
         val lockKey = chapter.chapter.id ?: System.identityHashCode(chapter).toLong()
         val mutex = chapterMutexes.computeIfAbsent(lockKey) { Mutex() }
-        mutex.withLock {
-            if (chapterIsReady(chapter)) {
-                return
-            }
-
-            chapter.state = ReaderChapter.State.Loading
-            withIOContext {
-                Logger.d { "Loading pages for ${chapter.chapter.name}" }
-                try {
-                    // chapterIsReady() is false here whenever state is Error (even with a pageLoader
-                    // still assigned) or Wait, so a failed/interrupted attempt reaches this point again
-                    // on retry/preload without ever going through ReaderChapter.unref(). Without this,
-                    // getPageLoader() below builds a brand-new loader and chapter.pageLoader is simply
-                    // overwritten — the old ArchivePageLoader/EpubPageLoader's open archive handle (or
-                    // HttpPageLoader's download scope/queue) is never told to recycle(). On a chapter
-                    // that keeps failing (flaky connection, corrupt archive entry) each retry leaks
-                    // another open file handle, and enough of those crashes the app outright.
-                    chapter.pageLoader?.recycle()
-
-                    val loader = getPageLoader(chapter)
-                    chapter.pageLoader = loader
-
-                    val pages = loader.getPages()
-                        .onEach { it.chapter = chapter }
-
-                    if (pages.isEmpty()) {
-                        throw Exception(context.getString(MR.strings.no_pages_found))
-                    }
-
-                    // If the chapter is partially read, set the starting page to the last the user read
-                    // otherwise use the requested page.
-                    if (!chapter.chapter.read) {
-                        chapter.requestedPage = chapter.chapter.last_page_read
-                    }
-
-                    chapter.state = ReaderChapter.State.Loaded(pages)
-                } catch (e: Throwable) {
-                    chapter.state = ReaderChapter.State.Error(e)
-                    throw e
+        try {
+            mutex.withLock {
+                if (chapterIsReady(chapter)) {
+                    return
                 }
+
+                chapter.state = ReaderChapter.State.Loading
+                withIOContext {
+                    Logger.d { "Loading pages for ${chapter.chapter.name}" }
+                    try {
+                        // chapterIsReady() is false here whenever state is Error (even with a pageLoader
+                        // still assigned) or Wait, so a failed/interrupted attempt reaches this point again
+                        // on retry/preload without ever going through ReaderChapter.unref(). Without this,
+                        // getPageLoader() below builds a brand-new loader and chapter.pageLoader is simply
+                        // overwritten — the old ArchivePageLoader/EpubPageLoader's open archive handle (or
+                        // HttpPageLoader's download scope/queue) is never told to recycle(). On a chapter
+                        // that keeps failing (flaky connection, corrupt archive entry) each retry leaks
+                        // another open file handle, and enough of those crashes the app outright.
+                        chapter.pageLoader?.recycle()
+
+                        val loader = getPageLoader(chapter)
+                        chapter.pageLoader = loader
+
+                        val pages = loader.getPages()
+                            .onEach { it.chapter = chapter }
+
+                        if (pages.isEmpty()) {
+                            throw Exception(context.getString(MR.strings.no_pages_found))
+                        }
+
+                        // If the chapter is partially read, set the starting page to the last the user read
+                        // otherwise use the requested page.
+                        if (!chapter.chapter.read) {
+                            chapter.requestedPage = chapter.chapter.last_page_read
+                        }
+
+                        chapter.state = ReaderChapter.State.Loaded(pages)
+                    } catch (e: Throwable) {
+                        chapter.state = ReaderChapter.State.Error(e)
+                        throw e
+                    }
+                }
+            }
+        } finally {
+            if (chapterMutexes.size > 32) {
+                chapterMutexes.entries.removeIf { !it.value.isLocked }
             }
         }
     }

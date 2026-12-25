@@ -22,7 +22,8 @@ fun selectDisplayModeId(
     val sameRes = modes.filter {
         it.physicalWidth == currentWidth && it.physicalHeight == currentHeight
     }
-    val pool = sameRes.ifEmpty { modes }
+    if (sameRes.isEmpty()) return 0
+    val pool = sameRes
     val target = targetHz.toFloat()
 
     val exactOrNear = pool

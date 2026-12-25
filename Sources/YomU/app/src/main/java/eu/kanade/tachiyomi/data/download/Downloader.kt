@@ -410,7 +410,8 @@ class Downloader(
                 if (!tmpDir.renameTo(chapterDirname)) {
                     throw IOException("Failed to rename download directory to $chapterDirname")
                 }
-                DiskUtil.createNoMediaFile(tmpDir, context)
+                val finalDir = mangaDir.findFile(chapterDirname) ?: tmpDir
+                DiskUtil.createNoMediaFile(finalDir, context)
             }
             cache.addChapter(chapterDirname, mangaDir, download.manga)
 
