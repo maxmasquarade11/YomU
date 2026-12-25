@@ -848,7 +848,12 @@ class MangaDetailsController :
     }
 
     fun updateBetterSourceBanner() {
-        getHeader()?.bindBetterSources()
+        val header = getHeader()
+        if (header != null) {
+            header.bindBetterSources()
+        } else {
+            (if (isTablet) tabletAdapter else adapter)?.notifyItemChanged(0)
+        }
     }
 
     override fun dismissBetterSourceBanner() {

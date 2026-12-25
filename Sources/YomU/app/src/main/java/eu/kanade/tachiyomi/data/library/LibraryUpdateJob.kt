@@ -45,8 +45,12 @@ import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.manga.AltSourceUpdateHint
+import eu.kanade.tachiyomi.ui.manga.encodeAltSourceHints
 import eu.kanade.tachiyomi.ui.manga.encodeNotifiedChapterMap
 import eu.kanade.tachiyomi.ui.manga.findBestTitleMatch
+import eu.kanade.tachiyomi.ui.manga.mergeAltSourceHints
+import eu.kanade.tachiyomi.ui.manga.parseAltSourceHints
 import eu.kanade.tachiyomi.ui.manga.parseNotifiedChapterMap
 import eu.kanade.tachiyomi.ui.manga.selectConfiguredExtraUpdateSources
 import eu.kanade.tachiyomi.ui.manga.shouldNotifyAlternativeChapter
@@ -454,6 +458,29 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         if (mapChanged) {
             preferences.altSourceNotifiedChapters().set(encodeNotifiedChapterMap(notifiedMap))
+        }
+        val nowMs = System.currentTimeMillis()
+        val currentCountsByManga = checkResults
+            .mapNotNull { res -> res.manga.id?.let { id -> id to res.currentCount } }
+            .toMap()
+        val freshHints = checkResults
+            .filter { it.remoteCount > it.currentCount && it.manga.id != null }
+            .map { res ->
+                AltSourceUpdateHint(
+                    mangaId = res.manga.id!!,
+                    mangaTitle = res.manga.title,
+                    sourceId = res.source.id,
+                    sourceName = res.source.name,
+                    remoteChapterCount = res.remoteCount,
+                    currentChapterCount = res.currentCount,
+                    detectedAtMs = nowMs,
+                )
+            }
+        val existingHints = parseAltSourceHints(preferences.altSourceUpdateHints().get())
+        val mergedHints = mergeAltSourceHints(existingHints, freshHints, currentCountsByManga)
+        val encodedHints = encodeAltSourceHints(mergedHints)
+        if (encodedHints != preferences.altSourceUpdateHints().get()) {
+            preferences.altSourceUpdateHints().set(encodedHints)
         }
         if (altUpdates.isNotEmpty()) {
             notifier.showAlternativeSourceUpdatesNotification(altUpdates)

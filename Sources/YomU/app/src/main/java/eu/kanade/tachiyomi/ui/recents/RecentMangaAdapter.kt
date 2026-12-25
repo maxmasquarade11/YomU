@@ -8,7 +8,9 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterHistory
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.preference.changesIn
+import eu.kanade.tachiyomi.ui.manga.AltSourceUpdateHint
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterAdapter
+import eu.kanade.tachiyomi.ui.manga.parseAltSourceHints
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
@@ -36,6 +38,8 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
     var showOutline = uiPreferences.outlineOnCovers().get()
     var sortByFetched = preferences.sortFetchedTime().get()
     var lastUpdatedTime = preferences.libraryUpdateLastTimestamp().get()
+    var altSourceHints: Map<Long, List<AltSourceUpdateHint>> =
+        parseAltSourceHints(preferences.altSourceUpdateHints().get())
     private var collapseGroupedUpdates = preferences.collapseGroupedUpdates().get()
     private var collapseGroupedHistory = preferences.collapseGroupedHistory().get()
     val collapseGrouped: Boolean
@@ -80,6 +84,9 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
                 notifyItemChanged(0)
             }
         }
+        preferences.altSourceUpdateHints().register {
+            altSourceHints = parseAltSourceHints(it)
+        }
     }
 
     fun getItemByChapterId(id: Long): RecentMangaItem? {
@@ -105,6 +112,8 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         fun onCoverClick(position: Int)
         fun onRemoveHistoryClicked(position: Int)
         fun onSubChapterClicked(position: Int, chapter: Chapter, view: View)
+        fun onAltSourceMentionClick(position: Int)
+        fun onAltSourceSummaryClick()
         fun updateExpandedExtraChapters(position: Int, expanded: Boolean)
         fun areExtraChaptersExpanded(position: Int): Boolean
         fun markAsRead(position: Int)

@@ -76,6 +76,7 @@ import eu.kanade.tachiyomi.widget.TriStateCheckBox
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
@@ -600,6 +601,7 @@ class MangaDetailsPresenter(
             enabledLanguages = enabledLanguages,
             hiddenSourceIds = hiddenSourceIds,
             pinnedSourceIds = pinnedSourceIds,
+            preferredSourceIds = preferences.libraryUpdateExtraSources().get(),
         )
         if (candidates.isEmpty()) {
             betterSourceAlternatives = emptyList()
@@ -627,17 +629,26 @@ class MangaDetailsPresenter(
         betterSourceCheckJob?.cancel()
         betterSourceCheckJob = presenterScope.launch(Dispatchers.IO) {
             val semaphore = Semaphore(3)
+            val hadFailures = AtomicBoolean(false)
             val found = candidates.map { candidate ->
                 async {
                     semaphore.withPermit {
                         try {
-                            val page = withTimeoutOrNull(8_000L) {
+                            val page = withTimeoutOrNull(12_000L) {
                                 candidate.getSearchManga(1, queryTitle, candidate.getFilterList())
-                            } ?: return@withPermit null
+                            }
+                            if (page == null) {
+                                hadFailures.set(true)
+                                return@withPermit null
+                            }
                             val matched = findBestTitleMatch(targetTitle, page.mangas) ?: return@withPermit null
-                            val remoteChapters = withTimeoutOrNull(8_000L) {
+                            val remoteChapters = withTimeoutOrNull(12_000L) {
                                 candidate.getChapterList(matched)
-                            } ?: return@withPermit null
+                            }
+                            if (remoteChapters == null) {
+                                hadFailures.set(true)
+                                return@withPermit null
+                            }
                             val count = remoteChapters.size
                             if (count <= currentChapterCount) return@withPermit null
                             val latestNum = remoteChapters.maxOfOrNull { it.chapter_number }?.takeIf { it > 0f }
@@ -651,6 +662,7 @@ class MangaDetailsPresenter(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
+                            hadFailures.set(true)
                             null
                         }
                     }
@@ -658,11 +670,13 @@ class MangaDetailsPresenter(
             }.awaitAll().filterNotNull()
 
             val ranked = rankBetterSourceAlternatives(found, currentChapterCount, pinnedSourceIds)
-            synchronized(betterSourceCache) {
-                betterSourceCache[cacheKey] = CachedBetterSources(System.currentTimeMillis(), ranked)
-                while (betterSourceCache.size > BETTER_SOURCE_CACHE_MAX_SIZE) {
-                    val oldestKey = betterSourceCache.entries.firstOrNull()?.key ?: break
-                    betterSourceCache.remove(oldestKey)
+            if (ranked.isNotEmpty() || !hadFailures.get()) {
+                synchronized(betterSourceCache) {
+                    betterSourceCache[cacheKey] = CachedBetterSources(System.currentTimeMillis(), ranked)
+                    while (betterSourceCache.size > BETTER_SOURCE_CACHE_MAX_SIZE) {
+                        val oldestKey = betterSourceCache.entries.firstOrNull()?.key ?: break
+                        betterSourceCache.remove(oldestKey)
+                    }
                 }
             }
             betterSourceAlternatives = ranked

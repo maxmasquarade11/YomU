@@ -11,6 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -75,6 +78,8 @@ import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.AppUpdateNotifier
 import eu.kanade.tachiyomi.data.updater.AppUpdateResult
+import eu.kanade.tachiyomi.data.updater.PendingAppUpdate
+import eu.kanade.tachiyomi.data.updater.hasAvailablePendingUpdate
 import eu.kanade.tachiyomi.databinding.MainActivityBinding
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -479,6 +484,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         ) { isDownloading, queueState -> isDownloading to queueState.size }
             .onEach { downloadStatusChanged(it.first, it.second) }
             .launchIn(lifecycleScope)
+        if (isUpdaterEnabled) {
+            preferences.pendingUpdateJson().changesIn(lifecycleScope) {
+                updateMoreMenuBadge(binding.toolbar.menu)
+                updateMoreMenuBadge(binding.searchToolbar.menu)
+            }
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayShowCustomEnabled(true)
@@ -1342,6 +1353,34 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         if (canShowFloatingToolbar(controller)) {
             binding.toolbar.menu.removeItem(R.id.action_search)
         }
+        updateMoreMenuBadge(menu)
+        updateMoreMenuBadge(toolbar.menu)
+    }
+
+    private fun updateMoreMenuBadge(menu: Menu?) {
+        val moreItem = menu?.findItem(R.id.action_more) ?: return
+        val hasUpdate = isUpdaterEnabled && hasAvailablePendingUpdate(
+            preferences.pendingUpdateJson().get(),
+            BuildConfig.VERSION_NAME,
+        )
+        moreItem.icon = buildOverflowMoreIcon(hasUpdate)
+    }
+
+    private fun buildOverflowMoreIcon(showBadge: Boolean): Drawable? {
+        val base = contextCompatDrawable(R.drawable.ic_more_vert_24dp)?.mutate() ?: return null
+        base.setTint(getResourceColor(R.attr.actionBarTintColor))
+        if (!showBadge) return base
+        val dotSize = 8.dpToPx
+        val dot = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(getResourceColor(R.attr.colorSecondary))
+            setSize(dotSize, dotSize)
+        }
+        return LayerDrawable(arrayOf(base, dot)).apply {
+            setLayerSize(1, dotSize, dotSize)
+            setLayerGravity(1, Gravity.TOP or Gravity.END)
+            setLayerInsetRelative(1, 0, 1.dpToPx, 1.dpToPx, 0)
+        }
     }
 
     private fun addOrUpdateMenuItem(oldMenuItem: MenuItem, menu: Menu, isVisible: Boolean, currentItemsId: List<Int>, index: Int) {
@@ -1436,6 +1475,16 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     fun showStats() {
         router.pushController(StatsController().withFadeTransaction())
+    }
+
+    fun showPendingUpdateDialog(pending: PendingAppUpdate) {
+        AppUpdateNotifier.releasePageUrl = pending.releaseLink
+        AboutController.NewUpdateDialogController(
+            pending.info,
+            pending.downloadLink,
+            pending.preRelease,
+            pending.downloadDigest,
+        ).showDialog(router)
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {

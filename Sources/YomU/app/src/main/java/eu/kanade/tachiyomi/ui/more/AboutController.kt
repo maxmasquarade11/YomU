@@ -16,12 +16,14 @@ import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
+import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.AppUpdateJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateNotifier
 import eu.kanade.tachiyomi.data.updater.AppUpdateResult
 import eu.kanade.tachiyomi.data.updater.GITHUB_REPO
+import eu.kanade.tachiyomi.data.updater.parseAvailablePendingUpdate
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.addThenInit
@@ -105,17 +107,40 @@ class AboutController : SettingsLegacyController() {
         if (isUpdaterEnabled) {
             preference {
                 key = "pref_check_for_updates"
-                iconRes = R.drawable.ic_refresh_24dp
+                isPersistent = false
                 iconTint = tintColor
-                titleMRes = MR.strings.check_for_updates
-                summary = context.getString(MR.strings.check_for_updates_summary)
-                onClick {
-                    if (activity!!.isOnline()) {
-                        checkVersion()
+
+                fun bindUpdatePref(raw: String) {
+                    val pending = parseAvailablePendingUpdate(raw, BuildConfig.VERSION_NAME)
+                    if (pending != null) {
+                        iconRes = R.drawable.ic_system_update_24dp
+                        title = context.getString(MR.strings.update_available_banner_title, pending.version)
+                        summary = context.getString(MR.strings.update_available_banner_summary)
+                        onClick {
+                            AppUpdateNotifier.releasePageUrl = pending.releaseLink
+                            NewUpdateDialogController(
+                                pending.info,
+                                pending.downloadLink,
+                                pending.preRelease,
+                                pending.downloadDigest,
+                            ).showDialog(router)
+                        }
                     } else {
-                        activity!!.toast(MR.strings.no_network_connection)
+                        iconRes = R.drawable.ic_refresh_24dp
+                        titleMRes = MR.strings.check_for_updates
+                        summary = context.getString(MR.strings.check_for_updates_summary)
+                        onClick {
+                            if (activity?.isOnline() == true) {
+                                checkVersion()
+                            } else {
+                                activity?.toast(MR.strings.no_network_connection)
+                            }
+                        }
                     }
                 }
+
+                bindUpdatePref(preferences.pendingUpdateJson().get())
+                preferences.pendingUpdateJson().changesIn(viewScope) { bindUpdatePref(it) }
             }
             switchPreference {
                 bindTo(preferences.autoCheckAppUpdates())

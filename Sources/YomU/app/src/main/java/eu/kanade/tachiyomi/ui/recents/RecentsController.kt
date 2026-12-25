@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterHistory
 import eu.kanade.tachiyomi.data.database.models.History
+import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.data.download.DownloadJob
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -42,6 +43,8 @@ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.databinding.RecentsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseCoroutineController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
@@ -50,9 +53,16 @@ import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.main.TabbedInterface
+import eu.kanade.tachiyomi.ui.manga.AltSourceUpdateHint
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
+import eu.kanade.tachiyomi.ui.manga.encodeAltSourceHints
+import eu.kanade.tachiyomi.ui.manga.findBestTitleMatch
+import eu.kanade.tachiyomi.ui.manga.parseAltSourceHints
+import eu.kanade.tachiyomi.ui.manga.pruneAltSourceHint
+import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.recents.options.TabbedRecentsOptionsSheet
+import eu.kanade.tachiyomi.ui.source.browse.BrowseSourceController
 import eu.kanade.tachiyomi.ui.source.browse.ProgressItem
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.system.addCheckBoxPrompt
@@ -92,7 +102,12 @@ import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import java.util.Locale
 import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uy.kohesive.injekt.injectLazy
+import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.InsertManga
 import yokai.i18n.*
 import yokai.util.lang.getString
 import android.R as AR
@@ -712,6 +727,126 @@ class RecentsController(bundle: Bundle? = null) :
     override fun onSubChapterClicked(position: Int, chapter: Chapter, view: View) {
         val manga = (adapter.getItem(position) as? RecentMangaItem)?.mch?.manga ?: return
         openChapter(view, manga, chapter)
+    }
+
+    override fun onAltSourceMentionClick(position: Int) {
+        val manga = (adapter.getItem(position) as? RecentMangaItem)?.mch?.manga ?: return
+        val mangaId = manga.id ?: return
+        val hints = adapter.altSourceHints[mangaId].orEmpty()
+        if (hints.isEmpty()) return
+        showAltSourcePickerForManga(mangaId, manga.title, hints)
+    }
+
+    override fun onAltSourceSummaryClick() {
+        val activity = activity ?: return
+        val entries = adapter.altSourceHints.values.filter { it.isNotEmpty() }
+            .sortedBy { it.first().mangaTitle.lowercase(Locale.ROOT) }
+        if (entries.isEmpty()) return
+        val labels = entries.map { list ->
+            val best = list.first()
+            val delta = (best.remoteChapterCount - best.currentChapterCount).coerceAtLeast(1)
+            "${best.mangaTitle} — ${best.sourceName} (+$delta)"
+        }.toTypedArray()
+        activity.materialAlertDialog()
+            .setTitle(activity.getString(MR.strings.alt_source_updates_sheet_title))
+            .setItems(labels) { _, which ->
+                val list = entries.getOrNull(which) ?: return@setItems
+                val first = list.first()
+                showAltSourcePickerForManga(first.mangaId, first.mangaTitle, list)
+            }
+            .setNegativeButton(AR.string.cancel, null)
+            .show()
+    }
+
+    private fun showAltSourcePickerForManga(
+        mangaId: Long,
+        mangaTitle: String,
+        hints: List<AltSourceUpdateHint>,
+    ) {
+        val activity = activity ?: return
+        if (hints.size == 1) {
+            showAltSourceActionDialog(mangaId, mangaTitle, hints.first())
+            return
+        }
+        val labels = hints.map { hint ->
+            val delta = (hint.remoteChapterCount - hint.currentChapterCount).coerceAtLeast(1)
+            activity.getString(
+                MR.strings.more_chapters_option_format,
+                hint.sourceName,
+                hint.remoteChapterCount,
+                delta,
+            )
+        }.toTypedArray()
+        activity.materialAlertDialog()
+            .setTitle(activity.getString(MR.strings.more_chapters_sheet_title))
+            .setItems(labels) { _, which ->
+                val hint = hints.getOrNull(which) ?: return@setItems
+                showAltSourceActionDialog(mangaId, mangaTitle, hint)
+            }
+            .setNegativeButton(AR.string.cancel, null)
+            .show()
+    }
+
+    private fun showAltSourceActionDialog(
+        mangaId: Long,
+        mangaTitle: String,
+        hint: AltSourceUpdateHint,
+    ) {
+        val activity = activity ?: return
+        val prefs = presenter.preferences
+        val sourceManager: SourceManager by injectLazy()
+        val getManga: GetManga by injectLazy()
+        val insertManga: InsertManga by injectLazy()
+
+        activity.materialAlertDialog()
+            .setTitle(mangaTitle)
+            .setMessage(
+                activity.getString(
+                    MR.strings.more_chapters_dialog_message,
+                    hint.sourceName,
+                    hint.remoteChapterCount,
+                    hint.currentChapterCount,
+                ),
+            )
+            .setPositiveButton(activity.getString(MR.strings.migrate)) { _, _ ->
+                PreMigrationController.navigateToMigration(
+                    prefs.skipPreMigration().get(),
+                    router,
+                    listOf(mangaId),
+                    targetSourceIds = listOf(hint.sourceId),
+                )
+            }
+            .setNeutralButton(activity.getString(MR.strings.open_source)) { _, _ ->
+                val source = sourceManager.get(hint.sourceId) as? CatalogueSource ?: return@setNeutralButton
+                viewScope.launch {
+                    val matchedManga = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val search = source.getSearchManga(1, mangaTitle, source.getFilterList()).mangas
+                            val match = findBestTitleMatch(mangaTitle, search) ?: return@runCatching null
+                            getManga.awaitByUrlAndSource(match.url, source.id) ?: run {
+                                val created = Manga.create(match.url, match.title, source.id)
+                                created.copyFrom(match)
+                                created.id = insertManga.await(created)
+                                created
+                            }
+                        }.getOrNull()
+                    }
+                    if (matchedManga != null) {
+                        router.pushController(MangaDetailsController(matchedManga, fromCatalogue = true).withFadeTransaction())
+                    } else {
+                        router.pushController(BrowseSourceController(source, mangaTitle).withFadeTransaction())
+                    }
+                }
+            }
+            .setNegativeButton(activity.getString(MR.strings.action_dismiss)) { _, _ ->
+                val updated = pruneAltSourceHint(
+                    parseAltSourceHints(prefs.altSourceUpdateHints().get()),
+                    mangaId,
+                    hint.sourceId,
+                )
+                prefs.altSourceUpdateHints().set(encodeAltSourceHints(updated))
+            }
+            .show()
     }
 
     override fun areExtraChaptersExpanded(position: Int): Boolean {

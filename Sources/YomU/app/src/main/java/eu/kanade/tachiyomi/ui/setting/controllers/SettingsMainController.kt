@@ -9,7 +9,11 @@ import androidx.preference.PreferenceScreen
 import com.bluelinelabs.conductor.Controller
 import com.bluelinelabs.conductor.RouterTransaction
 import com.bluelinelabs.conductor.changehandler.SimpleSwapChangeHandler
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.preference.changesIn
+import eu.kanade.tachiyomi.data.updater.AppUpdateNotifier
+import eu.kanade.tachiyomi.data.updater.parseAvailablePendingUpdate
 import yokai.i18n.*
 import yokai.util.lang.getString
 import dev.icerock.moko.resources.compose.stringResource
@@ -43,6 +47,38 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
         titleRes = MR.strings.settings
 
         val tintColor = context.getResourceColor(R.attr.colorSecondary)
+
+        if (BuildConfig.INCLUDE_UPDATER) {
+            preference {
+                key = "pref_settings_update_available"
+                isPersistent = false
+                iconRes = R.drawable.ic_system_update_24dp
+                iconTint = tintColor
+
+                fun bindPending(raw: String) {
+                    val pending = parseAvailablePendingUpdate(raw, BuildConfig.VERSION_NAME)
+                    if (pending != null) {
+                        isVisible = true
+                        title = context.getString(MR.strings.update_available_banner_title, pending.version)
+                        summary = context.getString(MR.strings.update_available_banner_summary)
+                        onClick {
+                            AppUpdateNotifier.releasePageUrl = pending.releaseLink
+                            AboutController.NewUpdateDialogController(
+                                pending.info,
+                                pending.downloadLink,
+                                pending.preRelease,
+                                pending.downloadDigest,
+                            ).showDialog(router)
+                        }
+                    } else {
+                        isVisible = false
+                    }
+                }
+
+                bindPending(preferences.pendingUpdateJson().get())
+                preferences.pendingUpdateJson().changesIn(viewScope) { bindPending(it) }
+            }
+        }
 
         preference {
             iconRes = R.drawable.ic_tune_24dp

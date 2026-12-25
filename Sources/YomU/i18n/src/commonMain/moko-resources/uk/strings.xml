@@ -1243,4 +1243,11 @@
     <string name="app_update_behavior">Коли знайдено оновлення</string>
     <string name="update_behavior_ask">Запитувати перед завантаженням</string>
     <string name="whats_new_1_0_5">• Посилено блокування застосунку під час повернення, виключення захищених ключів із резервних копій, перевірку origin у WebView, ліміти відповідей репозиторіїв і конфігурацію TLS\n• Виправлено перегони звільнення сторінок у читалці, фільтрацію сканлейтерів, блокування відновлення копій, скасування міграції та блокуючі виклики в UI\n• Виправлено накладання міток на картках розширень на вузьких екранах і додано дії доступності для плиток джерел\n• Додано вибір додаткових джерел для перевірки оновлень бібліотеки та власний інтервал (1–168 годин)\n• Додано фонову перевірку оновлень застосунку з разовим повідомленням, передачею SHA-256 і режимом «Запитувати перед завантаженням»</string>
+    <string name="update_available_banner_title">Доступне оновлення: v%1$s</string>
+    <string name="update_available_banner_summary">Натисніть, щоб переглянути зміни та встановити</string>
+    <string name="alt_source_update_mention_single">Також у %1$s: +%2$d розд.</string>
+    <string name="alt_source_update_mention_multiple">Більше розділів ще у %1$d джерелах (до +%2$d)</string>
+    <string name="alt_source_updates_banner">Нові розділи в інших джерелах: %1$d</string>
+    <string name="alt_source_updates_sheet_title">Оновлення в інших джерелах</string>
+    <string name="action_dismiss">Приховати</string>
 </resources>

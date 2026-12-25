@@ -8,10 +8,12 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.updater.parseAvailablePendingUpdate
 import yokai.i18n.*
 import yokai.util.lang.getString
 import dev.icerock.moko.resources.compose.stringResource
@@ -98,6 +100,23 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             dismiss()
         }
 
+        val pendingUpdate = parseAvailablePendingUpdate(
+            preferences.pendingUpdateJson().get(),
+            BuildConfig.VERSION_NAME,
+        )
+        if (pendingUpdate != null && BuildConfig.INCLUDE_UPDATER) {
+            binding.updateAvailableItem.isVisible = true
+            binding.updateDivider.isVisible = true
+            binding.updateAvailableItem.text = context.getString(
+                MR.strings.update_available_banner_title,
+                pendingUpdate.version,
+            ).withSubtitle(context, context.getString(MR.strings.update_available_banner_summary))
+            binding.updateAvailableItem.setOnClickListener {
+                dismiss()
+                activity.showPendingUpdateDialog(pendingUpdate)
+            }
+        }
+
         val vName = "v${BuildConfig.VERSION_NAME}".substringBefore("-")
         val newVName = buildSpannedString {
             color(context.getResourceColor(AR.attr.textColorSecondary)) {
@@ -105,6 +124,11 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             }
             if (BuildConfig.BETA) {
                 append("".addBetaTag(context, false))
+            }
+            if (pendingUpdate != null && BuildConfig.INCLUDE_UPDATER) {
+                color(context.getResourceColor(R.attr.colorSecondary)) {
+                    append(" → v${pendingUpdate.version}")
+                }
             }
         }
 

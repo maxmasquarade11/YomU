@@ -246,6 +246,39 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <LinearLayout
+                android:id="@+id/alt_source_mention"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="7dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="6dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_swap_calls_24dp"
+                    app:tint="?attr/colorSecondary" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/alt_source_mention_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorSecondary"
+                    android:textSize="12sp"
+                    tools:text="Also on MangaLib: +3 ch." />
+            </LinearLayout>
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/more_chapters_layout"
                 android:layout_width="match_parent"

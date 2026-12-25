@@ -377,6 +377,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun altSourceNotifiedChapters() = preferenceStore.getStringSet("alt_source_notified_chapters", emptySet())
 
+    fun altSourceUpdateHints() = preferenceStore.getString("alt_source_update_hints_json", "")
+
     fun globalSearchSortByChapters() = preferenceStore.getBoolean(Keys.globalSearchSortByChapters, true)
 
     fun displayRefreshRate() = preferenceStore.getInt(Keys.displayRefreshRate, 0)

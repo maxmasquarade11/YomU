@@ -653,8 +653,7 @@ class MangaHeaderHolder(
         val presenter = adapter.delegate.mangaPresenter()
         val alternatives = presenter.betterSourceAlternatives
         val shouldShow = !presenter.betterSourceBannerDismissed &&
-            alternatives.isNotEmpty() &&
-            !adapter.hasFilter()
+            alternatives.isNotEmpty()
         binding.betterSourceBanner?.isVisible = shouldShow
         if (!shouldShow) return
 

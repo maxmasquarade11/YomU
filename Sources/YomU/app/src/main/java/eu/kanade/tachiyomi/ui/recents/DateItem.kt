@@ -53,6 +53,14 @@ class DateItem(val date: Date, val addedString: Boolean = false) : AbstractHeade
 
         private val sectionText: TextView = view.findViewById(R.id.section_text)
         private val lastUpdatedText: TextView = view.findViewById(R.id.last_updated_text)
+        private val altSourcesSummaryCard: View = view.findViewById(R.id.alt_sources_summary_card)
+        private val altSourcesSummaryText: TextView = view.findViewById(R.id.alt_sources_summary_text)
+
+        init {
+            altSourcesSummaryCard.setOnClickListener {
+                adapter.delegate.onAltSourceSummaryClick()
+            }
+        }
 
         fun bind(item: DateItem) {
             val dateString = DateUtils.getRelativeTimeSpanString(item.date.time, now, DateUtils.DAY_IN_MILLIS)
@@ -65,6 +73,14 @@ class DateItem(val date: Date, val addedString: Boolean = false) : AbstractHeade
                 lastUpdatedText.text = lastUpdatedText.context.timeSpanFromNow(
                     MR.strings.updates_last_update_info,
                     adapter.lastUpdatedTime,
+                )
+            }
+            val showAltSummary = isFirst && adapter.viewType.isUpdates && adapter.altSourceHints.isNotEmpty()
+            altSourcesSummaryCard.isVisible = showAltSummary
+            if (showAltSummary) {
+                altSourcesSummaryText.text = itemView.context.getString(
+                    MR.strings.alt_source_updates_banner,
+                    adapter.altSourceHints.size,
                 )
             }
             sectionText.updatePadding(top = if (isFirst) 4.dpToPx else 12.dpToPx)

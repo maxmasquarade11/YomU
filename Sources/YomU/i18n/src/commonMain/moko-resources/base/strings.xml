@@ -1261,4 +1261,11 @@
     <string name="app_update_behavior">When an update is found</string>
     <string name="update_behavior_ask">Ask before downloading</string>
     <string name="whats_new_1_0_5">• Hardened app lock resume check, backup preference exclusions, WebView origin matching, repo response caps, and TLS config\n• Fixed reader image recycling races, scanlator view filtering, backup restore locking, migration cancellation, and blocking UI queries\n• Fixed extension badge overlap on narrow screens and added accessibility actions on source tiles\n• Added multi-select additional sources for library update checks and custom update intervals (1–168 hours)\n• Added silent app update checks with one-time prompts, SHA-256 propagation, and an ask-before-downloading option</string>
+    <string name="update_available_banner_title">Update available: v%1$s</string>
+    <string name="update_available_banner_summary">Tap to view release notes and install</string>
+    <string name="alt_source_update_mention_single">Also on %1$s: +%2$d ch.</string>
+    <string name="alt_source_update_mention_multiple">More chapters on %1$d sources (up to +%2$d)</string>
+    <string name="alt_source_updates_banner">New chapters on other sources: %1$d</string>
+    <string name="alt_source_updates_sheet_title">Updates on other sources</string>
+    <string name="action_dismiss">Dismiss</string>
 </resources>

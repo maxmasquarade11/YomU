@@ -1,7 +1,10 @@
 package eu.kanade.tachiyomi.data.updater
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import yokai.domain.base.models.Version
+
+private val updatePolicyJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
 data class PendingAppUpdate(
@@ -12,6 +15,29 @@ data class PendingAppUpdate(
     val downloadDigest: String? = null,
     val preRelease: Boolean = false,
 )
+
+fun parseAvailablePendingUpdate(
+    rawJson: String,
+    currentVersion: String,
+): PendingAppUpdate? {
+    if (rawJson.isBlank()) return null
+    val pending = try {
+        updatePolicyJson.decodeFromString(PendingAppUpdate.serializer(), rawJson)
+    } catch (_: Exception) {
+        return null
+    }
+    if (pending.version.isBlank()) return null
+    return try {
+        if (Version.parse(pending.version) > Version.parse(currentVersion)) pending else null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+fun hasAvailablePendingUpdate(
+    rawJson: String,
+    currentVersion: String,
+): Boolean = parseAvailablePendingUpdate(rawJson, currentVersion) != null
 
 fun shouldCheckForUpdatesNow(
     nowMs: Long,

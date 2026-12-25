@@ -1182,4 +1182,11 @@
     <string name="app_update_behavior">При обнаружении обновления</string>
     <string name="update_behavior_ask">Спрашивать перед загрузкой</string>
     <string name="whats_new_1_0_5">• Усилено: блокировка приложения при возврате, исключение защищённых ключей из резервных копий, проверка origin в WebView, лимиты ответов репозиториев и конфигурация TLS\n• Исправлено: гонки освобождения страниц в читалке, фильтрация сканлейтеров, блокировка восстановления копий, отмена миграции и блокирующие вызовы в UI\n• Исправлено наложение меток на карточках расширений на узких экранах и добавлены действия доступности для плиток источников\n• Добавлен выбор дополнительных источников для проверки обновлений библиотеки и настраиваемый интервал (1–168 часов)\n• Добавлена фоновая проверка обновлений приложения с разовым предложением, передачей SHA-256 и режимом «Спрашивать перед загрузкой»</string>
+    <string name="update_available_banner_title">Доступно обновление: v%1$s</string>
+    <string name="update_available_banner_summary">Нажмите, чтобы посмотреть изменения и установить</string>
+    <string name="alt_source_update_mention_single">Также в %1$s: +%2$d гл.</string>
+    <string name="alt_source_update_mention_multiple">Больше глав ещё в %1$d источниках (до +%2$d)</string>
+    <string name="alt_source_updates_banner">Новые главы в других источниках: %1$d</string>
+    <string name="alt_source_updates_sheet_title">Обновления в других источниках</string>
+    <string name="action_dismiss">Скрыть</string>
 </resources>

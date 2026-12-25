@@ -57,6 +57,7 @@ class RecentMangaHolder(
 
     init {
         binding.cardLayout.setOnClickListener { adapter.delegate.onCoverClick(flexibleAdapterPosition) }
+        binding.altSourceMention.setOnClickListener { adapter.delegate.onAltSourceMentionClick(flexibleAdapterPosition) }
         binding.removeHistory.setOnClickListener { adapter.delegate.onRemoveHistoryClicked(flexibleAdapterPosition) }
         binding.showMoreChapters.setOnClickListener { _ ->
             val moreVisible = !binding.moreChaptersLayout.isVisible
@@ -277,6 +278,25 @@ class RecentMangaHolder(
                 item.progress,
                 item.chapter.read,
             )
+        }
+
+        val altHints = if (isUpdates) {
+            item.mch.manga.id?.let { adapter.altSourceHints[it] }.orEmpty()
+        } else {
+            emptyList()
+        }
+        if (altHints.isNotEmpty()) {
+            binding.altSourceMention.isVisible = true
+            binding.altSourceMentionText.text = if (altHints.size == 1) {
+                val hint = altHints.first()
+                val delta = (hint.remoteChapterCount - hint.currentChapterCount).coerceAtLeast(1)
+                context.getString(MR.strings.alt_source_update_mention_single, hint.sourceName, delta)
+            } else {
+                val maxDelta = altHints.maxOf { (it.remoteChapterCount - it.currentChapterCount).coerceAtLeast(1) }
+                context.getString(MR.strings.alt_source_update_mention_multiple, altHints.size, maxDelta)
+            }
+        } else {
+            binding.altSourceMention.isVisible = false
         }
 
         binding.showMoreChapters.setImageResource(
