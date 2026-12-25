@@ -483,6 +483,7 @@ class ExtensionManager(
         val versionCode: Long,
         val libVersion: Double,
         val repoUrl: String? = null,
+        val signingKey: String? = null,
     ) : Parcelable {
         constructor(extension: Extension.Available) : this(
             apkName = extension.apkName,
@@ -491,6 +492,7 @@ class ExtensionManager(
             versionCode = extension.versionCode,
             libVersion = extension.libVersion,
             repoUrl = extension.repoUrl,
+            signingKey = extension.signingKey,
         )
     }
 

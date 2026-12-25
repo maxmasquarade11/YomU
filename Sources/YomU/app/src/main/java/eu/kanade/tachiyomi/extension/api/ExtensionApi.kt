@@ -82,9 +82,28 @@ internal class ExtensionApi {
         return try {
             getExtensionsFromProtobuf("$repoBaseUrl/index.pb", repoBaseUrl)
         } catch (_: Throwable) {
-            // Repos that never shipped repo.json but still provide the legacy JSON index.
-            getExtensionsFromJson(repoBaseUrl)
+            try {
+                // Current Keiyoushi repo layout serves index.json alongside index.pb (index.min.json is 404).
+                getExtensionsFromIndexJsonV2(repoBaseUrl)
+            } catch (_: Throwable) {
+                // Repos that never shipped repo.json or index.json but still provide the legacy JSON index.
+                getExtensionsFromJson(repoBaseUrl)
+            }
         }
+    }
+
+    private suspend fun getExtensionsFromIndexJsonV2(repoBaseUrl: String): List<Extension.Available> {
+        val response = networkService.client
+            .newCall(GET("$repoBaseUrl/index.json"))
+            .awaitSuccess()
+
+        val bytes = response.body.source().decompressIfGzipped().use {
+            it.readByteArrayLimited(MAX_INDEX_BYTES)
+        }
+        return parseIndexJsonV2(bytes.decodeToString(), repoBaseUrl, json)
+            .filter {
+                it.libVersion >= ExtensionLoader.LIB_VERSION_MIN && it.libVersion <= ExtensionLoader.LIB_VERSION_MAX
+            }
     }
 
     private suspend fun getExtensionsFromJson(repoBaseUrl: String): List<Extension.Available> {
@@ -108,7 +127,7 @@ internal class ExtensionApi {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
         val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
-        val extensions = store.extensionList?.toAvailableExtensions(repoBaseUrl) ?: run {
+        val extensions = store.extensionList?.toAvailableExtensions(repoBaseUrl, store.signingKey) ?: run {
             val rawListUrl = store.extensionListUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
             val resolvedListUrl = if (rawListUrl.startsWith("http://") || rawListUrl.startsWith("https://")) {
                 rawListUrl
@@ -126,7 +145,7 @@ internal class ExtensionApi {
                     .toExtensions(repoBaseUrl)
             } else {
                 protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(listBytes)
-                    .toAvailableExtensions(repoBaseUrl)
+                    .toAvailableExtensions(repoBaseUrl, store.signingKey)
             }
         }
 

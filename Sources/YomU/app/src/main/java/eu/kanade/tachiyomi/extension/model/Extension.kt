@@ -44,6 +44,7 @@ sealed class Extension {
         val iconUrl: String,
         val sources: List<AvailableSource>,
         val repoUrl: String? = null,
+        val signingKey: String? = null,
     ) : Extension()
 
     @Serializable

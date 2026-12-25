@@ -66,7 +66,10 @@ class SettingsTrackingController :
             trackPreference(trackManager.myAnimeList) {
                 val act = activity ?: return@trackPreference
                 val state = OAuthStateManager.createState(act, OAuthStateManager.PROVIDER_MAL)
-                act.openInBrowser(MyAnimeListApi.authUrl(state), trackManager.myAnimeList.getLogoColor(), true)
+                val verifier = eu.kanade.tachiyomi.util.PkceUtil.generateCodeVerifier()
+                OAuthStateManager.savePkceVerifier(act, OAuthStateManager.PROVIDER_MAL, verifier)
+                eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeListApi.setCodeVerifier(verifier)
+                act.openInBrowser(MyAnimeListApi.authUrl(state, verifier), trackManager.myAnimeList.getLogoColor(), true)
             }
             trackPreference(trackManager.aniList) {
                 val act = activity ?: return@trackPreference

@@ -17,6 +17,9 @@ class MyAnimeListLoginActivity : BaseOAuthLoginActivity() {
             requireStateParam = true,
         )
         if (code != null && validState) {
+            OAuthStateManager.consumePkceVerifier(this, OAuthStateManager.PROVIDER_MAL)?.let { verifier ->
+                eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeListApi.setCodeVerifier(verifier)
+            }
             lifecycleScope.launchIO {
                 trackManager.myAnimeList.login(code)
                 returnToSettings()

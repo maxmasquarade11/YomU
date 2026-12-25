@@ -211,6 +211,13 @@ internal class ExtensionInstaller(private val context: Context) {
         val job = ioScope.launch {
             try {
                 val apk = downloadApk(url, downloadId, pkgName)
+                if (!extension.signingKey.isNullOrBlank()) {
+                    val apkSigs = ExtensionLoader.getApkSignatures(context.packageManager, apk.absolutePath)
+                    if (!verifyExtensionSigner(apkSigs, extension.signingKey)) {
+                        apk.delete()
+                        throw SecurityException("Extension APK signature mismatch for $pkgName")
+                    }
+                }
                 emitToFlow(pkgName, InstallStep.Loading to null)
                 installApk(downloadId, apk.getUriCompat(context))
             } catch (e: CancellationException) {
@@ -491,4 +498,14 @@ internal class ExtensionInstaller(private val context: Context) {
         private const val SESSION_POLL_INTERVAL_MS = 500L
         private const val SESSION_POLL_TIMEOUT_MS = 10 * 60 * 1000L
     }
+}
+
+internal fun verifyExtensionSigner(
+    apkSignatures: List<String>?,
+    expectedSigningKey: String?,
+): Boolean {
+    val expected = expectedSigningKey?.trim().orEmpty()
+    if (expected.isEmpty()) return true
+    if (apkSignatures.isNullOrEmpty()) return false
+    return apkSignatures.any { it.equals(expected, ignoreCase = true) }
 }

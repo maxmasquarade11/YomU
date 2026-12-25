@@ -48,6 +48,7 @@ internal object ExtensionLoader {
     private const val METADATA_HAS_CHANGELOG = "tachiyomi.extension.hasChangelog"
     private const val METADATA_TACHIYOMIX_NAME = "tachiyomix.name"
     private const val METADATA_TACHIYOMIX_CONTENT_WARNING = "tachiyomix.contentWarning"
+    private const val METADATA_TACHIYOMIX_EXTENSION_LIB = "tachiyomix.extensionLib"
     const val LIB_VERSION_MIN = 1.3
     const val LIB_VERSION_MAX = 1.6
 
@@ -294,8 +295,12 @@ internal object ExtensionLoader {
             return LoadResult.Error
         }
 
-        // Validate lib version
-        val libVersion = versionName.substringBeforeLast('.').toDoubleOrNull()
+        val metaData = appInfo.metaData
+        @Suppress("DEPRECATION")
+        val libVersion = parseExtensionLibVersion(
+            metaValue = metaData?.get(METADATA_TACHIYOMIX_EXTENSION_LIB),
+            fallbackVersionName = versionName,
+        )
         if (libVersion == null || libVersion < LIB_VERSION_MIN || libVersion > LIB_VERSION_MAX) {
             Logger.w {
                 "Lib version is $libVersion, while only versions $LIB_VERSION_MIN to $LIB_VERSION_MAX are allowed"
@@ -322,7 +327,6 @@ internal object ExtensionLoader {
 
         // Every extension is loaded concurrently under one awaitAll(), so a single broken APK
         // throwing here (it used to NPE on `!!`) would fail loading for all of them.
-        val metaData = appInfo.metaData
         val sourceClasses = metaData?.getString(METADATA_SOURCE_CLASS)
         if (metaData == null || sourceClasses.isNullOrBlank()) {
             Logger.w { "Extension $pkgName declares no source class" }
@@ -330,9 +334,10 @@ internal object ExtensionLoader {
         }
 
         val resolvedExtName = metaData.getString(METADATA_TACHIYOMIX_NAME)?.takeIf { it.isNotBlank() } ?: extName
+        @Suppress("DEPRECATION")
         val isNsfw = isNsfwExtensionMetadata(
             legacyNsfwInt = metaData.getInt(METADATA_NSFW),
-            contentWarning = metaData.getString(METADATA_TACHIYOMIX_CONTENT_WARNING),
+            contentWarning = metaData.get(METADATA_TACHIYOMIX_CONTENT_WARNING),
         )
         if (!loadNsfwSource && isNsfw) {
             Logger.w { "NSFW extension $pkgName not allowed" }
@@ -431,6 +436,11 @@ internal object ExtensionLoader {
     private fun isPackageAnExtension(pkgInfo: PackageInfo): Boolean =
         pkgInfo.reqFeatures.orEmpty().any { it.name == EXTENSION_FEATURE }
 
+    internal fun getApkSignatures(packageManager: PackageManager, apkPath: String): List<String>? {
+        val pkgInfo = packageManager.getPackageArchiveInfo(apkPath, PACKAGE_FLAGS) ?: return null
+        return getSignatures(pkgInfo)
+    }
+
     /**
      * Returns the signatures of the package or null if it's not signed.
      *
@@ -472,8 +482,35 @@ internal object ExtensionLoader {
     )
 }
 
-internal fun isNsfwExtensionMetadata(legacyNsfwInt: Int, contentWarning: String?): Boolean {
+internal fun parseExtensionLibVersion(metaValue: Any?, fallbackVersionName: String?): Double? {
+    val fromMeta = when (metaValue) {
+        is Float -> metaValue.toString().toDoubleOrNull()
+        is Double -> metaValue
+        is Int -> metaValue.toDouble()
+        is String -> metaValue.trim().let { raw ->
+            raw.toDoubleOrNull() ?: raw.substringBeforeLast('.').toDoubleOrNull()
+        }
+        else -> null
+    }
+    return fromMeta?.takeIf { it > 0.0 && it.isFinite() }
+        ?: fallbackVersionName?.substringBeforeLast('.')?.toDoubleOrNull()
+}
+
+internal fun isNsfwExtensionMetadata(legacyNsfwInt: Int, contentWarning: Any?): Boolean {
     if (legacyNsfwInt == 1) return true
-    return contentWarning.equals("NSFW", ignoreCase = true) ||
-        contentWarning.equals("MIXED", ignoreCase = true)
+    return when (contentWarning) {
+        is Int -> contentWarning == 1 || contentWarning == 2
+        is Long -> contentWarning == 1L || contentWarning == 2L
+        is Number -> contentWarning.toInt() == 1 || contentWarning.toInt() == 2
+        is String -> {
+            val normalized = contentWarning.trim()
+            normalized.equals("NSFW", ignoreCase = true) ||
+                normalized.equals("MIXED", ignoreCase = true) ||
+                normalized.equals("CONTENT_WARNING_NSFW", ignoreCase = true) ||
+                normalized.equals("CONTENT_WARNING_MIXED", ignoreCase = true) ||
+                normalized == "1" ||
+                normalized == "2"
+        }
+        else -> false
+    }
 }

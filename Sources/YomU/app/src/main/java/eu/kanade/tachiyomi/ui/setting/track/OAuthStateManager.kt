@@ -30,6 +30,7 @@ internal object OAuthStateManager {
     private const val PREFS_NAME = "oauth_pending_state"
     private const val KEY_STATE_SUFFIX = "_state"
     private const val KEY_TIME_SUFFIX = "_time"
+    private const val KEY_PKCE_SUFFIX = "_pkce_verifier"
     internal const val STATE_TTL_MS = 10L * 60L * 1000L
 
     const val PROVIDER_MAL = "mal"
@@ -72,5 +73,21 @@ internal object OAuthStateManager {
             requireStateParam = requireStateParam,
             nowMs = System.currentTimeMillis(),
         )
+    }
+
+    fun savePkceVerifier(context: Context, provider: String, verifier: String) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit {
+                putString("$provider$KEY_PKCE_SUFFIX", verifier)
+            }
+    }
+
+    fun consumePkceVerifier(context: Context, provider: String): String? {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "$provider$KEY_PKCE_SUFFIX"
+        val value = prefs.getString(key, null)
+        prefs.edit { remove(key) }
+        return value?.takeIf { it.isNotBlank() }
     }
 }
