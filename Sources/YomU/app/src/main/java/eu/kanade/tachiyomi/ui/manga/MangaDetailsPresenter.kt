@@ -208,21 +208,27 @@ class MangaDetailsPresenter(
         if (!::manga.isInitialized) runBlocking { refreshMangaFromDb() }
         syncData()
 
-        presenterScope.launchUI {
-            downloadManager.statusFlow()
-                .filter { it.manga.id == mangaId }
-                .catch { error -> Logger.e(error) }
-                .collect(::onStatusChange)
-        }
-        presenterScope.launchUI {
-            downloadManager.progressFlow()
-                .filter { it.manga.id == mangaId }
-                .catch { error -> Logger.e(error) }
-                .collect(::onQueueUpdate)
-        }
-        presenterScope.launchIO {
-            downloadManager.queueState.collectLatest(::onQueueUpdate)
-        }
+        registerViewJob(
+            presenterScope.launchUI {
+                downloadManager.statusFlow()
+                    .filter { it.manga.id == mangaId }
+                    .catch { error -> Logger.e(error) }
+                    .collect(::onStatusChange)
+            },
+        )
+        registerViewJob(
+            presenterScope.launchUI {
+                downloadManager.progressFlow()
+                    .filter { it.manga.id == mangaId }
+                    .catch { error -> Logger.e(error) }
+                    .collect(::onQueueUpdate)
+            },
+        )
+        registerViewJob(
+            presenterScope.launchIO {
+                downloadManager.queueState.collectLatest(::onQueueUpdate)
+            },
+        )
 
         presenterScope.launchIO {
             tracks = getTrack.awaitAllByMangaId(mangaId)
@@ -236,10 +242,12 @@ class MangaDetailsPresenter(
     fun onCreateLate() {
         val controller = view ?: return
 
-        LibraryUpdateJob.updateFlow
-            .filter { it == mangaId }
-            .onEach { onUpdateManga() }
-            .launchIn(presenterScope)
+        registerViewJob(
+            LibraryUpdateJob.updateFlow
+                .filter { it == mangaId }
+                .onEach { onUpdateManga() }
+                .launchIn(presenterScope),
+        )
 
         val fetchMangaNeeded = !manga.initialized || manga.isLocal()
         val fetchChaptersNeeded = runBlocking { getChaptersNow() }.isEmpty() || manga.isLocal()

@@ -228,55 +228,57 @@ class LibraryPresenter(
     }
 
     private fun subscribeLibrary() {
-        presenterScope.launchIO {
-            // Initial setup
-            if (categories.isEmpty()) {
-                val dbCategories = getCategories.await()
-                if ((dbCategories + Category.createDefault(context)).distinctBy { it.order }.size != dbCategories.size + 1) {
-                    reorderCategories(dbCategories)
+        registerViewJob(
+            presenterScope.launchIO {
+                // Initial setup
+                if (categories.isEmpty()) {
+                    val dbCategories = getCategories.await()
+                    if ((dbCategories + Category.createDefault(context)).distinctBy { it.order }.size != dbCategories.size + 1) {
+                        reorderCategories(dbCategories)
+                    }
+                    categories = lastCategories ?: getCategories.await().toMutableList()
                 }
-                categories = lastCategories ?: getCategories.await().toMutableList()
-            }
 
-            combine(
-                getLibraryFlow(),
-                fetchLibrary,
-            ) { data, _ ->
-                val hiddenIds = preferences.hiddenCategories().get()
-                val isCategoryMode = groupType <= BY_DEFAULT && libraryIsGrouped
-                val applyHidden = isCategoryMode && hiddenIds.isNotEmpty()
-                categories = if (applyHidden) {
-                    data.categories.filterNot { it.id?.toString() in hiddenIds }
-                } else {
-                    data.categories
+                combine(
+                    getLibraryFlow(),
+                    fetchLibrary,
+                ) { data, _ ->
+                    val hiddenIds = preferences.hiddenCategories().get()
+                    val isCategoryMode = groupType <= BY_DEFAULT && libraryIsGrouped
+                    val applyHidden = isCategoryMode && hiddenIds.isNotEmpty()
+                    categories = if (applyHidden) {
+                        data.categories.filterNot { it.id?.toString() in hiddenIds }
+                    } else {
+                        data.categories
+                    }
+                    allCategories = data.allCategories
+
+                    if (applyHidden) {
+                        data.items.filterNot { it.header.category.id?.toString() in hiddenIds }
+                    } else {
+                        data.items
+                    }
                 }
-                allCategories = data.allCategories
+                    .collectLatest { library ->
+                        val hiddenItems = library.filter { it.manga.isHidden() }.mapNotNull { it.manga.items }.flatten()
 
-                if (applyHidden) {
-                    data.items.filterNot { it.header.category.id?.toString() in hiddenIds }
-                } else {
-                    data.items
-                }
-            }
-                .collectLatest { library ->
-                    val hiddenItems = library.filter { it.manga.isHidden() }.mapNotNull { it.manga.items }.flatten()
+                        setDownloadCount(library)
+                        setUnreadBadge(library)
+                        setSourceLanguage(library)
+                        setDownloadCount(hiddenItems)
+                        setUnreadBadge(hiddenItems)
+                        setSourceLanguage(hiddenItems)
 
-                    setDownloadCount(library)
-                    setUnreadBadge(library)
-                    setSourceLanguage(library)
-                    setDownloadCount(hiddenItems)
-                    setUnreadBadge(hiddenItems)
-                    setSourceLanguage(hiddenItems)
-
-                    allLibraryItems = library
-                    hiddenLibraryItems = hiddenItems
-                    val mangaMap = library
-                        .applyFilters()
-                        .applySort()
-                    val freshStart = libraryItems.isEmpty()
-                    sectionLibrary(mangaMap, freshStart)
-                }
-        }
+                        allLibraryItems = library
+                        hiddenLibraryItems = hiddenItems
+                        val mangaMap = library
+                            .applyFilters()
+                            .applySort()
+                        val freshStart = libraryItems.isEmpty()
+                        sectionLibrary(mangaMap, freshStart)
+                    }
+            },
+        )
     }
 
     /** Get favorited manga for library and sort and filter it */

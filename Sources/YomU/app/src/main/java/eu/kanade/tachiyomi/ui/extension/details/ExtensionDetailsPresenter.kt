@@ -22,14 +22,16 @@ class ExtensionDetailsPresenter(
     }
 
     private fun bindToUninstalledExtension() {
-        extensionManager.installedExtensionsFlow
-            .drop(1)
-            .onEach { extensions ->
-                if (extensions.none { it.pkgName == pkgName }) {
-                    presenterScope.launchUI { view?.onExtensionUninstalled() }
+        registerViewJob(
+            extensionManager.installedExtensionsFlow
+                .drop(1)
+                .onEach { extensions ->
+                    if (extensions.none { it.pkgName == pkgName }) {
+                        presenterScope.launchUI { view?.onExtensionUninstalled() }
+                    }
                 }
-            }
-            .launchIn(presenterScope)
+                .launchIn(presenterScope),
+        )
     }
 
     fun uninstallExtension() {

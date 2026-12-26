@@ -105,23 +105,33 @@ class RecentsPresenter(
 
     override fun onCreate() {
         super.onCreate()
-        presenterScope.launchUI {
-            downloadManager.statusFlow().collect(::onStatusChange)
-        }
-        presenterScope.launchUI {
-            downloadManager.progressFlow().collect(::onProgressUpdate)
-        }
-        presenterScope.launchIO {
-            downloadManager.queueState.collectLatest {
-                setDownloadedChapters(recentItems, it)
-                withUIContext {
-                    view?.showLists(recentItems, true)
-                    view?.updateDownloadStatus(!downloadManager.isPaused())
+        registerViewJob(
+            presenterScope.launchUI {
+                downloadManager.statusFlow().collect(::onStatusChange)
+            },
+        )
+        registerViewJob(
+            presenterScope.launchUI {
+                downloadManager.progressFlow().collect(::onProgressUpdate)
+            },
+        )
+        registerViewJob(
+            presenterScope.launchIO {
+                downloadManager.queueState.collectLatest {
+                    setDownloadedChapters(recentItems, it)
+                    withUIContext {
+                        view?.showLists(recentItems, true)
+                        view?.updateDownloadStatus(!downloadManager.isPaused())
+                    }
                 }
-            }
-        }
-        downloadManager.isDownloaderRunning.onEach(::downloadStatusChanged).launchIn(presenterScope)
-        LibraryUpdateJob.updateFlow.onEach(::onUpdateManga).launchIn(presenterScope)
+            },
+        )
+        registerViewJob(
+            downloadManager.isDownloaderRunning.onEach(::downloadStatusChanged).launchIn(presenterScope),
+        )
+        registerViewJob(
+            LibraryUpdateJob.updateFlow.onEach(::onUpdateManga).launchIn(presenterScope),
+        )
         if (lastRecents != null) {
             if (recentItems.isEmpty()) {
                 recentItems = lastRecents ?: emptyList()
@@ -134,13 +144,15 @@ class RecentsPresenter(
             recentsPreferences.showReadInAllRecents(),
             preferences.sortFetchedTime(),
         ).forEach {
-            it.changes()
-                .drop(1)
-                .onEach {
-                    resetOffsets()
-                    getRecents()
-                }
-                .launchIn(presenterScope)
+            registerViewJob(
+                it.changes()
+                    .drop(1)
+                    .onEach {
+                        resetOffsets()
+                        getRecents()
+                    }
+                    .launchIn(presenterScope),
+            )
         }
     }
 
