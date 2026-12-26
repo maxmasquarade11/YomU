@@ -106,6 +106,7 @@ class MigrationProcessHolder(
                         return@withContext
                     }
                     if (searchResult != null && resultSource != null) {
+                        binding.migrationMangaCardTo.title.maxLines = 1
                         binding.migrationMangaCardTo.attachManga(searchResult, resultSource)
                         binding.migrationMangaCardTo.root.setOnClickListener {
                             adapter.controller.router.pushController(
@@ -118,8 +119,12 @@ class MigrationProcessHolder(
                     } else {
                         binding.migrationMangaCardTo.coverThumbnail.setImageDrawable(null)
                         binding.migrationMangaCardTo.progress.isVisible = false
+                        binding.migrationMangaCardTo.compactTitle.isVisible = false
+                        binding.migrationMangaCardTo.gradient.isVisible = false
+                        binding.migrationMangaCardTo.title.maxLines = 2
                         binding.migrationMangaCardTo.title.text =
                             view.context.getString(MR.strings.no_alternatives_found)
+                        binding.migrationMangaCardTo.subtitle.text = ""
                     }
                     binding.migrationMenu.isVisible = true
                     binding.skipManga.isVisible = false
@@ -136,13 +141,13 @@ class MigrationProcessHolder(
         title.text = ""
         subtitle.text = ""
         unreadDownloadBadge.badgeView.setChapters(null)
-        (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 0.5f
+        (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 0f
         subtitle.text = ""
         root.setOnClickListener(null)
     }
 
     private suspend fun MangaGridItemBinding.attachManga(manga: Manga, source: Source) {
-        (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 1f
+        (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 0f
         progress.isVisible = false
 
         coverThumbnail.loadManga(manga.cover(), progress) {

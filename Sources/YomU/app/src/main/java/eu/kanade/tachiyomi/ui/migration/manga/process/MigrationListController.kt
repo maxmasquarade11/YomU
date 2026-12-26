@@ -14,8 +14,6 @@ import android.widget.Toast
 import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.ColorUtils
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -53,7 +51,6 @@ import eu.kanade.tachiyomi.util.view.liftAppbarWith
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTextColorAlpha
 import eu.kanade.tachiyomi.util.view.setTitle
-import eu.kanade.tachiyomi.util.view.toolbarHeight
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
@@ -131,16 +128,8 @@ class MigrationListController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.recycler) { recyclerView, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val topPadding = (toolbarHeight ?: 0) + bars.top + 8.dpToPx
-            recyclerView.updatePadding(
-                top = topPadding,
-                bottom = bars.bottom + 12.dpToPx,
-            )
-            insets
-        }
-        ViewCompat.requestApplyInsets(binding.recycler)
+        binding.recycler.updatePadding(top = 6.dpToPx)
+        binding.recycler.setOnApplyWindowInsetsListener(RecyclerWindowInsetsListener)
 
         adapter?.updateDataSet(newMigratingManga.map { it.toModal() })
 
