@@ -10,6 +10,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import co.touchlab.kermit.Logger
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.adapters.ItemAdapter
@@ -22,7 +23,9 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.category.ManageCategoryDialog
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
+import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.checkHeightThen
 import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.widget.E2EBottomSheetDialog
@@ -30,7 +33,7 @@ import eu.kanade.tachiyomi.widget.TriStateCheckBox
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CancellationException
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.category.interactor.GetCategories
 import yokai.domain.category.interactor.SetMangaCategories
@@ -246,61 +249,79 @@ class SetCategoriesSheet(
         binding.cancelButton.setOnClickListener { dismiss() }
         binding.newCategoryButton.setOnClickListener {
             ManageCategoryDialog(null) {
-                // FIXME: Don't do blocking
-                categories = runBlocking { getCategories.await() }.toMutableList()
-                val map = itemAdapter.adapterItems.associate { it.category.id to it.state }
-                itemAdapter.set(
-                    categories.mapIndexed { index, category ->
-                        AddCategoryItem(category).apply {
-                            skipInversed =
-                                preselected.getOrElse(index) { TriStateCheckBox.State.UNCHECKED } != TriStateCheckBox.State.IGNORE
-                            state = map[category.id] ?: TriStateCheckBox.State.CHECKED
-                        }
-                    },
-                )
-                setCategoriesButtons()
+                launchIO {
+                    val refreshed = getCategories.await().toMutableList()
+                    withUIContext {
+                        categories = refreshed
+                        val map = itemAdapter.adapterItems.associate { it.category.id to it.state }
+                        itemAdapter.set(
+                            categories.mapIndexed { index, category ->
+                                AddCategoryItem(category).apply {
+                                    skipInversed =
+                                        preselected.getOrElse(index) { TriStateCheckBox.State.UNCHECKED } != TriStateCheckBox.State.IGNORE
+                                    state = map[category.id] ?: TriStateCheckBox.State.CHECKED
+                                }
+                            },
+                        )
+                        setCategoriesButtons()
+                    }
+                }
             }.show(activity)
         }
 
         binding.addToCategoriesButton.setOnClickListener {
             addMangaToCategories()
-            dismiss()
         }
     }
 
     private fun addMangaToCategories() {
-        if (listManga.size == 1 && !listManga.first().favorite) {
-            val manga = listManga.first()
-            manga.favorite = !manga.favorite
-            manga.date_added = Date().time
-
-            // FIXME: Don't do blocking
-            runBlocking {
-                updateManga.await(
-                    MangaUpdate(
-                        id = manga.id!!,
-                        favorite = manga.favorite,
-                        dateAdded = manga.date_added,
-                    )
-                )
-            }
-        }
-
+        binding.addToCategoriesButton.isEnabled = false
         val addCategories = checkedItems.map(AddCategoryItem::category)
         val removeCategories = uncheckedItems.map(AddCategoryItem::category)
-        val mangaCategories = listManga.map { manga ->
-            // FIXME: Don't do blocking
-            runBlocking { getCategories.awaitByMangaId(manga.id!!) }
-                .subtract(removeCategories.toSet())
-                .plus(addCategories)
-                .distinct()
-                .map { MangaCategory.create(manga, it) }
-        }.flatten()
-        if (addCategories.isNotEmpty() || listManga.size == 1) {
+        val mangaSnapshot = listManga.toList()
+        if (addCategories.isNotEmpty() || mangaSnapshot.size == 1) {
             Category.lastCategoriesAddedTo =
                 addCategories.mapNotNull { it.id }.toSet().ifEmpty { setOf(0) }
         }
-        runBlocking { setMangaCategories.awaitAll(listManga.mapNotNull { it.id }, mangaCategories) }
-        onMangaAdded()
+        launchIO {
+            try {
+                if (mangaSnapshot.size == 1 && !mangaSnapshot.first().favorite) {
+                    val manga = mangaSnapshot.first()
+                    manga.favorite = true
+                    manga.date_added = Date().time
+                    val mangaId = manga.id
+                    if (mangaId != null) {
+                        updateManga.await(
+                            MangaUpdate(
+                                id = mangaId,
+                                favorite = true,
+                                dateAdded = manga.date_added,
+                            ),
+                        )
+                    }
+                }
+
+                val mangaCategories = mangaSnapshot.flatMap { manga ->
+                    val mangaId = manga.id ?: return@flatMap emptyList()
+                    getCategories.awaitByMangaId(mangaId)
+                        .subtract(removeCategories.toSet())
+                        .plus(addCategories)
+                        .distinct()
+                        .map { MangaCategory.create(manga, it) }
+                }
+                setMangaCategories.awaitAll(mangaSnapshot.mapNotNull { it.id }, mangaCategories)
+                withUIContext {
+                    onMangaAdded()
+                    dismiss()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed to update manga categories" }
+                withUIContext {
+                    binding.addToCategoriesButton.isEnabled = true
+                }
+            }
+        }
     }
 }
