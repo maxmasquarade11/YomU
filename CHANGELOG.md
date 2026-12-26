@@ -2,6 +2,17 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.9 (Unreleased)
+
+### Added & Fixed
+- Added an opt-in **Restore extension repositories** checkbox (disabled by default) in both Compose and legacy backup restore dialogs, showing each repository's URL and SHA-256 fingerprint (or an explicit missing-key warning) in a scrollable preview and passing the choice to `BackupRestoreJob.start`.
+- Added a safe read-only legacy source download directory fallback in `DownloadProvider.findSourceDir` for existing folders with special characters while strictly blocking empty names, `.`/`..`, path separators (`/`, `\`), `..` substrings, and null bytes. New directories continue to use sanitized names.
+
+### Security
+- Tightened `PreferenceBackupCreator` source-preference secret filtering to use substring matching for `password|passwd|token|cookie|secret|session|bearer|jwt|credential|api_?key|private_?key|access_?key|oauth|authorization` (catching `authtoken`, `accesstoken`, `sessionid`, `cookies`, `tokens`), keeping word boundaries strictly for `auth` so `author` settings remain preserved.
+- Added `requireFlags="clientSideEncryption"` to both `<include>` entries in `backup_rules.xml` for Android 11 and below.
+- Preserved strict `signingKey` enforcement when installing extensions: extensions without a pinned `signingKey` in the repository/index or with a mismatched APK signature remain blocked and now show an explicit localized error message.
+
 ## 1.0.8 — 2026-12-26
 
 ### Crash & Stability Fixes
