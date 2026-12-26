@@ -1290,5 +1290,7 @@
     <string name="restore_extension_repos">Restore extension repositories</string>
     <string name="restore_extension_repos_list">Extension repositories in backup:</string>
     <string name="restore_extension_repo_missing_fingerprint">missing (will be skipped)</string>
+    <string name="extension_install_missing_signing_key">Installation blocked: repository did not provide a signing key for this extension.</string>
+    <string name="extension_install_signing_key_mismatch">Installation blocked: extension APK signature does not match the repository signing key.</string>
     <string name="whats_new_1_0_8">• Fixed crashes in Browse, Global Search, Recents, Reader lock flow, extension installer, and Migration\n• Hardened updater origin/size/signature checks, HTTPS-only extension downloads, backup exclusions and opt-in repo restore, local/download path checks, biometric lock timer, log redaction, and Shizuku execution\n• Fixed lifted toolbar theme color, status bar opacity seam, Migration top clipping, Recents toolbar snapping, uniform 2:3 migration covers, and bottom sheet scrolling\n• Improved accessibility labels, 48dp touch targets, localization plurals, RTL mirroring, and theme token contrast across Light/Dark/AMOLED\n• Fixed resource leaks (Coil, OkHttp, streams, receivers, VelocityTracker), concurrency races, coroutine cancellation, UTC date formatting, and build hygiene</string>
 </resources>

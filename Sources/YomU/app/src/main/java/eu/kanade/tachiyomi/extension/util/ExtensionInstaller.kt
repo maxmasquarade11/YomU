@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.extension.ExtensionInstallerJob
@@ -42,6 +43,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
+import yokai.i18n.MR
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -231,11 +233,17 @@ internal class ExtensionInstaller(private val context: Context) {
                 val expectedSigningKey = extension.signingKey?.trim().orEmpty()
                 if (expectedSigningKey.isEmpty()) {
                     apk.delete()
+                    ioScope.launchUI {
+                        context.toast(MR.strings.extension_install_missing_signing_key, Toast.LENGTH_LONG)
+                    }
                     throw SecurityException("Missing pinned signingKey for extension $pkgName")
                 }
                 val apkSigs = ExtensionLoader.getApkSignatures(context.packageManager, apk.absolutePath)
                 if (!verifyExtensionSigner(apkSigs, expectedSigningKey)) {
                     apk.delete()
+                    ioScope.launchUI {
+                        context.toast(MR.strings.extension_install_signing_key_mismatch, Toast.LENGTH_LONG)
+                    }
                     throw SecurityException("Extension APK signature mismatch for $pkgName")
                 }
                 emitToFlow(pkgName, InstallStep.Loading to null)
