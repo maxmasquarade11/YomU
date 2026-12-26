@@ -51,14 +51,14 @@
     </plurals>
 
     <plurals name="extensions_updated_plural">
-        <item quantity="one">Розширення оновлено</item>
+        <item quantity="one">Оновлено %d розширення</item>
         <item quantity="few">Оновлено %d розширення</item>
         <item quantity="many">Оновлено %d розширень</item>
         <item quantity="other">Оновлено %d розширення</item>
     </plurals>
 
     <plurals name="extension_updates_available">
-        <item quantity="one">Доступне оновлення розширення</item>
+        <item quantity="one">Доступно %d оновлення розширення</item>
         <item quantity="few">Доступні %d оновлення розширень</item>
         <item quantity="many">Доступно %d оновлень розширень</item>
         <item quantity="other">Доступно %d оновлення розширень</item>
@@ -79,14 +79,14 @@
     </plurals>
 
     <plurals name="next_unread_chapters">
-        <item quantity="one">Наступний непрочитаний розділ</item>
+        <item quantity="one">Наступний %d непрочитаний розділ</item>
         <item quantity="few">Наступні %d непрочитані розділи</item>
         <item quantity="many">Наступні %d непрочитаних розділів</item>
         <item quantity="other">Наступні %d непрочитаного розділу</item>
     </plurals>
 
     <plurals name="deleted_chapters">
-        <item quantity="one">Розділ було прибрано з джерела:\n%2$s\nВидалити його завантаження?</item>
+        <item quantity="one">%1$s розділ було прибрано з джерела:\n%2$s\n\nВидалити завантаження?</item>
         <item quantity="few">%1$s розділи було прибрано з джерела:\n%2$s\n\nВидалити їхні завантаження?</item>
         <item quantity="many">%1$s розділів було прибрано з джерела:\n%2$s\n\nВидалити їхні завантаження?</item>
         <item quantity="other">%1$s розділу було прибрано з джерела:\n%2$s\n\nВидалити їхні завантаження?</item>

@@ -16,6 +16,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import yokai.i18n.*
+import yokai.util.lang.getString
 import kotlin.system.exitProcess
 
 class GlobalExceptionHandler private constructor(
@@ -54,7 +56,7 @@ class GlobalExceptionHandler private constructor(
             Logger.e(exception) { "Recovered from a background LinkageError (likely an outdated extension/source)" }
             Handler(Looper.getMainLooper()).post {
                 applicationContext.toast(
-                    "Источник несовместим с текущей версией приложения. Попробуйте обновить расширение.",
+                    applicationContext.getString(MR.strings.ext_incompatible_update_toast),
                 )
             }
             return

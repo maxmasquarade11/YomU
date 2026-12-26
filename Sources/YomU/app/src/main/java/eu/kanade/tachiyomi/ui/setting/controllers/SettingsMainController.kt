@@ -137,7 +137,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsDataLegacyController()) }
             onLongClick {
                 navigateTo(SettingsDataController())
-                context.toast("You're entering beta version of 'Data and storage'")
+                context.toast(MR.strings.data_storage_beta_notice)
             }
         }
         preference {

@@ -75,7 +75,7 @@ fun ExtensionRepoScreen(
                 toolTipLabel = stringResource(MR.strings.refresh),
                 icon = Icons.Outlined.Refresh,
                 buttonClicked = {
-                    context.toast("Refreshing...")  // TODO: Should be loading animation instead
+                    context.toast(MR.strings.refreshing)
                     viewModel.refreshRepos()
                 },
             )

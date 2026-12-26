@@ -93,18 +93,22 @@
     </plurals>
 
     <plurals name="_series_types">
+        <item quantity="one">%d series type</item>
         <item quantity="other">%d series types</item>
     </plurals>
 
     <plurals name="_sources">
+        <item quantity="one">%d source</item>
         <item quantity="other">%d sources</item>
     </plurals>
 
     <plurals name="_statuses">
+        <item quantity="one">%d status</item>
         <item quantity="other">%d statuses</item>
     </plurals>
 
     <plurals name="_languages">
+        <item quantity="one">%d language</item>
         <item quantity="other">%d languages</item>
     </plurals>
 

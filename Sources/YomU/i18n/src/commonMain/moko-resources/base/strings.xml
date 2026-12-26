@@ -1281,4 +1281,10 @@
     <string name="action_copy">Copy</string>
     <string name="action_paste">Paste</string>
     <string name="error_empty_value">Value cannot be empty</string>
+    <string name="ext_incompatible_update_toast">Source is incompatible with this app version. Try updating the extension.</string>
+    <string name="backup_file_open_failed">Unable to open backup file: %1$s</string>
+    <string name="backup_file_empty_or_truncated">Backup file is empty or truncated</string>
+    <string name="refreshing">Refreshing…</string>
+    <string name="failed_to_get_logs">Failed to get logs</string>
+    <string name="data_storage_beta_notice">Opening beta version of Data and storage</string>
 </resources>

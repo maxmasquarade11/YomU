@@ -41,6 +41,8 @@ class ReaderChapterItem(
 
     class ViewHolder(view: View) : FastAdapter.ViewHolder<ReaderChapterItem>(view) {
         val binding = ReaderChapterItemBinding.bind(view)
+        private val defaultTitleTypeface: Typeface? = binding.chapterTitle.typeface
+        private val defaultSubtitleTypeface: Typeface? = binding.chapterSubtitle.typeface
 
         override fun bindView(item: ReaderChapterItem, payloads: List<Any>) {
             val manga = item.manga
@@ -55,11 +57,11 @@ class ReaderChapterItem(
             item.scanlator?.takeIf { it.isNotBlank() }?.let { statuses.add(item.scanlator ?: "") }
 
             if (item.isCurrent) {
-                binding.chapterTitle.setTypeface(null, Typeface.BOLD_ITALIC)
-                binding.chapterSubtitle.setTypeface(null, Typeface.BOLD_ITALIC)
+                binding.chapterTitle.setTypeface(defaultTitleTypeface, Typeface.BOLD_ITALIC)
+                binding.chapterSubtitle.setTypeface(defaultSubtitleTypeface, Typeface.BOLD_ITALIC)
             } else {
-                binding.chapterTitle.setTypeface(null, Typeface.NORMAL)
-                binding.chapterSubtitle.setTypeface(null, Typeface.NORMAL)
+                binding.chapterTitle.typeface = defaultTitleTypeface
+                binding.chapterSubtitle.typeface = defaultSubtitleTypeface
             }
 
             // match color of the chapter title

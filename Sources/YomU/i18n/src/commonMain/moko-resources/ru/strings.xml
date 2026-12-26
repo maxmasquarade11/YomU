@@ -933,7 +933,6 @@
     <string name="long_strip_side_padding_5">5%</string>
     <string name="user_agent_string">User agent по умолчанию</string>
     <string name="language_requires_app_restart">Некоторым языкам требуется перезапуск приложения для корректного отображения</string>
-    <string name="loader_rar5_error">Формат RARv5 не поддерживается</string>
     <string name="auto_download_while_reading">При чтении</string>
     <string name="downloaded_chapters">Загруженные главы</string>
     <string name="stat">Статистика</string>
@@ -1202,4 +1201,10 @@
     <string name="action_copy">Копировать</string>
     <string name="action_paste">Вставить</string>
     <string name="error_empty_value">Поле не может быть пустым</string>
+    <string name="ext_incompatible_update_toast">Источник несовместим с текущей версией приложения. Обновите расширение.</string>
+    <string name="backup_file_open_failed">Не удалось открыть файл резервной копии: %1$s</string>
+    <string name="backup_file_empty_or_truncated">Файл резервной копии пуст или обрезан</string>
+    <string name="refreshing">Обновление…</string>
+    <string name="failed_to_get_logs">Не удалось получить логи</string>
+    <string name="data_storage_beta_notice">Открыта бета-версия раздела «Данные и хранилище»</string>
 </resources>

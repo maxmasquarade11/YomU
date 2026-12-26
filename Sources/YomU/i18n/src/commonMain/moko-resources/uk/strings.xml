@@ -1263,4 +1263,10 @@
     <string name="action_copy">Копіювати</string>
     <string name="action_paste">Вставити</string>
     <string name="error_empty_value">Поле не може бути порожнім</string>
+    <string name="ext_incompatible_update_toast">Джерело несумісне з поточною версією застосунку. Оновіть розширення.</string>
+    <string name="backup_file_open_failed">Не вдалося відкрити файл резервної копії: %1$s</string>
+    <string name="backup_file_empty_or_truncated">Файл резервної копії порожній або обрізаний</string>
+    <string name="refreshing">Оновлення…</string>
+    <string name="failed_to_get_logs">Не вдалося отримати логи</string>
+    <string name="data_storage_beta_notice">Відкрито бета-версію розділу «Дані та сховище»</string>
 </resources>
