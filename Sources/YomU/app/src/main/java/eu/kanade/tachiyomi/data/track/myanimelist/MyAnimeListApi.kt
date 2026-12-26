@@ -236,7 +236,7 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
                     .url(mangaUrl(track.media_id).toString())
                     .delete()
                     .build()
-                authClient.newCall(request).awaitSuccess()
+                authClient.newCall(request).awaitSuccess().close()
                 true
             } catch (e: Exception) {
                 Logger.w(e)

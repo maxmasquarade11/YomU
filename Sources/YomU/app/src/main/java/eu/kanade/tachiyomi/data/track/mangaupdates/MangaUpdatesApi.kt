@@ -61,6 +61,7 @@ class MangaUpdatesApi(
             ),
         )
             .awaitSuccess()
+            .close()
     }
 
     suspend fun removeSeriesFromList(track: Track): Boolean {
@@ -74,7 +75,7 @@ class MangaUpdatesApi(
             ),
         )
             .awaitSuccess()
-            .let { return it.code == 200 }
+            .use { return it.code == 200 }
     }
 
     suspend fun updateSeriesListItem(track: Track) {
@@ -86,6 +87,7 @@ class MangaUpdatesApi(
             ),
         )
             .awaitSuccess()
+            .close()
 
         updateSeriesRating(track)
     }
@@ -130,6 +132,7 @@ class MangaUpdatesApi(
                 ),
             )
                 .awaitSuccess()
+                .close()
         } else {
             authClient.newCall(
                 DELETE(
@@ -137,6 +140,7 @@ class MangaUpdatesApi(
                 ),
             )
                 .awaitSuccess()
+                .close()
         }
     }
 

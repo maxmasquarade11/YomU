@@ -192,7 +192,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     var hingeGapSize = 0
         private set
 
-    val velocityTracker: VelocityTracker by lazy { VelocityTracker.obtain() }
+    private var _velocityTracker: VelocityTracker? = null
+    val velocityTracker: VelocityTracker
+        get() = _velocityTracker ?: VelocityTracker.obtain().also { _velocityTracker = it }
     private val actionButtonSize: Pair<Int, Int> by lazy {
         val attrs = intArrayOf(AR.attr.minWidth, AR.attr.minHeight)
         val ta = obtainStyledAttributes(androidx.appcompat.R.style.Widget_AppCompat_ActionButton, attrs)
@@ -1235,6 +1237,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     override fun onDestroy() {
         super.onDestroy()
+        _velocityTracker?.recycle()
+        _velocityTracker = null
         overflowDialog?.dismiss()
         overflowDialog = null
         if (isBindingInitialized) {

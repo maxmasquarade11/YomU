@@ -122,6 +122,8 @@ class MangaCoverFetcher(
             if (snapshot != null) {
                 val snapshotCoverCache = moveSnapshotToCoverCache(snapshot, coverFile)
                 if (snapshotCoverCache != null) {
+                    snapshot.close()
+                    snapshot = null
                     // Read from cover cache after added to library
                     setRatioAndColorsInScope(mangaId, url, isInLibrary, UniFile.fromFile(snapshotCoverCache))
                     return fileLoader(snapshotCoverCache)
@@ -144,12 +146,14 @@ class MangaCoverFetcher(
                 val responseCoverCache = writeResponseToCoverCache(response, coverFile)
                 setRatioAndColorsInScope(mangaId, url, isInLibrary)
                 if (responseCoverCache != null) {
+                    response.close()
                     return fileLoader(responseCoverCache)
                 }
 
                 // Read from disk cache
                 snapshot = writeToDiskCache(response)
                 if (snapshot != null) {
+                    response.close()
                     return SourceFetchResult(
                         source = snapshot.toImageSource(),
                         mimeType = "image/*",
@@ -164,7 +168,7 @@ class MangaCoverFetcher(
                     dataSource = if (response.cacheResponse != null) DataSource.DISK else DataSource.NETWORK,
                 )
             } catch (e: Exception) {
-                responseBody.close()
+                response.close()
                 throw e
             }
         } catch (e: Exception) {
@@ -234,7 +238,7 @@ class MangaCoverFetcher(
     private fun writeResponseToCoverCache(response: Response, cacheFile: File?): File? {
         if (cacheFile == null || !options.diskCachePolicy.writeEnabled) return null
         return try {
-            response.peekBody(Long.MAX_VALUE).source().use { input ->
+            response.peekBody(MAX_COVER_CACHE_BYTES).source().use { input ->
                 writeSourceToCoverCache(input, cacheFile)
             }
             cacheFile.takeIf { it.exists() }
@@ -377,5 +381,6 @@ class MangaCoverFetcher(
     companion object {
         private val CACHE_CONTROL_FORCE_NETWORK_NO_CACHE = CacheControl.Builder().noCache().noStore().build()
         private val CACHE_CONTROL_NO_NETWORK_NO_CACHE = CacheControl.Builder().noCache().onlyIfCached().build()
+        private const val MAX_COVER_CACHE_BYTES = 20L * 1024L * 1024L
     }
 }

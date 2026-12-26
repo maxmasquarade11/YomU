@@ -89,6 +89,7 @@ class ShikimoriApi(
                 authClient
                     .newCall(DELETE("$API_URL/v2/user_rates/${track.media_id}"))
                     .awaitSuccess()
+                    .close()
             }
             true
         } catch (e: Exception) {

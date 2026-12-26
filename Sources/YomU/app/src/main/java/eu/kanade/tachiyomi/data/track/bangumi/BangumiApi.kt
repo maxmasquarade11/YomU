@@ -40,6 +40,7 @@ class BangumiApi(
                 .build()
             authClient.newCall(POST("$API_URL/collection/${track.media_id}/update", body = body))
                 .awaitSuccess()
+                .close()
             track
         }
     }
@@ -53,6 +54,7 @@ class BangumiApi(
                 .build()
             authClient.newCall(POST("$API_URL/collection/${track.media_id}/update", body = sbody))
                 .awaitSuccess()
+                .close()
 
             // chapter update
             val body = FormBody.Builder()
@@ -60,7 +62,7 @@ class BangumiApi(
                 .build()
             authClient.newCall(
                 POST("$API_URL/subject/${track.media_id}/update/watched_eps", body = body),
-            ).awaitSuccess()
+            ).awaitSuccess().close()
 
             track
         }

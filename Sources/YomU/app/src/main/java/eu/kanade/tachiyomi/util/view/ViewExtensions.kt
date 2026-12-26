@@ -519,7 +519,7 @@ fun Dialog.blurBehindWindow(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && window?.windowManager?.isCrossWindowBlurEnabled == true) {
         supportsBlur = true
     }
-    var registered = true
+    var registered = false
     val powerSaverChangeReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && window?.windowManager?.isCrossWindowBlurEnabled == true) {
@@ -540,14 +540,31 @@ fun Dialog.blurBehindWindow(
     }
     val filter = IntentFilter()
     filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-    ContextCompat.registerReceiver(context, powerSaverChangeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     val unregister: () -> Unit = {
         if (registered) {
-            context.unregisterReceiver(powerSaverChangeReceiver)
+            runCatching { context.unregisterReceiver(powerSaverChangeReceiver) }
             registered = false
         }
     }
+    val register: () -> Unit = {
+        if (!registered) {
+            ContextCompat.registerReceiver(context, powerSaverChangeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            registered = true
+        }
+    }
+    window?.decorView?.addOnAttachStateChangeListener(
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                register()
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                unregister()
+            }
+        },
+    )
     setOnShowListener {
+        register()
         onShow?.onShow(it)
         if (!supportsBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             window?.decorView?.animateBlur(1f, blurAmount, 50)?.start()

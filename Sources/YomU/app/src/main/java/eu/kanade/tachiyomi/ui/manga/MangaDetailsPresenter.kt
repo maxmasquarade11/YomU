@@ -1132,7 +1132,7 @@ class MangaDetailsPresenter(
 
     private fun saveCover(directory: UniFile): UniFile {
         val cover = coverCache.getCustomCoverFile(manga).takeIf { it.exists() } ?: coverCache.getCoverFile(manga.thumbnail_url, !manga.favorite)
-        val type = cover?.let { ImageUtil.findImageType(it.inputStream()) }
+        val type = cover?.let { file -> file.inputStream().use { ImageUtil.findImageType(it) } }
             ?: throw Exception("Not an image")
 
         // Build destination file.

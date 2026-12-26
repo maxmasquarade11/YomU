@@ -88,7 +88,7 @@ class TachideskApi {
                     .add("read", "true")
                     .build(),
             ),
-        ).awaitSuccess()
+        ).awaitSuccess().close()
 
         return getTrackSearch(track.tracking_url)
     }

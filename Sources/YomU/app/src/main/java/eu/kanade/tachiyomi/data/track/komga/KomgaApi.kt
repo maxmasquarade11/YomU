@@ -90,6 +90,7 @@ class KomgaApi(private val client: OkHttpClient) {
                 .build(),
         )
             .awaitSuccess()
+            .close()
         return getTrackSearch(track.tracking_url).apply {
             id = track.id
             manga_id = track.manga_id

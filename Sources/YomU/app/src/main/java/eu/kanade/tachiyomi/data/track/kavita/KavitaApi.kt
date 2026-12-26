@@ -164,6 +164,7 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
         val requestUrl = "${getApiFromUrl(track.tracking_url)}/Tachiyomi/mark-chapter-until-as-read?seriesId=${getIdFromUrl(track.tracking_url)}&chapterNumber=${track.last_chapter_read}"
         authClient.newCall(POST(requestUrl, body = "{}".toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())))
             .awaitSuccess()
+            .close()
         return getTrackSearch(track.tracking_url)
     }
 }
