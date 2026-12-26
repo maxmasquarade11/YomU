@@ -1197,4 +1197,6 @@
     <string name="alt_source_migrate_all_confirm_title">Мигрировать %1$d тайтлов?</string>
     <string name="alt_source_migrate_all_confirm_message">Для каждого тайтла будет выбран источник с наибольшим числом глав. Результаты можно проверить перед подтверждением миграции.</string>
     <string name="action_dismiss">Скрыть</string>
+    <string name="biometric_temporarily_unavailable_title">Разблокировка недоступна</string>
+    <string name="biometric_temporarily_unavailable_message">Аутентификация устройства временно недоступна. Повторите попытку позже или закройте приложение.</string>
 </resources>

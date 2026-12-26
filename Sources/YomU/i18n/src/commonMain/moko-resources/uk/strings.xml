@@ -1258,4 +1258,6 @@
     <string name="alt_source_migrate_all_confirm_title">Мігрувати %1$d тайтлів?</string>
     <string name="alt_source_migrate_all_confirm_message">Для кожного тайтла буде обрано джерело з найбільшою кількістю розділів. Результати можна перевірити перед підтвердженням міграції.</string>
     <string name="action_dismiss">Приховати</string>
+    <string name="biometric_temporarily_unavailable_title">Розблокування недоступне</string>
+    <string name="biometric_temporarily_unavailable_message">Автентифікація пристрою тимчасово недоступна. Спробуйте ще раз пізніше або закрийте застосунок.</string>
 </resources>

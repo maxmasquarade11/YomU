@@ -1276,4 +1276,6 @@
     <string name="alt_source_migrate_all_confirm_title">Migrate %1$d titles?</string>
     <string name="alt_source_migrate_all_confirm_message">Each title will be matched against the source with the most chapters. You can review results before confirming migration.</string>
     <string name="action_dismiss">Dismiss</string>
+    <string name="biometric_temporarily_unavailable_title">Unlock unavailable</string>
+    <string name="biometric_temporarily_unavailable_message">Device authentication is temporarily unavailable. Retry when ready or close the app.</string>
 </resources>

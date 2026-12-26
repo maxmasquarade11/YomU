@@ -580,8 +580,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
 
         if (!router.hasRootController()) {
-            // Set start screen
-            if (!handleIntentAction(intent)) {
+            val shouldDeferIntent = this !is SearchActivity && SecureActivityDelegate.shouldBeLocked()
+            if (shouldDeferIntent) {
+                pendingLockedIntent = intent
+                goToStartingTab()
+            } else if (!handleIntentAction(intent)) {
                 goToStartingTab()
                 if (!basePreferences.hasShownOnboarding().get()) {
                     router.pushController(OnboardingController().withFadeInTransaction())
@@ -973,6 +976,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     override fun onResume() {
         super.onResume()
+        val deferredIntent = pendingLockedIntent
+        if (deferredIntent != null && !SecureActivityDelegate.shouldBeLocked()) {
+            pendingLockedIntent = null
+            handleIntentAction(deferredIntent)
+        }
         checkForAppUpdates()
         lifecycleScope.launchIO {
             extensionManager.getExtensionUpdates(false)
@@ -1105,8 +1113,15 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         requestColourProfile.launch(arrayOf("*/*"))
     }
 
+    private var pendingLockedIntent: Intent? = null
+
     @SuppressLint("MissingSuperCall")
     override fun onNewIntent(intent: Intent) {
+        if (this !is SearchActivity && SecureActivityDelegate.shouldBeLocked()) {
+            pendingLockedIntent = intent
+            super.onNewIntent(intent)
+            return
+        }
         if (!handleIntentAction(intent)) {
             super.onNewIntent(intent)
         }

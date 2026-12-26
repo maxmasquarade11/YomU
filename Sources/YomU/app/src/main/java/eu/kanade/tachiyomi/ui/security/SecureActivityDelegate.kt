@@ -49,23 +49,31 @@ object SecureActivityDelegate {
         )
         if (status == BiometricManager.BIOMETRIC_SUCCESS) {
             if (isAppLocked()) {
-                val intent = Intent(activity, BiometricActivity::class.java)
-                intent.putExtra("fromSearch", (activity is SearchActivity) && !requireSuccess)
-                AuthenticatorUtil.isAuthenticating = true
-                try {
-                    activity.startActivity(intent)
-                } catch (_: Exception) {
-                    AuthenticatorUtil.isAuthenticating = false
-                    return
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
-                } else {
-                    activity.overridePendingTransition(0, 0)
-                }
+                launchBiometricActivity(activity, requireSuccess, unavailable = false)
             }
         } else if (shouldDisableBiometricsForStatus(status)) {
             securityPreferences.useBiometrics().set(false)
+        } else if (isAppLocked()) {
+            launchBiometricActivity(activity, requireSuccess, unavailable = true)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun launchBiometricActivity(activity: Activity, requireSuccess: Boolean, unavailable: Boolean) {
+        val intent = Intent(activity, BiometricActivity::class.java)
+            .putExtra("fromSearch", (activity is SearchActivity) && !requireSuccess)
+            .putExtra(BiometricActivity.EXTRA_UNAVAILABLE, unavailable)
+        AuthenticatorUtil.isAuthenticating = true
+        try {
+            activity.startActivity(intent)
+        } catch (_: Exception) {
+            AuthenticatorUtil.isAuthenticating = false
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
+        } else {
+            activity.overridePendingTransition(0, 0)
         }
     }
 
@@ -75,15 +83,20 @@ object SecureActivityDelegate {
         return false
     }
 
-    private fun isAppLocked(): Boolean {
-        return locked &&
-            (
-                preferences.lockAfter().get() <= 0 ||
-                    Date().time >= preferences.lastUnlock().get() + 60 * 1000 * preferences
-                    .lockAfter().get()
-                )
-    }
+    private fun isAppLocked(): Boolean = locked && isLockTimerExpired(
+        nowMs = Date().time,
+        lastUnlockMs = preferences.lastUnlock().get(),
+        lockAfterMinutes = preferences.lockAfter().get(),
+    )
 }
+
+internal fun isLockTimerExpired(
+    nowMs: Long,
+    lastUnlockMs: Long,
+    lockAfterMinutes: Int,
+): Boolean = lockAfterMinutes <= 0 ||
+    nowMs < lastUnlockMs ||
+    nowMs >= lastUnlockMs + lockAfterMinutes * 60_000L
 
 internal fun shouldDisableBiometricsForStatus(status: Int): Boolean =
     status == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ||

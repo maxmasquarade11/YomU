@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.updater.isAllowedUpdateUrl
 import eu.kanade.tachiyomi.extension.api.resolvePinnedSigningKey
 import eu.kanade.tachiyomi.source.isSafeLocalSegment
+import eu.kanade.tachiyomi.ui.security.isLockTimerExpired
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -82,5 +83,13 @@ class Slice108SecurityTest {
         assertFalse(isSafeLocalSegment("dir/file"))
         assertFalse(isSafeLocalSegment("dir\\file"))
         assertFalse(isSafeLocalSegment("file\u0000name"))
+    }
+
+    @Test
+    fun isLockTimerExpiredHandlesImmediateTimeoutAndClockRollback() {
+        assertTrue(isLockTimerExpired(nowMs = 1_000L, lastUnlockMs = 1_000L, lockAfterMinutes = 0))
+        assertTrue(isLockTimerExpired(nowMs = 999L, lastUnlockMs = 1_000L, lockAfterMinutes = 5))
+        assertFalse(isLockTimerExpired(nowMs = 1_000L + 4 * 60_000L, lastUnlockMs = 1_000L, lockAfterMinutes = 5))
+        assertTrue(isLockTimerExpired(nowMs = 1_000L + 5 * 60_000L, lastUnlockMs = 1_000L, lockAfterMinutes = 5))
     }
 }
