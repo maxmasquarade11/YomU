@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.ui.setting.controllers.SettingsReaderController
 import eu.kanade.tachiyomi.ui.source.browse.BrowseSourceController
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.extensionIntentForText
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlinx.coroutines.runBlocking
@@ -36,6 +37,16 @@ class SearchActivity : MainActivity() {
     private val getManga: GetManga by injectLazy()
 
     private var backToMain = false
+    private var pendingLockedIntent: Intent? = null
+
+    override fun onResume() {
+        super.onResume()
+        if (!SecureActivityDelegate.shouldBeLocked() && !AuthenticatorUtil.isAuthenticating) {
+            val pending = pendingLockedIntent ?: return
+            pendingLockedIntent = null
+            handleIntentAction(pending)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,7 +133,11 @@ class SearchActivity : MainActivity() {
                 intent.getIntExtra("groupId", 0),
             )
         }
-        SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
+        if (SecureActivityDelegate.shouldBeLocked()) {
+            pendingLockedIntent = intent
+            SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
+            return true
+        }
         when (intent.action) {
             Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {
                 // If the intent match the "standard" Android search intent

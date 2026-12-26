@@ -62,7 +62,7 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     notifier.showRestoreError(context.getString(MR.strings.restoring_backup_canceled))
-                    Result.success()
+                    throw e
                 } else {
                     Logger.e(e) { "Failed to restore backup" }
                     restorer.writeErrorLog()
@@ -86,15 +86,15 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
         fun start(context: Context, uri: Uri) {
             val appContext = context.applicationContext
             restoreStartScope.launch {
-                val source = copyLock.withLock {
-                    copyForRestore(appContext, uri) ?: uri
+                copyLock.withLock {
+                    val source = copyForRestore(appContext, uri) ?: uri
+                    val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
+                        .addTag(TAG)
+                        .setInputData(workDataOf(BackupConst.EXTRA_URI to source.toString()))
+                        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                        .build()
+                    appContext.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
                 }
-                val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
-                    .addTag(TAG)
-                    .setInputData(workDataOf(BackupConst.EXTRA_URI to source.toString()))
-                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                    .build()
-                appContext.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
             }
         }
 

@@ -127,6 +127,10 @@ internal fun isProtectedBackupPreferenceKey(key: String): Boolean {
         key == "trusted_extensions" ||
         key == "trusted_signatures" ||
         key == "use_biometrics" ||
+        key == "last_app_check" ||
+        key == "pending_update_json" ||
+        key == "last_prompted_update_version" ||
+        key == "alt_source_update_hints_json" ||
         key == PreferenceKeys.lockAfter ||
         key == PreferenceKeys.lastUnlock
 }

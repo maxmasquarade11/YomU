@@ -66,8 +66,8 @@ class SliceBRegressionTest {
             .digest(file.readBytes())
             .joinToString("") { "%02x".format(it) }
 
-        assertTrue(verifySha256Digest(file, null))
-        assertTrue(verifySha256Digest(file, ""))
+        assertFalse(verifySha256Digest(file, null))
+        assertFalse(verifySha256Digest(file, ""))
         assertTrue(verifySha256Digest(file, "sha256:$shaHex"))
         assertTrue(verifySha256Digest(file, "SHA256:${shaHex.uppercase()}"))
         assertFalse(verifySha256Digest(file, "sha256:${"0".repeat(64)}"))

@@ -26,6 +26,13 @@ internal fun validateOAuthState(
     }
 }
 
+internal fun shouldClearPendingOAuthState(
+    pending: PendingOAuth?,
+    isValid: Boolean,
+    nowMs: Long,
+    ttlMs: Long = OAuthStateManager.STATE_TTL_MS,
+): Boolean = isValid || pending == null || nowMs - pending.createdAtMs > ttlMs || nowMs < pending.createdAtMs
+
 internal object OAuthStateManager {
     private const val PREFS_NAME = "oauth_pending_state"
     private const val KEY_STATE_SUFFIX = "_state"
@@ -62,17 +69,21 @@ internal object OAuthStateManager {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val storedState = prefs.getString("$provider$KEY_STATE_SUFFIX", null)
         val createdAt = prefs.getLong("$provider$KEY_TIME_SUFFIX", 0L)
-        prefs.edit {
-            remove("$provider$KEY_STATE_SUFFIX")
-            remove("$provider$KEY_TIME_SUFFIX")
-        }
         val pending = storedState?.let { PendingOAuth(it, createdAt) }
-        return validateOAuthState(
+        val nowMs = System.currentTimeMillis()
+        val isValid = validateOAuthState(
             pending = pending,
             returnedState = returnedState,
             requireStateParam = requireStateParam,
-            nowMs = System.currentTimeMillis(),
+            nowMs = nowMs,
         )
+        if (shouldClearPendingOAuthState(pending = pending, isValid = isValid, nowMs = nowMs)) {
+            prefs.edit {
+                remove("$provider$KEY_STATE_SUFFIX")
+                remove("$provider$KEY_TIME_SUFFIX")
+            }
+        }
+        return isValid
     }
 
     fun savePkceVerifier(context: Context, provider: String, verifier: String) {

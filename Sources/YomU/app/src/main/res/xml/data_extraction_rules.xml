@@ -2,8 +2,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="database" path="tachiyomi.db" />
+        <include domain="database" path="tachiyomi.db-wal" />
+        <include domain="database" path="tachiyomi.db-shm" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="tachiyomi.db" />
+        <include domain="database" path="tachiyomi.db-wal" />
+        <include domain="database" path="tachiyomi.db-shm" />
     </device-transfer>
 </data-extraction-rules>

@@ -97,7 +97,8 @@ class AppUpdateChecker(
                 if (doExtrasAfterNewUpdate) {
                     val autoMode = preferences.appShouldAutoUpdate().get()
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                        (autoMode == AppDownloadInstallJob.ALWAYS || autoMode == AppDownloadInstallJob.ONLY_ON_UNMETERED)
+                        (autoMode == AppDownloadInstallJob.ALWAYS || autoMode == AppDownloadInstallJob.ONLY_ON_UNMETERED) &&
+                        isValidSha256Digest(result.release.downloadDigest)
                     ) {
                         AppDownloadInstallJob.start(context, null, false, waitUntilIdle = true)
                     }

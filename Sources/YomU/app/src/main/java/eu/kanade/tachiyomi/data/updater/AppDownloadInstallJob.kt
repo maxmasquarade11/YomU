@@ -85,7 +85,11 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             ) {
                 return Result.failure()
             }
-            if (preferences.appShouldAutoUpdate().get() == ONLY_ON_UNMETERED &&
+            val autoMode = preferences.appShouldAutoUpdate().get()
+            if (autoMode != ALWAYS && autoMode != ONLY_ON_UNMETERED) {
+                return Result.success()
+            }
+            if (autoMode == ONLY_ON_UNMETERED &&
                 context.connectivityManager.isActiveNetworkMetered
             ) {
                 return Result.retry()
@@ -95,6 +99,9 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 AppUpdateChecker().checkForUpdate(context, true, doExtrasAfterNewUpdate = false)
             }
             if (result is AppUpdateResult.NewUpdate) {
+                if (!isValidSha256Digest(result.release.downloadDigest)) {
+                    return Result.success()
+                }
                 AppUpdateNotifier(context.localeContext).cancel()
                 AppUpdateNotifier.releasePageUrl = result.release.releaseLink
                 url = result.release.downloadLink
@@ -147,6 +154,10 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         }
 
         try {
+            if (!isValidSha256Digest(expectedDigest)) {
+                throw IOException("Missing or invalid update SHA-256 digest")
+            }
+
             // Download the new update without the global 2-minute whole-call timeout.
             val downloadClient = network.client.newBuilder()
                 .callTimeout(0, TimeUnit.SECONDS)
@@ -165,7 +176,12 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             val apkFile = File(cacheRoot, "update.apk")
 
             if (response.isSuccessful) {
-                response.body.source().saveTo(partFile)
+                try {
+                    response.body.source().saveTo(partFile)
+                } catch (e: Throwable) {
+                    partFile.delete()
+                    throw e
+                }
                 runCatching {
                     java.io.RandomAccessFile(partFile, "rw").use { it.fd.sync() }
                 }
@@ -215,6 +231,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             val params = PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL,
             )
+            params.setAppPackageName(BuildConfig.APPLICATION_ID)
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             sessionId = packageInstaller.createSession(params)
             val committedSessionId = sessionId

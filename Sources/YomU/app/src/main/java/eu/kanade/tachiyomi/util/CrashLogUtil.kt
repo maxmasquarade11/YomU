@@ -32,9 +32,14 @@ class CrashLogUtil(private val context: Context) {
             val file = context.createFileInCacheDir("yomu_crash_logs.txt")
             file.appendText(getDebugInfo() + "\n\n")
             file.appendText(getExtensionsInfo() + "\n\n")
-            exception?.let { file.appendText("$it\n\n") }
+            exception?.let { file.appendText(redactSensitiveLogLines("$it") + "\n\n") }
 
-            Runtime.getRuntime().exec("logcat *:E -d -f ${file.absolutePath}")
+            val process = ProcessBuilder("logcat", "*:E", "-d")
+                .redirectErrorStream(true)
+                .start()
+            val rawLogcat = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            file.appendText(redactSensitiveLogLines(rawLogcat))
 
             showNotification(file.getUriCompat(context))
         } catch (e: IOException) {
@@ -105,3 +110,15 @@ class CrashLogUtil(private val context: Context) {
         }
     }
 }
+
+private val LOG_URL_QUERY_REGEX = Regex("""(https?://[^\s?]+)\?[^\s"']+""")
+private val LOG_HEADER_SECRET_REGEX = Regex("""(?im)((?:authorization|cookie)\s*:\s*)[^\r\n]+""")
+private val LOG_PARAM_SECRET_REGEX = Regex(
+    """(?i)((?:access_token|refresh_token|token|password|secret)\s*=\s*)[^\s&;"']+""",
+)
+
+internal fun redactSensitiveLogLines(text: String): String =
+    text
+        .replace(LOG_URL_QUERY_REGEX, "$1?<redacted>")
+        .replace(LOG_HEADER_SECRET_REGEX, "$1<redacted>")
+        .replace(LOG_PARAM_SECRET_REGEX, "$1<redacted>")

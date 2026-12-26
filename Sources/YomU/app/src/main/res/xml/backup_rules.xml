@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="database" path="tachiyomi.db"/>
+    <include domain="database" path="tachiyomi.db-wal"/>
+    <include domain="database" path="tachiyomi.db-shm"/>
 </full-backup-content>

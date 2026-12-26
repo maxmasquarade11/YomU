@@ -1478,6 +1478,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     }
 
     fun showPendingUpdateDialog(pending: PendingAppUpdate) {
+        preferences.lastPromptedUpdateVersion().set(pending.version)
         AppUpdateNotifier.releasePageUrl = pending.releaseLink
         AboutController.NewUpdateDialogController(
             pending.info,

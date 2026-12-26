@@ -72,12 +72,15 @@ data class GithubRelease(
     )
 }
 
-internal fun verifySha256Digest(file: File, expectedDigest: String?): Boolean {
-    if (expectedDigest.isNullOrBlank()) return true
+internal fun isValidSha256Digest(expectedDigest: String?): Boolean {
+    if (expectedDigest.isNullOrBlank()) return false
     val expectedHex = expectedDigest.trim().removePrefix("sha256:").removePrefix("SHA256:").lowercase()
-    if (expectedHex.length != 64 || expectedHex.any { it !in '0'..'9' && it !in 'a'..'f' }) {
-        return false
-    }
+    return expectedHex.length == 64 && expectedHex.all { it in '0'..'9' || it in 'a'..'f' }
+}
+
+internal fun verifySha256Digest(file: File, expectedDigest: String?): Boolean {
+    if (!isValidSha256Digest(expectedDigest)) return false
+    val expectedHex = expectedDigest!!.trim().removePrefix("sha256:").removePrefix("SHA256:").lowercase()
     val digest = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)

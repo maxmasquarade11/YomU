@@ -174,7 +174,14 @@ class AboutController : SettingsLegacyController() {
                     AppDownloadInstallJob.ALWAYS,
                     AppDownloadInstallJob.NEVER,
                 )
-                defaultValue = AppDownloadInstallJob.ONLY_ON_UNMETERED
+                defaultValue = AppDownloadInstallJob.ASK
+                onChange { value ->
+                    val mode = value as? Int
+                    if (mode == AppDownloadInstallJob.ASK || mode == AppDownloadInstallJob.NEVER) {
+                        AppDownloadInstallJob.stop(context)
+                    }
+                    true
+                }
             }
         }
 
@@ -228,7 +235,7 @@ class AboutController : SettingsLegacyController() {
         activity.toast(MR.strings.searching_for_updates)
         viewScope.launch {
             val result = try {
-                updateChecker.checkForUpdate(activity, true)
+                updateChecker.checkForUpdate(activity, isUserPrompt = true, doExtrasAfterNewUpdate = false)
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
                     activity.toast(error.message)
@@ -241,6 +248,7 @@ class AboutController : SettingsLegacyController() {
                     val url = result.release.downloadLink
                     val digest = result.release.downloadDigest
                     val isBeta = result.release.preRelease == true
+                    preferences.lastPromptedUpdateVersion().set(result.release.version)
 
                     // Create confirmation window
                     withContext(Dispatchers.Main) {
@@ -277,6 +285,8 @@ class AboutController : SettingsLegacyController() {
             val isBeta = args.getBoolean(IS_BETA, false)
             val downloadUrl = args.getString(URL_KEY).orEmpty()
             val downloadDigest = args.getString(DIGEST_KEY)
+            val canDirectDownload = downloadUrl.isNotBlank() &&
+                eu.kanade.tachiyomi.data.updater.isValidSha256Digest(downloadDigest)
             return activity!!.materialAlertDialog()
                 .setTitle(
                     if (isBeta) {
@@ -288,12 +298,12 @@ class AboutController : SettingsLegacyController() {
                 .setMessage(info)
                 .setPositiveButton(
                     when {
-                        downloadUrl.isBlank() -> MR.strings.release_page
+                        !canDirectDownload -> MR.strings.release_page
                         isOnA12 -> MR.strings.update
                         else -> MR.strings.download
                     },
                 ) { _, _ ->
-                    if (downloadUrl.isNotBlank()) {
+                    if (canDirectDownload) {
                         applicationContext?.let {
                             AppDownloadInstallJob.start(it, downloadUrl, true, digest = downloadDigest)
                         }
@@ -305,7 +315,9 @@ class AboutController : SettingsLegacyController() {
                         }
                     }
                 }
-                .setNegativeButton(MR.strings.ignore, null)
+                .setNegativeButton(MR.strings.ignore) { _, _ ->
+                    applicationContext?.let { AppDownloadInstallJob.stop(it) }
+                }
                 .create()
         }
 

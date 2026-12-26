@@ -314,6 +314,11 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
 
         super.onCreate(savedInstanceState)
+        if (SecureActivityDelegate.shouldBeLocked()) {
+            SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
+            finish()
+            return
+        }
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
         val lightGlyphs = ThemeUtil.readerContentColor(preferences.readerTheme().get()) == Color.BLACK

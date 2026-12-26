@@ -36,7 +36,7 @@ class PreferenceBackupCreator(
                 BackupSourcePreferences(
                     it.preferenceKey(),
                     it.sourcePreferences().all.toBackupPreferences()
-                        .withPrivatePreferences(includePrivatePreferences),
+                        .withPrivatePreferences(includePrivatePreferences, isSource = true),
                 )
             }
     }
@@ -65,10 +65,26 @@ class PreferenceBackupCreator(
             }
     }
 
-    private fun List<BackupPreference>.withPrivatePreferences(include: Boolean) =
+    private fun List<BackupPreference>.withPrivatePreferences(include: Boolean, isSource: Boolean = false) =
         if (include) {
             this
         } else {
-            this.filter { !Preference.isPrivate(it.key) }
+            this.filter { !Preference.isPrivate(it.key) && (!isSource || !isSensitiveSourcePreferenceKey(it.key)) }
         }
+}
+
+private val SENSITIVE_SOURCE_PREF_TOKENS = listOf(
+    "password",
+    "passwd",
+    "token",
+    "cookie",
+    "secret",
+    "api_key",
+    "apikey",
+    "auth",
+)
+
+internal fun isSensitiveSourcePreferenceKey(key: String): Boolean {
+    val lower = key.lowercase()
+    return SENSITIVE_SOURCE_PREF_TOKENS.any { lower.contains(it) }
 }

@@ -43,18 +43,28 @@ object SecureActivityDelegate {
     fun promptLockIfNeeded(activity: Activity?, requireSuccess: Boolean = false) {
         if (activity == null || AuthenticatorUtil.isAuthenticating) return
         val lockApp = securityPreferences.useBiometrics().get()
-        if (lockApp && BiometricManager.from(activity).canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL or BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS) {
+        if (!lockApp) return
+        val status = BiometricManager.from(activity).canAuthenticate(
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL or BiometricManager.Authenticators.BIOMETRIC_WEAK,
+        )
+        if (status == BiometricManager.BIOMETRIC_SUCCESS) {
             if (isAppLocked()) {
                 val intent = Intent(activity, BiometricActivity::class.java)
                 intent.putExtra("fromSearch", (activity is SearchActivity) && !requireSuccess)
-                activity.startActivity(intent)
+                AuthenticatorUtil.isAuthenticating = true
+                try {
+                    activity.startActivity(intent)
+                } catch (_: Exception) {
+                    AuthenticatorUtil.isAuthenticating = false
+                    return
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
                 } else {
                     activity.overridePendingTransition(0, 0)
                 }
             }
-        } else if (lockApp) {
+        } else if (shouldDisableBiometricsForStatus(status)) {
             securityPreferences.useBiometrics().set(false)
         }
     }
@@ -74,3 +84,8 @@ object SecureActivityDelegate {
                 )
     }
 }
+
+internal fun shouldDisableBiometricsForStatus(status: Int): Boolean =
+    status == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ||
+        status == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ||
+        status == BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED
