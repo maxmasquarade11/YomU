@@ -63,11 +63,40 @@ class Slice108SecurityTest {
         assertTrue(isProtectedBackupPreferenceKey(PreferenceKeys.dohProvider))
 
         assertFalse(isSensitiveSourcePreferenceKey("author"))
+        assertFalse(isSensitiveSourcePreferenceKey("author_filter"))
         assertFalse(isSensitiveSourcePreferenceKey("default_author_sort"))
-        assertTrue(isSensitiveSourcePreferenceKey("auth_token"))
-        assertTrue(isSensitiveSourcePreferenceKey("session_id"))
-        assertTrue(isSensitiveSourcePreferenceKey("api_key"))
-        assertTrue(isSensitiveSourcePreferenceKey("password"))
+        assertFalse(isSensitiveSourcePreferenceKey("sort_order"))
+        assertFalse(isSensitiveSourcePreferenceKey("preferred_quality"))
+        assertFalse(isSensitiveSourcePreferenceKey("base_url"))
+
+        val sensitiveKeys = listOf(
+            "authtoken",
+            "accesstoken",
+            "sessionid",
+            "cookies",
+            "tokens",
+            "apiKey",
+            "private_key",
+            "access_key",
+            "bearer",
+            "jwt",
+            "oauth",
+            "authorization",
+            "password",
+            "passwd",
+            "secret",
+            "credential",
+            "auth",
+            "user_auth",
+            "authToken",
+            "userPassword",
+            "auth_token",
+            "session_id",
+            "api_key",
+        )
+        sensitiveKeys.forEach { key ->
+            assertTrue(isSensitiveSourcePreferenceKey(key), "Expected sensitive key to be excluded: $key")
+        }
 
         val validFp = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
         assertTrue(isValidBackupExtensionRepo("https://example.com/repo", validFp))
