@@ -436,6 +436,9 @@ internal object ExtensionLoader {
     private fun isPackageAnExtension(pkgInfo: PackageInfo): Boolean =
         pkgInfo.reqFeatures.orEmpty().any { it.name == EXTENSION_FEATURE }
 
+    internal fun getApkPackageName(packageManager: PackageManager, apkPath: String): String? =
+        packageManager.getPackageArchiveInfo(apkPath, 0)?.packageName
+
     internal fun getApkSignatures(packageManager: PackageManager, apkPath: String): List<String>? {
         val pkgInfo = packageManager.getPackageArchiveInfo(apkPath, PACKAGE_FLAGS) ?: return null
         return getSignatures(pkgInfo)

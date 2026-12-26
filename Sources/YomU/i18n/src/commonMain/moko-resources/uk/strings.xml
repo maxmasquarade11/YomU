@@ -1202,6 +1202,9 @@
     <string name="whats_new_1_0_2">• Оновив залежності й тему Material 3\n• Переробив картки парсерів, розширень, статистику, читалку та оновлення\n• Додав приховані категорії, позицію кнопки читання, акцент читалки від обкладинки та збережені пошуки\n• Виправив баги інтерфейсу й прискорив прокрутку</string>
     <string name="confirm_add_repo_title">Додати репозиторій розширень?</string>
     <string name="confirm_add_repo_message">Додати цей репозиторій?\n\n%1$s</string>
+    <string name="confirm_add_repo_trust_warning">Розширення виконуються в процесі застосунку й отримують доступ до його даних. Додавати варто лише перевірені репозиторії.</string>
+    <string name="trust_builtin_keiyoushi">Довіряти вбудованому ключу Keiyoushi</string>
+    <string name="trust_builtin_keiyoushi_summary">Автоматично довіряти розширенням з офіційним сертифікатом Keiyoushi</string>
     <string name="repo_input_helper">Вставте посилання на index.pb або index.min.json</string>
     <string name="repo_quick_add_title">Рекомендований репозиторій</string>
     <string name="repo_keiyoushi_subtitle">Основний каталог розширень (index.pb)</string>

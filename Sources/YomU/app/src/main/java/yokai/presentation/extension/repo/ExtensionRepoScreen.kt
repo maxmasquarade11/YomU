@@ -102,7 +102,15 @@ fun ExtensionRepoScreen(
                     inputText = inputText,
                     inputHint = stringResource(MR.strings.label_add_repo),
                     onInputChange = { inputText = it },
-                    onAddClick = { viewModel.addRepo(it) },
+                    onAddClick = { url ->
+                        alertDialog.content = {
+                            ExtensionRepoAddConfirmPrompt(
+                                repoUrl = url,
+                                onDismissRequest = { alertDialog.content = null },
+                                onConfirm = { viewModel.addRepo(url) },
+                            )
+                        }
+                    },
                 )
             }
 
@@ -294,7 +302,9 @@ fun ExtensionRepoAddConfirmPrompt(
         },
         text = {
             Text(
-                text = stringResource(MR.strings.confirm_add_repo_message, repoUrl),
+                text = stringResource(MR.strings.confirm_add_repo_message, repoUrl) +
+                    "\n\n" +
+                    stringResource(MR.strings.confirm_add_repo_trust_warning),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },

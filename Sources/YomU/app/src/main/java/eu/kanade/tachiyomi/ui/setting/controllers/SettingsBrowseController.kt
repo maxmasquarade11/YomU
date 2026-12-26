@@ -37,11 +37,13 @@ import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences.ExtensionInstaller
+import yokai.domain.source.SourcePreferences
 import yokai.presentation.extension.repo.ExtensionRepoController
 
 class SettingsBrowseController : SettingsLegacyController() {
 
     val sourceManager: SourceManager by injectLazy()
+    private val sourcePreferences: SourcePreferences by injectLazy()
     var updatedExtNotifPref: SwitchPreferenceCompat? = null
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
@@ -90,6 +92,11 @@ class SettingsBrowseController : SettingsLegacyController() {
             preference {
                 titleRes = MR.strings.source_repos
                 onClick { router.pushController(ExtensionRepoController().withFadeTransaction()) }
+            }
+            switchPreference {
+                bindTo(sourcePreferences.trustBuiltInKeiyoushi())
+                titleRes = MR.strings.trust_builtin_keiyoushi
+                summaryRes = MR.strings.trust_builtin_keiyoushi_summary
             }
             switchPreference {
                 key = PreferenceKeys.automaticExtUpdates

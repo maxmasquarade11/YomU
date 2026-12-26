@@ -104,6 +104,14 @@ fun ExtensionRepoItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.5.sp,
                 )
+                if (extensionRepo.signingKeyFingerprint.isNotBlank()) {
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = "SHA-256: ${formatSigningKeyShort(extensionRepo.signingKeyFingerprint)}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        fontSize = 11.5.sp,
+                    )
+                }
             }
             IconButton(onClick = { onCopyClick(extensionRepo.baseUrl) }) {
                 Icon(
@@ -295,6 +303,11 @@ fun ExtensionRepoPresetCard(
             }
         }
     }
+}
+
+internal fun formatSigningKeyShort(fingerprint: String): String {
+    val trimmed = fingerprint.trim()
+    return if (trimmed.length <= 16) trimmed else "${trimmed.take(8)}…${trimmed.takeLast(8)}"
 }
 
 @Preview(name = "Light", uiMode = Configuration.UI_MODE_NIGHT_NO, showBackground = true)

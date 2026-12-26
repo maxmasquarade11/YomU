@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.storage.readByteArrayLimited
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.Serializable
@@ -19,6 +20,7 @@ import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -49,18 +51,21 @@ internal class ExtensionApi {
         repo: ExtensionRepo,
     ): List<Extension.Available> {
         val repoBaseUrl = repo.baseUrl
+        val repoKey = repo.signingKeyFingerprint.takeIf { it.isNotBlank() }
         return try {
             val meta = fetchRepoMeta(repoBaseUrl)
             val indexV2Url = meta?.indexV2
             when {
                 // Legacy repos declare a protobuf index via `index_v2` in repo.json.
-                indexV2Url != null -> getExtensionsFromProtobuf(indexV2Url, repoBaseUrl)
+                indexV2Url != null -> getExtensionsFromProtobuf(indexV2Url, repoBaseUrl, repoKey)
                 // Legacy repos without a protobuf index serve `index.min.json` directly.
-                meta != null -> getExtensionsFromJson(repoBaseUrl)
+                meta != null -> getExtensionsFromJson(repoBaseUrl, repoKey)
                 // Current repos (e.g. Keiyoushi since 2026-12-16) publish `index.pb` directly
                 // at the base URL with no repo.json at all.
-                else -> getExtensionsFromNewLayout(repoBaseUrl)
+                else -> getExtensionsFromNewLayout(repoBaseUrl, repoKey)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             Logger.e(e) { "Failed to get extensions from $repoBaseUrl" }
             emptyList()
@@ -72,27 +77,42 @@ internal class ExtensionApi {
             val response = networkService.client
                 .newCall(GET("$repoBaseUrl/repo.json"))
                 .awaitSuccess()
-            with(json) { response.parseAs<ExtensionRepoMetaDto>(json) }
+            val bytes = response.body.source().decompressIfGzipped().use {
+                it.readByteArrayLimited(MAX_REPO_META_BYTES)
+            }
+            json.decodeFromString<ExtensionRepoMetaDto>(decodeUtf8NoBom(bytes))
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Throwable) {
             null
         }
     }
 
-    private suspend fun getExtensionsFromNewLayout(repoBaseUrl: String): List<Extension.Available> {
+    private suspend fun getExtensionsFromNewLayout(
+        repoBaseUrl: String,
+        fallbackSigningKey: String? = null,
+    ): List<Extension.Available> {
         return try {
-            getExtensionsFromProtobuf("$repoBaseUrl/index.pb", repoBaseUrl)
+            getExtensionsFromProtobuf("$repoBaseUrl/index.pb", repoBaseUrl, fallbackSigningKey)
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Throwable) {
             try {
                 // Current Keiyoushi repo layout serves index.json alongside index.pb (index.min.json is 404).
-                getExtensionsFromIndexJsonV2(repoBaseUrl)
+                getExtensionsFromIndexJsonV2(repoBaseUrl, fallbackSigningKey)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 // Repos that never shipped repo.json or index.json but still provide the legacy JSON index.
-                getExtensionsFromJson(repoBaseUrl)
+                getExtensionsFromJson(repoBaseUrl, fallbackSigningKey)
             }
         }
     }
 
-    private suspend fun getExtensionsFromIndexJsonV2(repoBaseUrl: String): List<Extension.Available> {
+    private suspend fun getExtensionsFromIndexJsonV2(
+        repoBaseUrl: String,
+        fallbackSigningKey: String? = null,
+    ): List<Extension.Available> {
         val response = networkService.client
             .newCall(GET("$repoBaseUrl/index.json"))
             .awaitSuccess()
@@ -100,13 +120,17 @@ internal class ExtensionApi {
         val bytes = response.body.source().decompressIfGzipped().use {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
-        return parseIndexJsonV2(bytes.decodeToString(), repoBaseUrl, json)
+        return parseIndexJsonV2(decodeUtf8NoBom(bytes), repoBaseUrl, json)
+            .map { if (it.signingKey.isNullOrBlank() && fallbackSigningKey != null) it.copy(signingKey = fallbackSigningKey) else it }
             .filter {
                 it.libVersion >= ExtensionLoader.LIB_VERSION_MIN && it.libVersion <= ExtensionLoader.LIB_VERSION_MAX
             }
     }
 
-    private suspend fun getExtensionsFromJson(repoBaseUrl: String): List<Extension.Available> {
+    private suspend fun getExtensionsFromJson(
+        repoBaseUrl: String,
+        signingKey: String? = null,
+    ): List<Extension.Available> {
         val response = networkService.client
             .newCall(GET("$repoBaseUrl/index.min.json"))
             .awaitSuccess()
@@ -114,11 +138,15 @@ internal class ExtensionApi {
         val bytes = response.body.source().decompressIfGzipped().use {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
-        return json.decodeFromString<List<ExtensionJsonObject>>(bytes.decodeToString())
-            .toExtensions(repoBaseUrl)
+        return json.decodeFromString<List<ExtensionJsonObject>>(decodeUtf8NoBom(bytes))
+            .toExtensions(repoBaseUrl, signingKey)
     }
 
-    private suspend fun getExtensionsFromProtobuf(indexUrl: String, repoBaseUrl: String): List<Extension.Available> {
+    private suspend fun getExtensionsFromProtobuf(
+        indexUrl: String,
+        repoBaseUrl: String,
+        fallbackSigningKey: String? = null,
+    ): List<Extension.Available> {
         val response = networkService.client
             .newCall(GET(indexUrl))
             .awaitSuccess()
@@ -127,13 +155,10 @@ internal class ExtensionApi {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
         val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
-        val extensions = store.extensionList?.toAvailableExtensions(repoBaseUrl, store.signingKey) ?: run {
+        val effectiveKey = store.signingKey?.takeIf { it.isNotBlank() } ?: fallbackSigningKey
+        val extensions = store.extensionList?.toAvailableExtensions(repoBaseUrl, effectiveKey) ?: run {
             val rawListUrl = store.extensionListUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
-            val resolvedListUrl = if (rawListUrl.startsWith("http://") || rawListUrl.startsWith("https://")) {
-                rawListUrl
-            } else {
-                "${repoBaseUrl.trimEnd('/')}/${rawListUrl.trimStart('/')}"
-            }
+            val resolvedListUrl = resolveExtensionIndexUrl(repoBaseUrl, rawListUrl) ?: return emptyList()
             val listResponse = networkService.client
                 .newCall(GET(resolvedListUrl))
                 .awaitSuccess()
@@ -141,11 +166,11 @@ internal class ExtensionApi {
                 it.readByteArrayLimited(MAX_INDEX_BYTES)
             }
             if (isJsonPayload(listBytes)) {
-                json.decodeFromString<List<ExtensionJsonObject>>(listBytes.decodeToString())
-                    .toExtensions(repoBaseUrl)
+                json.decodeFromString<List<ExtensionJsonObject>>(decodeUtf8NoBom(listBytes))
+                    .toExtensions(repoBaseUrl, effectiveKey)
             } else {
                 protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(listBytes)
-                    .toAvailableExtensions(repoBaseUrl, store.signingKey)
+                    .toAvailableExtensions(repoBaseUrl, effectiveKey)
             }
         }
 
@@ -185,7 +210,11 @@ internal class ExtensionApi {
         }
     }
 
-    private fun List<ExtensionJsonObject>.toExtensions(repoUrl: String): List<Extension.Available> {
+    private fun List<ExtensionJsonObject>.toExtensions(
+        repoUrl: String,
+        signingKey: String? = null,
+    ): List<Extension.Available> {
+        val normalizedKey = signingKey?.trim()?.takeIf { it.isNotEmpty() }
         return this
             .filter {
                 val libVersion = it.extractLibVersion()
@@ -205,6 +234,7 @@ internal class ExtensionApi {
                     apkName = it.apk,
                     iconUrl = "$repoUrl/icon/${it.pkg}.png",
                     repoUrl = repoUrl,
+                    signingKey = normalizedKey,
                 )
             }
     }
@@ -237,6 +267,7 @@ internal class ExtensionApi {
     }
 
     private companion object {
+        const val MAX_REPO_META_BYTES = 2L * 1024L * 1024L
         const val MAX_INDEX_BYTES = 32L * 1024L * 1024L
         val NAG_NAME_KEYWORDS = listOf("outdated app", "update to mihon", "update to tachiyomi")
     }
@@ -255,6 +286,23 @@ private data class ExtensionJsonObject(
     val hasChangelog: Int = 0,
     val sources: List<Extension.AvailableSource>?,
 )
+
+internal fun decodeUtf8NoBom(bytes: ByteArray): String {
+    val hasBom = bytes.size >= 3 &&
+        bytes[0] == 0xEF.toByte() &&
+        bytes[1] == 0xBB.toByte() &&
+        bytes[2] == 0xBF.toByte()
+    return if (hasBom) bytes.decodeToString(startIndex = 3) else bytes.decodeToString()
+}
+
+internal fun resolveExtensionIndexUrl(repoBaseUrl: String, rawListUrl: String): String? {
+    val trimmed = rawListUrl.trim()
+    if (trimmed.isEmpty()) return null
+    val base = (repoBaseUrl.trimEnd('/') + "/").toHttpUrlOrNull() ?: return null
+    val resolved = base.resolve(trimmed) ?: return null
+    if (base.isHttps && !resolved.isHttps) return null
+    return resolved.toString()
+}
 
 internal fun isJsonPayload(bytes: ByteArray): Boolean {
     var i = 0

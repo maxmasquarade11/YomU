@@ -1220,6 +1220,9 @@
     <string name="whats_new_1_0_2">• Updated dependencies and Material 3 theme\n• Redesigned sources, extensions, stats, reader and recents\n• Added hidden categories, read button alignment, reader cover accent and saved searches\n• Fixed UI bugs and improved scrolling smoothness</string>
     <string name="confirm_add_repo_title">Add extension repository?</string>
     <string name="confirm_add_repo_message">Add this repository URL?\n\n%1$s</string>
+    <string name="confirm_add_repo_trust_warning">Extensions run inside the app process and can access app data. Only add repositories you trust.</string>
+    <string name="trust_builtin_keiyoushi">Trust built-in Keiyoushi signing key</string>
+    <string name="trust_builtin_keiyoushi_summary">Automatically trust extensions signed with the official Keiyoushi certificate</string>
     <string name="repo_input_helper">Paste an index.pb or index.min.json URL</string>
     <string name="repo_quick_add_title">Recommended repository</string>
     <string name="repo_keiyoushi_subtitle">Community extensions catalog (index.pb)</string>

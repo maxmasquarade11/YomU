@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.onCompletion
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
@@ -210,7 +211,15 @@ internal class ExtensionInstaller(private val context: Context) {
         // screen (which cancels the presenter scope) should not kill an install in progress.
         val job = ioScope.launch {
             try {
+                if (!isSafeExtensionApkUrl(url)) {
+                    throw SecurityException("Extension APK URL must use HTTPS: $pkgName")
+                }
                 val apk = downloadApk(url, downloadId, pkgName)
+                val apkPkg = ExtensionLoader.getApkPackageName(context.packageManager, apk.absolutePath)
+                if (!verifyExtensionApkPackage(apkPkg, pkgName)) {
+                    apk.delete()
+                    throw SecurityException("Extension APK package mismatch: expected $pkgName, got $apkPkg")
+                }
                 if (!extension.signingKey.isNullOrBlank()) {
                     val apkSigs = ExtensionLoader.getApkSignatures(context.packageManager, apk.absolutePath)
                     if (!verifyExtensionSigner(apkSigs, extension.signingKey)) {
@@ -499,6 +508,16 @@ internal class ExtensionInstaller(private val context: Context) {
         private const val SESSION_POLL_TIMEOUT_MS = 10 * 60 * 1000L
     }
 }
+
+internal fun isSafeExtensionApkUrl(url: String): Boolean {
+    val parsed = url.trim().toHttpUrlOrNull() ?: return false
+    return parsed.scheme.equals("https", ignoreCase = true)
+}
+
+internal fun verifyExtensionApkPackage(
+    apkPackageName: String?,
+    expectedPackageName: String,
+): Boolean = !apkPackageName.isNullOrBlank() && apkPackageName == expectedPackageName
 
 internal fun verifyExtensionSigner(
     apkSignatures: List<String>?,

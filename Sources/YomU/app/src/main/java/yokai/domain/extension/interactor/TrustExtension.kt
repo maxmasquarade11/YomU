@@ -16,7 +16,9 @@ class TrustExtension(
         // Keiyoushi extensions are signed with the repository's published key. Keep that key
         // trusted even when the repo list is empty (fresh install / restored backup without
         // extension_repos), so Keiyoushi-signed APKs never require manual trust.
-        trustedFingerprints += BUILT_IN_TRUSTED_FINGERPRINTS
+        if (sourcePreferences.trustBuiltInKeiyoushi().get()) {
+            trustedFingerprints += BUILT_IN_TRUSTED_FINGERPRINTS
+        }
         return fingerprints.any { it in trustedFingerprints }
     }
 
