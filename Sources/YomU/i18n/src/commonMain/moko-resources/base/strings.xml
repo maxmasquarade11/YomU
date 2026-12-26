@@ -1278,4 +1278,7 @@
     <string name="action_dismiss">Dismiss</string>
     <string name="biometric_temporarily_unavailable_title">Unlock unavailable</string>
     <string name="biometric_temporarily_unavailable_message">Device authentication is temporarily unavailable. Retry when ready or close the app.</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_paste">Paste</string>
+    <string name="error_empty_value">Value cannot be empty</string>
 </resources>

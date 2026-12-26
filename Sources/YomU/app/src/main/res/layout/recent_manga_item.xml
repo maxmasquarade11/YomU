@@ -92,11 +92,11 @@
                             android:background="?attr/background"
                             android:foreground="?android:attr/selectableItemBackground"
                             android:maxHeight="74dp"
+                            android:importantForAccessibility="no"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="ContentDescription"
                             tools:src="@mipmap/ic_launcher" />
 
                     </com.google.android.material.card.MaterialCardView>

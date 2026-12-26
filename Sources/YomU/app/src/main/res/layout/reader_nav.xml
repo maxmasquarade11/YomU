@@ -33,8 +33,8 @@
 
     <ImageButton
         android:id="@+id/left_chapter"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="center"
         android:visibility="visible"
         app:layout_constraintStart_toStartOf="parent"
@@ -97,8 +97,8 @@
 
     <ImageButton
         android:id="@+id/right_chapter"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="center"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"

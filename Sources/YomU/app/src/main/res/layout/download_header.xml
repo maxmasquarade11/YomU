@@ -26,14 +26,16 @@
             android:id="@+id/reorder"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
             android:layout_gravity="start"
             android:paddingStart="20dp"
             android:paddingEnd="10dp"
             android:paddingVertical="8dp"
             android:scaleType="center"
+            android:contentDescription="@string/drag_handle"
             app:srcCompat="@drawable/ic_drag_handle_24dp"
-            app:tint="?attr/colorOnBackground"
-            tools:ignore="ContentDescription" />
+            app:tint="?attr/colorOnBackground" />
 
     </LinearLayout>
 

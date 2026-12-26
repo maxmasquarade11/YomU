@@ -1260,4 +1260,7 @@
     <string name="action_dismiss">Приховати</string>
     <string name="biometric_temporarily_unavailable_title">Розблокування недоступне</string>
     <string name="biometric_temporarily_unavailable_message">Автентифікація пристрою тимчасово недоступна. Спробуйте ще раз пізніше або закрийте застосунок.</string>
+    <string name="action_copy">Копіювати</string>
+    <string name="action_paste">Вставити</string>
+    <string name="error_empty_value">Поле не може бути порожнім</string>
 </resources>

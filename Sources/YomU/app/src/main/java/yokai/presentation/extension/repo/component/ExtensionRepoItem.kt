@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,7 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.icerock.moko.resources.compose.stringResource
 import yokai.domain.extension.repo.model.ExtensionRepo
+import yokai.i18n.*
 
 @Composable
 fun ExtensionRepoItem(
@@ -116,7 +119,7 @@ fun ExtensionRepoItem(
             IconButton(onClick = { onCopyClick(extensionRepo.baseUrl) }) {
                 Icon(
                     imageVector = Icons.Filled.ContentCopy,
-                    contentDescription = null,
+                    contentDescription = stringResource(MR.strings.action_copy),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
@@ -124,7 +127,7 @@ fun ExtensionRepoItem(
             IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
-                    contentDescription = null,
+                    contentDescription = stringResource(MR.strings.delete),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(22.dp),
                 )
@@ -192,7 +195,7 @@ fun ExtensionRepoInput(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(MR.strings.clear),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -207,7 +210,7 @@ fun ExtensionRepoInput(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.ContentPaste,
-                                contentDescription = null,
+                                contentDescription = stringResource(MR.strings.action_paste),
                                 tint = MaterialTheme.colorScheme.secondary,
                             )
                         }
@@ -217,7 +220,7 @@ fun ExtensionRepoInput(
             Button(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
+                    .defaultMinSize(minHeight = 48.dp),
                 onClick = { onAddClick(inputText.trim()) },
                 enabled = inputText.isNotBlank() && !isLoading,
                 shape = RoundedCornerShape(14.dp),

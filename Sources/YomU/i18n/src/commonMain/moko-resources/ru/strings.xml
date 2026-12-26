@@ -1199,4 +1199,7 @@
     <string name="action_dismiss">Скрыть</string>
     <string name="biometric_temporarily_unavailable_title">Разблокировка недоступна</string>
     <string name="biometric_temporarily_unavailable_message">Аутентификация устройства временно недоступна. Повторите попытку позже или закройте приложение.</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_paste">Вставить</string>
+    <string name="error_empty_value">Поле не может быть пустым</string>
 </resources>
