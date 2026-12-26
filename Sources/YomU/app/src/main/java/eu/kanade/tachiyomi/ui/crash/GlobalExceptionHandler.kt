@@ -96,11 +96,13 @@ class GlobalExceptionHandler private constructor(
             val dir = File(applicationContext.filesDir, "crash")
             dir.mkdirs()
             File(dir, kind.fileName).writeText(
-                buildString {
-                    append("time=").append(System.currentTimeMillis()).append('\n')
-                    append("thread=").append(thread.name).append('\n')
-                    append(exception.stackTraceToString().take(MAX_STACK_TRACE_CHARS))
-                },
+                yokai.core.redactSensitiveLogLines(
+                    buildString {
+                        append("time=").append(System.currentTimeMillis()).append('\n')
+                        append("thread=").append(thread.name).append('\n')
+                        append(exception.stackTraceToString().take(MAX_STACK_TRACE_CHARS))
+                    },
+                ),
             )
         } catch (_: Throwable) {
             // Reporting must never break the crash path.

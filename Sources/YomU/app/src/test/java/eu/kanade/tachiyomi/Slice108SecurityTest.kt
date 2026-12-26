@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.updater.isAllowedUpdateUrl
 import eu.kanade.tachiyomi.extension.api.resolvePinnedSigningKey
 import eu.kanade.tachiyomi.source.isSafeLocalSegment
 import eu.kanade.tachiyomi.ui.security.isLockTimerExpired
+import yokai.core.redactSensitiveLogLines
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -91,5 +92,29 @@ class Slice108SecurityTest {
         assertTrue(isLockTimerExpired(nowMs = 999L, lastUnlockMs = 1_000L, lockAfterMinutes = 5))
         assertFalse(isLockTimerExpired(nowMs = 1_000L + 4 * 60_000L, lastUnlockMs = 1_000L, lockAfterMinutes = 5))
         assertTrue(isLockTimerExpired(nowMs = 1_000L + 5 * 60_000L, lastUnlockMs = 1_000L, lockAfterMinutes = 5))
+    }
+
+    @Test
+    fun redactSensitiveLogLinesMasksHeadersFragmentsBearersAndJsonSecrets() {
+        val sample = """
+            GET https://example.com/api?token=abc123&page=1
+            Callback yokai://anilist-auth#access_token=secretFrag&token_type=Bearer
+            Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig
+            Set-Cookie: sid=xyz999; HttpOnly
+            X-Api-Key: topsecretkey
+            auth=Bearer standAloneToken123
+            body={"access_token":"jsonSecret","ok":true}
+            code=oauthCode456
+        """.trimIndent()
+
+        val redacted = redactSensitiveLogLines(sample)
+        assertFalse(redacted.contains("abc123"))
+        assertFalse(redacted.contains("secretFrag"))
+        assertFalse(redacted.contains("eyJhbGciOiJIUzI1NiJ9"))
+        assertFalse(redacted.contains("xyz999"))
+        assertFalse(redacted.contains("topsecretkey"))
+        assertFalse(redacted.contains("standAloneToken123"))
+        assertFalse(redacted.contains("jsonSecret"))
+        assertFalse(redacted.contains("oauthCode456"))
     }
 }

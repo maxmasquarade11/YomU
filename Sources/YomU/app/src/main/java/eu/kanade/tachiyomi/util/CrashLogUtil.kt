@@ -111,14 +111,5 @@ class CrashLogUtil(private val context: Context) {
     }
 }
 
-private val LOG_URL_QUERY_REGEX = Regex("""(https?://[^\s?]+)\?[^\s"']+""")
-private val LOG_HEADER_SECRET_REGEX = Regex("""(?im)((?:authorization|cookie)\s*:\s*)[^\r\n]+""")
-private val LOG_PARAM_SECRET_REGEX = Regex(
-    """(?i)((?:access_token|refresh_token|token|password|secret)\s*=\s*)[^\s&;"']+""",
-)
-
 internal fun redactSensitiveLogLines(text: String): String =
-    text
-        .replace(LOG_URL_QUERY_REGEX, "$1?<redacted>")
-        .replace(LOG_HEADER_SECRET_REGEX, "$1<redacted>")
-        .replace(LOG_PARAM_SECRET_REGEX, "$1<redacted>")
+    yokai.core.redactSensitiveLogLines(text)

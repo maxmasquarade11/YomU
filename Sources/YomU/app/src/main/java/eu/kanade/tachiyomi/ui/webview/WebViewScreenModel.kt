@@ -56,9 +56,9 @@ class WebViewScreenModel(
     }
 
     fun clearCookies(url: String) {
-        url.toHttpUrlOrNull()?.let {
-            val cleared = network.cookieJar.remove(it)
-            Logger.d { "Cleared $cleared cookies for: $url" }
+        url.toHttpUrlOrNull()?.let { httpUrl ->
+            val cleared = network.cookieJar.remove(httpUrl)
+            Logger.d { "Cleared $cleared cookies for host: ${httpUrl.host}" }
         }
     }
 }

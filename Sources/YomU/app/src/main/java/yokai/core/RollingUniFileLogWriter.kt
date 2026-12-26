@@ -95,14 +95,16 @@ class RollingUniFileLogWriter(
         // especially bad here, because it corrupts the very log you would use to debug it.
         // Contention is irrelevant at logging volumes, so a plain lock is enough.
         val timestamp = synchronized(messageDateFormat) { messageDateFormat.format(Date()) }
-        val log = buildString {
-            append(timestamp)
-            append(" ")
-            appendLine(message)
-            if (throwable != null) {
-                appendLine(throwable.stackTraceToString())
-            }
-        }
+        val log = redactSensitiveLogLines(
+            buildString {
+                append(timestamp)
+                append(" ")
+                appendLine(message)
+                if (throwable != null) {
+                    appendLine(throwable.stackTraceToString())
+                }
+            },
+        )
         // Never block the calling thread on logging: if the buffer is full or the writer
         // coroutine has stopped, the message is simply dropped.
         loggingChannel.trySend(log.toByteArray())
