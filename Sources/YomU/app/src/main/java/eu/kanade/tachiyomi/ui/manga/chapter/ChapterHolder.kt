@@ -27,7 +27,11 @@ class ChapterHolder(
 ) : BaseChapterHolder(view, adapter) {
 
     private val binding = ChaptersItemBinding.bind(view)
+    private val inverseTextColorList =
+        ColorStateList.valueOf(view.context.getResourceColor(AR.attr.textColorPrimaryInverse))
     private var localSource = false
+    private var lastReadIconRes = 0
+    private var lastBookmarkIconRes = 0
 
     init {
         binding.downloadButton.downloadButton.setOnLongClickListener {
@@ -69,12 +73,17 @@ class ChapterHolder(
         }
 
         if (binding.frontView.translationX == 0f) {
-            binding.read.setImageResource(
-                if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
-            )
-            binding.bookmark.setImageResource(
-                if (item.bookmark) R.drawable.ic_bookmark_off_24dp else R.drawable.ic_bookmark_24dp,
-            )
+            val readIconRes = if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp
+            if (lastReadIconRes != readIconRes) {
+                lastReadIconRes = readIconRes
+                binding.read.setImageResource(readIconRes)
+            }
+            val bookmarkIconRes =
+                if (item.bookmark) R.drawable.ic_bookmark_off_24dp else R.drawable.ic_bookmark_24dp
+            if (lastBookmarkIconRes != bookmarkIconRes) {
+                lastBookmarkIconRes = bookmarkIconRes
+                binding.bookmark.setImageResource(bookmarkIconRes)
+            }
         }
         ChapterUtil.setTextViewForChapter(
             binding.chapterScanlator,
@@ -147,9 +156,7 @@ class ChapterHolder(
 
     fun notifyStatus(status: Download.State, locked: Boolean, progress: Int, animated: Boolean = false) = with(binding.downloadButton.downloadButton) {
         adapter.delegate.accentColor()?.let {
-            binding.bookmark.imageTintList = ColorStateList.valueOf(
-                context.getResourceColor(AR.attr.textColorPrimaryInverse),
-            )
+            binding.bookmark.imageTintList = inverseTextColorList
         }
         if (locked) {
             isVisible = false

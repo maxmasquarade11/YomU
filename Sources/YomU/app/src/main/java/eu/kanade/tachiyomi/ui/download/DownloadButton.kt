@@ -56,6 +56,9 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
     }
     private var isAnimating = false
     private var iconAnimation: ObjectAnimator? = null
+    private var lastState: Download.State? = null
+    private var lastProgress: Int = -1
+    private var lastAccentColor: Int = 0
 
     private lateinit var binding: DownloadButtonBinding
 
@@ -65,6 +68,16 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     fun setDownloadStatus(state: Download.State, progress: Int = 0, animated: Boolean = false) {
+        if (!animated &&
+            state == lastState &&
+            accentColor == lastAccentColor &&
+            (state != Download.State.DOWNLOADING || progress == lastProgress)
+        ) {
+            return
+        }
+        lastState = state
+        lastProgress = progress
+        lastAccentColor = accentColor
         if (state != Download.State.DOWNLOADING) {
             iconAnimation?.cancel()
             binding.downloadIcon.alpha = 1f

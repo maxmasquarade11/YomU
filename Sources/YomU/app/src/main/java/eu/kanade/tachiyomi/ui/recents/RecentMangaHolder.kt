@@ -51,6 +51,8 @@ class RecentMangaHolder(
     private var boundCoverKey: MangaCover? = null
     private var lastSmallUpdates: Boolean? = null
     private var lastFreeformCovers: Boolean? = null
+    private var lastReadIconRes = 0
+    private var lastExpandIconRes = 0
 
     private val isUpdates get() = adapter.viewType.isUpdates
     private val isSmallUpdates get() = isUpdates && !adapter.showUpdatedTime
@@ -63,6 +65,7 @@ class RecentMangaHolder(
             val moreVisible = !binding.moreChaptersLayout.isVisible
             binding.moreChaptersLayout.isVisible = moreVisible
             adapter.delegate.updateExpandedExtraChapters(flexibleAdapterPosition, moreVisible)
+            lastExpandIconRes = 0
             binding.showMoreChapters.setAnimVectorCompat(
                 if (moreVisible) {
                     R.drawable.anim_expand_more_to_less
@@ -106,9 +109,12 @@ class RecentMangaHolder(
                 binding.endView.updateLayoutParams<ViewGroup.LayoutParams> {
                     height = binding.mainView.height
                 }
-                binding.read.setImageResource(
-                    if (currentItem?.read == true) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
-                )
+                val readIconRes =
+                    if (currentItem?.read == true) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp
+                if (lastReadIconRes != readIconRes) {
+                    lastReadIconRes = readIconRes
+                    binding.read.setImageResource(readIconRes)
+                }
                 chapterId = null
             }
             false
@@ -229,9 +235,12 @@ class RecentMangaHolder(
             }
         }
         if (binding.frontView.translationX == 0f) {
-            binding.read.setImageResource(
-                if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
-            )
+            val readIconRes =
+                if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp
+            if (lastReadIconRes != readIconRes) {
+                lastReadIconRes = readIconRes
+                binding.read.setImageResource(readIconRes)
+            }
         }
 
         binding.showMoreChapters.isVisible = item.mch.extraChapters.isNotEmpty() &&
@@ -299,13 +308,15 @@ class RecentMangaHolder(
             binding.altSourceMention.isVisible = false
         }
 
-        binding.showMoreChapters.setImageResource(
-            if (moreVisible) {
-                R.drawable.ic_expand_less_24dp
-            } else {
-                R.drawable.ic_expand_more_24dp
-            },
-        )
+        val expandIconRes = if (moreVisible) {
+            R.drawable.ic_expand_less_24dp
+        } else {
+            R.drawable.ic_expand_more_24dp
+        }
+        if (lastExpandIconRes != expandIconRes) {
+            lastExpandIconRes = expandIconRes
+            binding.showMoreChapters.setImageResource(expandIconRes)
+        }
         if (moreVisible) {
             populateExtraChapters(item, true)
         } else if (item.mch.extraChapters.isNotEmpty()) {

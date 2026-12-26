@@ -114,12 +114,14 @@ class LibraryGridHolder(
 
         if (isCompact) {
             binding.compactTitle.text = binding.title.text?.toString()?.highlightText(item.filter, color)
+        } else if (authorArtist.isBlank()) {
+            binding.subtitle.isVisible = false
+            binding.title.maxLines = 2
         } else {
             binding.title.post {
                 val hasAuthorInFilter =
                     item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
-                binding.subtitle.isVisible =
-                    (binding.title.lineCount <= 1 || hasAuthorInFilter) && authorArtist.isNotBlank()
+                binding.subtitle.isVisible = binding.title.lineCount <= 1 || hasAuthorInFilter
                 binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
             }
         }
