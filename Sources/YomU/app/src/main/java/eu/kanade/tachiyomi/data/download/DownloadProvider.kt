@@ -66,7 +66,10 @@ class DownloadProvider(private val context: Context) {
      * @param source the source to query.
      */
     fun findSourceDir(source: Source): UniFile? {
-        return downloadsDir?.findFile(getSourceDirName(source))
+        val sanitizedName = getSourceDirName(source)
+        downloadsDir?.findFile(sanitizedName)?.let { return it }
+        val legacyName = legacySourceDirNameForLookup(source.toString(), sanitizedName) ?: return null
+        return downloadsDir?.findFile(legacyName)
     }
 
     /**
@@ -254,4 +257,19 @@ class DownloadProvider(private val context: Context) {
             add(DiskUtil.buildValidFilename(chapter.name))
         }.distinct()
     }
+}
+
+internal fun legacySourceDirNameForLookup(rawSourceName: String, sanitizedName: String): String? {
+    if (rawSourceName == sanitizedName) return null
+    if (!isSafeLegacySourceDirSegment(rawSourceName)) return null
+    return rawSourceName
+}
+
+internal fun isSafeLegacySourceDirSegment(segment: String): Boolean {
+    if (segment.isBlank()) return false
+    if (segment == "." || segment == "..") return false
+    if (segment.contains('/') || segment.contains('\\')) return false
+    if (segment.contains("..")) return false
+    if (segment.indexOf('\u0000') >= 0) return false
+    return true
 }

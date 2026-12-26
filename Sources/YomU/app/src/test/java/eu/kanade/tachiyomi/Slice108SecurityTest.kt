@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.restore.isValidBackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.restore.restorers.isProtectedBackupPreferenceKey
 import eu.kanade.tachiyomi.data.backup.restore.restorers.isValidSourcePreferenceFileKey
+import eu.kanade.tachiyomi.data.download.legacySourceDirNameForLookup
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.updater.isAllowedUpdateUrl
 import eu.kanade.tachiyomi.extension.api.resolvePinnedSigningKey
@@ -180,5 +181,40 @@ class Slice108SecurityTest {
         assertTrue(preview.contains("SHA-256: $validFp"))
         assertTrue(preview.contains("- https://missing-key.example/repo"))
         assertTrue(preview.contains("SHA-256: missing (will be skipped)"))
+    }
+
+    @Test
+    fun legacySourceDirNameForLookupAllowsSafeLegacyCharsAndBlocksTraversal() {
+        assertNull(legacySourceDirNameForLookup("MangaDex (EN)", "MangaDex (EN)"))
+        assertEquals(
+            "Source: Name (EN)",
+            legacySourceDirNameForLookup("Source: Name (EN)", "Source_ Name (EN)"),
+        )
+        assertEquals(
+            "Manga? (RU)",
+            legacySourceDirNameForLookup("Manga? (RU)", "Manga_ (RU)"),
+        )
+        assertEquals(
+            "Source* \"Test\".",
+            legacySourceDirNameForLookup("Source* \"Test\".", "Source_ _Test_"),
+        )
+
+        val unsafeNames = listOf(
+            "",
+            "   ",
+            ".",
+            "..",
+            "../secret",
+            "a/b",
+            "a\\b",
+            "foo..bar",
+            "bad\u0000name",
+        )
+        unsafeNames.forEach { unsafe ->
+            assertNull(
+                legacySourceDirNameForLookup(unsafe, "sanitized"),
+                "Expected unsafe legacy segment to be rejected: $unsafe",
+            )
+        }
     }
 }
