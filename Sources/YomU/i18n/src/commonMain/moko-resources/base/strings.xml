@@ -1287,4 +1287,5 @@
     <string name="refreshing">Refreshing…</string>
     <string name="failed_to_get_logs">Failed to get logs</string>
     <string name="data_storage_beta_notice">Opening beta version of Data and storage</string>
+    <string name="whats_new_1_0_8">• Fixed crashes in Browse, Global Search, Recents, Reader lock flow, extension installer, and Migration\n• Hardened updater origin/size/signature checks, HTTPS-only extension downloads, backup exclusions and opt-in repo restore, local/download path checks, biometric lock timer, log redaction, and Shizuku execution\n• Fixed lifted toolbar theme color, status bar opacity seam, Migration top clipping, Recents toolbar snapping, uniform 2:3 migration covers, and bottom sheet scrolling\n• Improved accessibility labels, 48dp touch targets, localization plurals, RTL mirroring, and theme token contrast across Light/Dark/AMOLED\n• Fixed resource leaks (Coil, OkHttp, streams, receivers, VelocityTracker), concurrency races, coroutine cancellation, UTC date formatting, and build hygiene</string>
 </resources>
