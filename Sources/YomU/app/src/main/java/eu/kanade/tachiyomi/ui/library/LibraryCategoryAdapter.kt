@@ -12,10 +12,10 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.lang.removeArticles
 import eu.kanade.tachiyomi.util.system.isLTR
+import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import eu.kanade.tachiyomi.util.system.withDefContext
-import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.ui.UiPreferences
 import yokai.i18n.*
@@ -155,12 +155,7 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
     }
 
     private fun performFilter() {
-        val scope = controller?.viewScope
-        if (scope != null) {
-            scope.launchUI { performFilterAsync() }
-        } else {
-            runBlocking { performFilterAsync() }
-        }
+        controller?.viewScope?.launchUI { performFilterAsync() }
     }
 
     suspend fun performFilterAsync() {
@@ -237,9 +232,17 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                         LibrarySort.DragAndDrop -> {
                             val mangaId = item.manga.id
                             if (item.header.category.isDynamic && mangaId != null) {
-                                mangaCategoryNameCache.getOrPut(mangaId) {
-                                    runBlocking { getCategories.awaitByMangaId(mangaId) }.firstOrNull()?.name
-                                        ?: context.getString(MR.strings.default_value)
+                                val cached = mangaCategoryNameCache[mangaId]
+                                if (cached != null) {
+                                    cached
+                                } else {
+                                    controller?.viewScope?.launchIO {
+                                        val name = getCategories.awaitByMangaId(mangaId).firstOrNull()?.name
+                                            ?: context.getString(MR.strings.default_value)
+                                        mangaCategoryNameCache[mangaId] = name
+                                        bubbleTextCache.remove(position)
+                                    }
+                                    item.manga.title.take(10)
                                 }
                             } else {
                                 val title = item.manga.title

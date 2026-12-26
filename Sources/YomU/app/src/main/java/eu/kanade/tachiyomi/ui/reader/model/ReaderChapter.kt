@@ -18,6 +18,7 @@ data class ReaderChapter(val chapter: Chapter) {
     val pages: List<ReaderPage>?
         get() = (state as? State.Loaded)?.pages
 
+    @Volatile
     var pageLoader: PageLoader? = null
 
     var requestedPage: Int = 0
@@ -25,20 +26,22 @@ data class ReaderChapter(val chapter: Chapter) {
     private val references = AtomicInteger(0)
 
     fun ref() {
-        references.incrementAndGet()
+        synchronized(this) {
+            references.incrementAndGet()
+        }
     }
 
     fun unref() {
-        if (references.decrementAndGet() == 0) {
-            synchronized(this) {
-                if (references.get() == 0) {
-                    if (pageLoader != null) {
-                        Logger.d { "Recycling chapter ${chapter.name}" }
-                    }
-                    pageLoader?.recycle()
-                    pageLoader = null
-                    state = State.Wait
+        synchronized(this) {
+            val remaining = references.decrementAndGet()
+            if (remaining <= 0) {
+                references.set(0)
+                if (pageLoader != null) {
+                    Logger.d { "Recycling chapter ${chapter.name}" }
                 }
+                pageLoader?.recycle()
+                pageLoader = null
+                state = State.Wait
             }
         }
     }

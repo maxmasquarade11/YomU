@@ -31,7 +31,11 @@ import eu.kanade.tachiyomi.util.system.withUIContext
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import co.touchlab.kermit.Logger
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -67,7 +71,8 @@ class StatsDetailsPresenter(
     private var mangasDistinct = libraryMangas.distinct()
     var isInitialDataLoaded = false
         private set
-    val sources = getEnabledSources()
+    var sources: List<Source> = getEnabledSources()
+        private set
     val extensionManager by injectLazy<ExtensionManager>()
     val enabledLanguages = prefs.enabledLanguages().get()
 
@@ -120,20 +125,33 @@ class StatsDetailsPresenter(
     override fun onCreate() {
         super.onCreate()
         presenterScope.launchIO {
-            val loadedLibrary = getLibrary()
-            val loadedCategories = getCategories.await().toTypedArray()
-            val loadedHistory = getMangaHistoryGroupedByDay()
-            val defaultCat = if (loadedLibrary.any { it.category == 0 }) {
-                arrayOf(Category.createDefault(context))
-            } else {
-                emptyArray()
-            }
-            libraryMangas = loadedLibrary
-            categoriesStats = defaultCat + loadedCategories
-            history = loadedHistory
-            isInitialDataLoaded = true
-            withUIContext {
-                view?.onInitialDataLoaded()
+            try {
+                coroutineScope {
+                    val libraryDeferred = async { getLibrary() }
+                    val categoriesDeferred = async { getCategories.await().toTypedArray() }
+                    val historyDeferred = async { getMangaHistoryGroupedByDay() }
+                    val loadedLibrary = libraryDeferred.await()
+                    val loadedCategories = categoriesDeferred.await()
+                    val loadedHistory = historyDeferred.await()
+                    val defaultCat = if (loadedLibrary.any { it.category == 0 }) {
+                        arrayOf(Category.createDefault(context))
+                    } else {
+                        emptyArray()
+                    }
+                    libraryMangas = loadedLibrary
+                    sources = getEnabledSources()
+                    categoriesStats = defaultCat + loadedCategories
+                    history = loadedHistory
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed to load stats data" }
+            } finally {
+                isInitialDataLoaded = true
+                withUIContext {
+                    view?.onInitialDataLoaded()
+                }
             }
         }
     }

@@ -54,8 +54,11 @@ import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import java.util.Date
 import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -922,9 +925,7 @@ class ReaderViewModel(
         val notifier = SaveImageNotifier(context.localeContext)
         notifier.onClear()
 
-        // Acquire ref synchronously before dispatching IO so Back cannot recycle/munmap first.
-        page.chapter.ref()
-        viewModelScope.launchNonCancellableIO {
+        launchWithChapterRef(page.chapter) {
             try {
                 val file = saveImage(page, destDir, manga)
                 DiskUtil.scanMedia(context, file)
@@ -933,8 +934,6 @@ class ReaderViewModel(
             } catch (e: Exception) {
                 notifier.onError(e.message)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Error(e)))
-            } finally {
-                page.chapter.unref()
             }
         }
     }
@@ -956,10 +955,7 @@ class ReaderViewModel(
         val notifier = SaveImageNotifier(context.localeContext)
         notifier.onClear()
 
-        firstPage.chapter.ref()
-        val refSecond = secondPage.chapter != firstPage.chapter
-        if (refSecond) secondPage.chapter.ref()
-        viewModelScope.launchNonCancellableIO {
+        launchWithChapterRef(firstPage.chapter, secondPage.chapter) {
             try {
                 val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
                 DiskUtil.scanMedia(context, file)
@@ -968,9 +964,6 @@ class ReaderViewModel(
             } catch (e: Exception) {
                 notifier.onError(e.message)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Error(e)))
-            } finally {
-                firstPage.chapter.unref()
-                if (refSecond) secondPage.chapter.unref()
             }
         }
     }
@@ -987,19 +980,15 @@ class ReaderViewModel(
         val manga = manga ?: return
         val context = Injekt.get<Application>()
 
-        // Acquire ref synchronously before dispatching IO so Back cannot recycle/munmap first.
-        page.chapter.ref()
-        viewModelScope.launchNonCancellableIO {
+        launchWithChapterRef(page.chapter) {
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
-                    ?: return@launchNonCancellableIO
+                    ?: return@launchWithChapterRef
                 val file = saveImage(page, destDir, manga)
                 eventChannel.send(Event.ShareImage(file, page))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.e(e) { "Failed to share image" }
-            } finally {
-                page.chapter.unref()
             }
         }
     }
@@ -1010,23 +999,40 @@ class ReaderViewModel(
         val manga = manga ?: return
         val context = Injekt.get<Application>()
 
-        firstPage.chapter.ref()
-        val refSecond = secondPage.chapter != firstPage.chapter
-        if (refSecond) secondPage.chapter.ref()
-        viewModelScope.launchNonCancellableIO {
+        launchWithChapterRef(firstPage.chapter, secondPage.chapter) {
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)?.createDirectory("shared_image")
-                    ?: return@launchNonCancellableIO
+                    ?: return@launchWithChapterRef
                 val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
                 eventChannel.send(Event.ShareImage(file, firstPage, secondPage))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.e(e) { "Failed to share merged image" }
-            } finally {
-                firstPage.chapter.unref()
-                if (refSecond) secondPage.chapter.unref()
             }
         }
+    }
+
+    private fun launchWithChapterRef(
+        vararg chapters: ReaderChapter,
+        block: suspend CoroutineScope.() -> Unit,
+    ) {
+        if (!viewModelScope.isActive) return
+        val unique = chapters.distinct()
+        unique.forEach { it.ref() }
+        val released = AtomicBoolean(false)
+        val release = {
+            if (released.compareAndSet(false, true)) {
+                unique.forEach { it.unref() }
+            }
+        }
+        val job = viewModelScope.launchNonCancellableIO {
+            try {
+                block()
+            } finally {
+                release()
+            }
+        }
+        job.invokeOnCompletion { release() }
     }
 
     /**

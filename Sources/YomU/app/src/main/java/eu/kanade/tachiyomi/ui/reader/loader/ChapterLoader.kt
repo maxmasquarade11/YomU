@@ -12,7 +12,6 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.ConcurrentHashMap
 import yokai.core.archive.archiveReader
 import yokai.i18n.*
 import yokai.util.lang.getString
@@ -28,7 +27,12 @@ class ChapterLoader(
     private val source: Source,
 ) {
 
-    private val chapterMutexes = ConcurrentHashMap<Long, Mutex>()
+    private class RefCountedMutex(
+        val mutex: Mutex = Mutex(),
+        var waiters: Int = 0,
+    )
+
+    private val chapterMutexes = HashMap<Long, RefCountedMutex>()
 
     /**
      * Assigns the chapter's page loader and loads the its pages. Returns immediately if the chapter
@@ -36,9 +40,11 @@ class ChapterLoader(
      */
     suspend fun loadChapter(chapter: ReaderChapter) {
         val lockKey = chapter.chapter.id ?: System.identityHashCode(chapter).toLong()
-        val mutex = chapterMutexes.computeIfAbsent(lockKey) { Mutex() }
+        val entry = synchronized(chapterMutexes) {
+            chapterMutexes.getOrPut(lockKey) { RefCountedMutex() }.also { it.waiters++ }
+        }
         try {
-            mutex.withLock {
+            entry.mutex.withLock {
                 if (chapterIsReady(chapter)) {
                     return
                 }
@@ -81,8 +87,11 @@ class ChapterLoader(
                 }
             }
         } finally {
-            if (chapterMutexes.size > 32) {
-                chapterMutexes.entries.removeIf { !it.value.isLocked }
+            synchronized(chapterMutexes) {
+                entry.waiters--
+                if (entry.waiters <= 0) {
+                    chapterMutexes.remove(lockKey)
+                }
             }
         }
     }

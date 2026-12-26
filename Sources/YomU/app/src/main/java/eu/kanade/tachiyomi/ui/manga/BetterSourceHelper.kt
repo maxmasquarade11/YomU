@@ -77,13 +77,17 @@ fun selectConfiguredExtraUpdateSources(
     allSources: List<CatalogueSource>,
     currentSourceId: Long,
     selectedSourceIds: Set<String>,
+    hiddenSourceIds: Set<String> = emptySet(),
+    enabledLanguages: Set<String>? = null,
 ): List<CatalogueSource> {
     if (selectedSourceIds.isEmpty()) return emptyList()
     return allSources
         .filter { source ->
             source.id != currentSourceId &&
                 source.id != LocalSource.ID &&
-                source.id.toString() in selectedSourceIds
+                source.id.toString() in selectedSourceIds &&
+                source.id.toString() !in hiddenSourceIds &&
+                (enabledLanguages == null || source.lang in enabledLanguages)
         }
         .sortedBy { it.name.lowercase(Locale.ROOT) }
 }

@@ -414,6 +414,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     allSources = allSources,
                     currentSourceId = manga.source,
                     selectedSourceIds = selectedExtraSourceIds,
+                    hiddenSourceIds = preferences.hiddenSources().get(),
+                    enabledLanguages = preferences.enabledLanguages().get(),
                 )
                 if (extraSources.isEmpty()) {
                     null
@@ -456,9 +458,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
         }
 
-        if (mapChanged) {
-            preferences.altSourceNotifiedChapters().set(encodeNotifiedChapterMap(notifiedMap))
-        }
         val nowMs = System.currentTimeMillis()
         val currentCountsByManga = checkResults
             .mapNotNull { res -> res.manga.id?.let { id -> id to res.currentCount } }
@@ -482,8 +481,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         if (encodedHints != preferences.altSourceUpdateHints().get()) {
             preferences.altSourceUpdateHints().set(encodedHints)
         }
-        if (altUpdates.isNotEmpty()) {
+        val delivered = if (altUpdates.isNotEmpty()) {
             notifier.showAlternativeSourceUpdatesNotification(altUpdates)
+        } else {
+            false
+        }
+        if (mapChanged && delivered) {
+            preferences.altSourceNotifiedChapters().set(encodeNotifiedChapterMap(notifiedMap))
         }
     }
 

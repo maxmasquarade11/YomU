@@ -337,13 +337,13 @@ class LibraryUpdateNotifier(private val context: Context) {
         val currentChapterCount: Int,
     )
 
-    fun showAlternativeSourceUpdatesNotification(updates: List<AlternativeSourceUpdate>) {
-        if (updates.isEmpty()) return
-        if (!Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_NEW_CHAPTERS)) return
+    fun showAlternativeSourceUpdatesNotification(updates: List<AlternativeSourceUpdate>): Boolean {
+        if (updates.isEmpty()) return false
+        if (!Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_NEW_CHAPTERS)) return false
         if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) {
-            return
+            return false
         }
 
         val hideContent = preferences.hideNotificationContent().get()
@@ -394,12 +394,7 @@ class LibraryUpdateNotifier(private val context: Context) {
 
         if (!hideContent) {
             updates.forEach { update ->
-                val rawId = ((update.manga.id ?: 0L).hashCode() * 31) + update.sourceId.hashCode()
-                val notifId = if (rawId == Notifications.ID_ALT_SOURCE_UPDATES || rawId == Notifications.ID_NEW_CHAPTERS) {
-                    rawId + 17
-                } else {
-                    rawId
-                }
+                val notifId = altSourceNotificationId(update.manga.id, update.sourceId)
                 val detail = context.getString(
                     MR.strings.alt_source_new_chapters_summary,
                     update.sourceName,
@@ -423,6 +418,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                 )
             }
         }
+        return true
     }
 
     private fun getOpenMangaIntent(update: AlternativeSourceUpdate): PendingIntent {
@@ -431,7 +427,7 @@ class LibraryUpdateNotifier(private val context: Context) {
             action = Constants.SHORTCUT_MANGA
             putExtra(Constants.MANGA_EXTRA, update.manga.id ?: 0L)
         }
-        val requestCode = ((update.manga.id ?: 0L).hashCode() * 31) + update.sourceId.hashCode()
+        val requestCode = altSourceNotificationId(update.manga.id, update.sourceId)
         return PendingIntent.getActivity(
             context,
             requestCode,
@@ -458,4 +454,9 @@ class LibraryUpdateNotifier(private val context: Context) {
         const val HELP_SKIPPED_URL = "https://tachiyomi.org/docs/faq/library#why-is-global-update-skipping-entries"
         const val HELP_WARNING_URL = "https://tachiyomi.org/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
     }
+}
+
+internal fun altSourceNotificationId(mangaId: Long?, sourceId: Long): Int {
+    val hash = (((mangaId ?: 0L).hashCode() * 31) + sourceId.hashCode()) and 0x7FFFFFFF
+    return 200_000 + (hash % 100_000)
 }

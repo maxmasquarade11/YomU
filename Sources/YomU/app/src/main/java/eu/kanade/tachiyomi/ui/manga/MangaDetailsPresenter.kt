@@ -224,8 +224,9 @@ class MangaDetailsPresenter(
             downloadManager.queueState.collectLatest(::onQueueUpdate)
         }
 
-        runBlocking {
+        presenterScope.launchIO {
             tracks = getTrack.awaitAllByMangaId(mangaId)
+            withUIContext { view?.refreshTracker() }
         }
     }
 
@@ -590,6 +591,12 @@ class MangaDetailsPresenter(
             return
         }
 
+        if (preferences.incognitoMode().get()) {
+            betterSourceAlternatives = emptyList()
+            presenterScope.launchUI { view?.updateBetterSourceBanner() }
+            return
+        }
+
         val currentChapterCount = allChapters.size
         val enabledLanguages = preferences.enabledLanguages().get()
         val hiddenSourceIds = preferences.hiddenSources().get()
@@ -630,44 +637,49 @@ class MangaDetailsPresenter(
         betterSourceCheckJob = presenterScope.launch(Dispatchers.IO) {
             val semaphore = Semaphore(3)
             val hadFailures = AtomicBoolean(false)
-            val found = candidates.map { candidate ->
-                async {
-                    semaphore.withPermit {
-                        try {
-                            val page = withTimeoutOrNull(12_000L) {
-                                candidate.getSearchManga(1, queryTitle, candidate.getFilterList())
-                            }
-                            if (page == null) {
+            val found = withTimeoutOrNull(25_000L) {
+                candidates.map { candidate ->
+                    async {
+                        semaphore.withPermit {
+                            try {
+                                val page = withTimeoutOrNull(12_000L) {
+                                    candidate.getSearchManga(1, queryTitle, candidate.getFilterList())
+                                }
+                                if (page == null) {
+                                    hadFailures.set(true)
+                                    return@withPermit null
+                                }
+                                val matched = findBestTitleMatch(targetTitle, page.mangas) ?: return@withPermit null
+                                val remoteChapters = withTimeoutOrNull(12_000L) {
+                                    candidate.getChapterList(matched)
+                                }
+                                if (remoteChapters == null) {
+                                    hadFailures.set(true)
+                                    return@withPermit null
+                                }
+                                val count = remoteChapters.size
+                                if (count <= currentChapterCount) return@withPermit null
+                                val latestNum = remoteChapters.maxOfOrNull { it.chapter_number }?.takeIf { it > 0f }
+                                BetterSourceAlternative(
+                                    source = candidate,
+                                    sManga = matched,
+                                    chapterCount = count,
+                                    extraChapters = count - currentChapterCount,
+                                    latestChapterNumber = latestNum,
+                                )
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
                                 hadFailures.set(true)
-                                return@withPermit null
+                                null
                             }
-                            val matched = findBestTitleMatch(targetTitle, page.mangas) ?: return@withPermit null
-                            val remoteChapters = withTimeoutOrNull(12_000L) {
-                                candidate.getChapterList(matched)
-                            }
-                            if (remoteChapters == null) {
-                                hadFailures.set(true)
-                                return@withPermit null
-                            }
-                            val count = remoteChapters.size
-                            if (count <= currentChapterCount) return@withPermit null
-                            val latestNum = remoteChapters.maxOfOrNull { it.chapter_number }?.takeIf { it > 0f }
-                            BetterSourceAlternative(
-                                source = candidate,
-                                sManga = matched,
-                                chapterCount = count,
-                                extraChapters = count - currentChapterCount,
-                                latestChapterNumber = latestNum,
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            hadFailures.set(true)
-                            null
                         }
                     }
-                }
-            }.awaitAll().filterNotNull()
+                }.awaitAll().filterNotNull()
+            } ?: run {
+                hadFailures.set(true)
+                emptyList()
+            }
 
             val ranked = rankBetterSourceAlternatives(found, currentChapterCount, pinnedSourceIds)
             if (ranked.isNotEmpty() || !hadFailures.get()) {
