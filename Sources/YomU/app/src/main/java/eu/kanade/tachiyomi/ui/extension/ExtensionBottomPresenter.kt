@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.ui.migration.BaseMigrationPresenter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.withUIContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -30,12 +31,14 @@ typealias ExtensionIntallInfo = Pair<InstallStep, PackageInstaller.SessionInfo?>
  */
 class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() {
 
+    @Volatile
     private var extensions = emptyList<ExtensionItem>()
 
     val downloadManager: DownloadManager = Injekt.get()
 
-    private var currentDownloads = hashMapOf<String, ExtensionIntallInfo>()
+    private val currentDownloads = ConcurrentHashMap<String, ExtensionIntallInfo>()
 
+    @Volatile
     private var firstLoad = true
 
     override fun onCreate() {

@@ -4,7 +4,8 @@ import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.ui.library.LibrarySort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -28,12 +29,16 @@ class CategoryPresenter(
     private val insertCategories: InsertCategories by injectLazy()
     private val updateCategories: UpdateCategories by injectLazy()
 
-    private var scope = CoroutineScope(Job() + Dispatchers.Default)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /**
      * List containing categories.
      */
     private var categories: MutableList<Category> = mutableListOf()
+
+    fun onDestroy() {
+        scope.cancel()
+    }
 
     /**
      * Called when the presenter is created.
@@ -43,12 +48,10 @@ class CategoryPresenter(
             controller.setCategories(categories.map(::CategoryItem))
         }
         scope.launch(Dispatchers.IO) {
-            categories.clear()
-            categories.add(newCategory())
-            categories.addAll(getCategories.await())
-            val catItems = categories.map(::CategoryItem)
+            val loaded = listOf(newCategory()) + getCategories.await()
             withContext(Dispatchers.Main) {
-                controller.setCategories(catItems)
+                categories = loaded.toMutableList()
+                controller.setCategories(categories.map(::CategoryItem))
             }
         }
     }
@@ -97,10 +100,10 @@ class CategoryPresenter(
      */
     fun deleteCategory(category: Category?) {
         val safeCategory = category?.id ?: return
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             deleteCategories.awaitOne(safeCategory.toLong())
-            categories.remove(category)
             withContext(Dispatchers.Main) {
+                categories.remove(category)
                 controller.setCategories(categories.map(::CategoryItem))
             }
         }
@@ -112,23 +115,26 @@ class CategoryPresenter(
      * @param categories The list of categories to reorder.
      */
     fun reorderCategories(categories: List<Category>) {
-        scope.launch {
+        val snapshot = categories.toList()
+        scope.launch(Dispatchers.IO) {
             val updates: MutableList<CategoryUpdate> = mutableListOf()
-            categories
+            snapshot
                 .filter { it.order != CREATE_CATEGORY_ORDER }
                 .forEachIndexed { i, category ->
+                    val id = category.id ?: return@forEachIndexed
                     category.order = i - 1
                     updates.add(
                         CategoryUpdate(
-                            id = category.id!!.toLong(),
+                            id = id.toLong(),
                             order = category.order.toLong(),
-                        )
+                        ),
                     )
                 }
             updateCategories.await(updates)
-            this@CategoryPresenter.categories = categories.sortedBy { it.order }.toMutableList()
+            val sorted = snapshot.sortedBy { it.order }.toMutableList()
             withContext(Dispatchers.Main) {
-                controller.setCategories(this@CategoryPresenter.categories.map(::CategoryItem))
+                this@CategoryPresenter.categories = sorted
+                controller.setCategories(sorted.map(::CategoryItem))
             }
         }
     }
@@ -140,8 +146,9 @@ class CategoryPresenter(
      * @param name The new name of the category.
      */
     fun renameCategory(category: Category, name: String): Boolean {
+        val categoryId = category.id ?: return false
         // Do not allow duplicate categories.
-        if (categoryExists(name, category.id)) {
+        if (categoryExists(name, categoryId)) {
             controller.onCategoryExistsError()
             return false
         }
@@ -153,12 +160,12 @@ class CategoryPresenter(
         runBlocking {
             updateCategories.awaitOne(
                 CategoryUpdate(
-                    id = category.id!!.toLong(),
+                    id = categoryId.toLong(),
                     name = category.name,
-                )
+                ),
             )
         }
-        categories.find { it.id == category.id }?.name = name
+        categories.find { it.id == categoryId }?.name = name
         controller.setCategories(categories.map(::CategoryItem))
         return true
     }

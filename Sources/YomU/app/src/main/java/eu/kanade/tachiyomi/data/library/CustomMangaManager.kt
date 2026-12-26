@@ -4,6 +4,7 @@ import android.content.Context
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.database.models.MangaImpl
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -35,7 +36,8 @@ class CustomMangaManager(val context: Context) {
 
     private val externalDir = UniFile.fromFile(context.getExternalFilesDir(null))
 
-    private var customMangaMap = mutableMapOf<Long, Manga>()
+    @Volatile
+    private var customMangaMap: Map<Long, Manga> = emptyMap()
 
     private val createCustomManga: CreateCustomManga by injectLazy()
     private val deleteCustomManga: DeleteCustomManga by injectLazy()
@@ -44,13 +46,12 @@ class CustomMangaManager(val context: Context) {
 
     init {
         scope.launch {
-            getCustomManga.subscribeAll().collectLatest {
-                customMangaMap = it.associate { info ->
-                    val id = info.mangaId
-                    id to info.toManga()
-                }.toMutableMap()
-            }
             fetchCustomData()
+            getCustomManga.subscribeAll().collectLatest { list ->
+                customMangaMap = list.associate { info ->
+                    info.mangaId to info.toManga()
+                }
+            }
         }
     }
 
@@ -83,35 +84,43 @@ class CustomMangaManager(val context: Context) {
                 AndroidXmlReader(comicInfoFile.openInputStream(), StandardCharsets.UTF_8.name()).use {
                     xml.decodeFromReader<ComicList>(it)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: NullPointerException) {
-                // Couldn't load it somehow
                 null
             } ?: return
 
-        if (comicInfoEdits.comics == null) return
-
-        comicInfoEdits.comics.mapNotNull { obj ->
+        val comics = comicInfoEdits.comics ?: return
+        val migrated = comics.mapNotNull { obj ->
             val id = obj.id ?: return@mapNotNull null
-            customMangaMap[id] = mangaFromComicInfoObject(id, obj.value)
-        }
+            id to mangaFromComicInfoObject(id, obj.value)
+        }.toMap()
 
-        saveCustomInfo { comicInfoFile.delete() }
+        if (migrated.isNotEmpty()) {
+            saveCustomInfo(migrated.values.toList()) { comicInfoFile.delete() }
+        }
     }
 
     private suspend fun fetchFromLegacyJson(jsonFile: UniFile) {
         val json = try {
-            Json.decodeFromStream<MangaList>(jsonFile.openInputStream())
+            jsonFile.openInputStream().use { stream ->
+                Json.decodeFromStream<MangaList>(stream)
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             null
         } ?: return
 
         val mangasJson = json.mangas ?: return
-        mangasJson.mapNotNull { mangaObject ->
+        val migrated = mangasJson.mapNotNull { mangaObject ->
             val id = mangaObject.id ?: return@mapNotNull null
-            customMangaMap[id] = mangaObject.toManga()
-        }
+            id to mangaObject.toManga()
+        }.toMap()
 
-        saveCustomInfo { jsonFile.delete() }
+        if (migrated.isNotEmpty()) {
+            saveCustomInfo(migrated.values.toList()) { jsonFile.delete() }
+        }
     }
 
     private val CustomMangaInfo.shouldDelete
@@ -152,8 +161,8 @@ class CustomMangaManager(val context: Context) {
         onComplete()
     }
 
-    private suspend fun saveCustomInfo(onComplete: () -> Unit = {}) {
-        val edits = customMangaMap.values.map { it.getMangaInfo() }
+    private suspend fun saveCustomInfo(mangas: List<Manga>, onComplete: () -> Unit = {}) {
+        val edits = mangas.map { it.getMangaInfo() }
         if (edits.isNotEmpty()) {
             createCustomManga.bulk(edits)
             onComplete()

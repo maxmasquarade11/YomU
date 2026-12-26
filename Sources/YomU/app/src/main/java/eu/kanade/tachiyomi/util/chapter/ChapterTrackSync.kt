@@ -12,6 +12,8 @@ import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.w
 import eu.kanade.tachiyomi.util.system.withIOContext
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import uy.kohesive.injekt.Injekt
@@ -59,7 +61,7 @@ suspend fun syncChaptersWithTrackServiceTwoWay(
     }
 }
 
-private var trackingJobs = HashMap<Long, Pair<Job?, Float?>>()
+private val trackingJobs = ConcurrentHashMap<Long, Pair<Job, Float>>()
 
 /**
  * Starts the service that updates the last chapter read in sync services. This operation
@@ -82,12 +84,18 @@ fun updateTrackChapterMarkedAsRead(
         trackingJobs[mangaId]?.first?.cancel()
 
         // We want these to execute even if the presenter is destroyed
-        trackingJobs[mangaId] = launchIO {
-            delay(delay)
-            updateTrackChapterRead(preferences, mangaId, newChapterRead)
-            fetchTracks?.invoke()
-            trackingJobs.remove(mangaId)
-        } to newChapterRead
+        lateinit var entry: Pair<Job, Float>
+        val job = launchIO {
+            try {
+                delay(delay)
+                updateTrackChapterRead(preferences, mangaId, newChapterRead)
+                fetchTracks?.invoke()
+            } finally {
+                trackingJobs.remove(mangaId, entry)
+            }
+        }
+        entry = job to newChapterRead
+        trackingJobs[mangaId] = entry
     }
 }
 
@@ -112,6 +120,8 @@ suspend fun updateTrackChapterRead(
                     track.last_chapter_read = newChapterRead
                     service.update(track, true)
                     insertTrack.await(track)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Logger.e(e) { "Unable to update tracker [tracker id ${track.sync_id}]" }
                     failures.add(service to e.localizedMessage)

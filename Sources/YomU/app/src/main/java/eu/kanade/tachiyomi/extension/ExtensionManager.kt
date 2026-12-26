@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.extension.ExtensionIntallInfo
 import eu.kanade.tachiyomi.util.system.launchNow
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -56,7 +57,7 @@ class ExtensionManager(
      */
     private val installer by lazy { ExtensionInstaller(context) }
 
-    private val iconMap = mutableMapOf<String, Drawable>()
+    private val iconMap = ConcurrentHashMap<String, Drawable>()
 
     val downloadSharedFlow = installer.downloadSharedFlow
 
@@ -99,7 +100,8 @@ class ExtensionManager(
     private val _availableExtensionsFlow = MutableStateFlow(emptyList<Extension.Available>())
     val availableExtensionsFlow = _availableExtensionsFlow.asStateFlow()
 
-    private var availableSources = hashMapOf<Long, Extension.AvailableSource>()
+    @Volatile
+    private var availableSources: Map<Long, Extension.AvailableSource> = emptyMap()
 
     private val _untrustedExtensionsFlow = MutableStateFlow(emptyList<Extension.Untrusted>())
     val untrustedExtensionsFlow = _untrustedExtensionsFlow.asStateFlow()
@@ -141,7 +143,10 @@ class ExtensionManager(
                     )
                     preferences.extensionUpdatesCount().set(pendingUpdates.size)
                     preferences.lastExtCheck().set(Date().time)
-                } catch (_: Exception) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Logger.w(e) { "Failed to check extension updates" }
                 }
             }
         }
@@ -198,10 +203,9 @@ class ExtensionManager(
     }
 
     private fun setupAvailableSourcesMap() {
-        availableSources = hashMapOf()
-        _availableExtensionsFlow.value.map { it.sources }.flatten().forEach {
-            availableSources[it.id] = it
-        }
+        availableSources = _availableExtensionsFlow.value
+            .flatMap { it.sources }
+            .associateBy { it.id }
     }
 
     fun getStubSource(id: Long) = availableSources[id]

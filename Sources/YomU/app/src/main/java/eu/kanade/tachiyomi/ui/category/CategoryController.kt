@@ -93,6 +93,11 @@ class CategoryController(bundle: Bundle? = null) :
         super.onDestroyView(view)
     }
 
+    override fun onDestroy() {
+        presenter.onDestroy()
+        super.onDestroy()
+    }
+
     override fun handleBack(): Boolean {
         view?.clearFocus()
         confirmDelete()
