@@ -36,6 +36,18 @@ internal class ExtensionApi {
     private val networkService: NetworkHelper by injectLazy()
     private val getExtensionRepo: GetExtensionRepo by injectLazy()
     private val updateExtensionRepo: UpdateExtensionRepo by injectLazy()
+    private val httpsClient by lazy {
+        networkService.client.newBuilder()
+            .followSslRedirects(false)
+            .addInterceptor { chain ->
+                val request = chain.request()
+                if (!request.url.isHttps) {
+                    throw SecurityException("Cleartext HTTP blocked for extension repository: ${request.url.host}")
+                }
+                chain.proceed(request)
+            }
+            .build()
+    }
 
     suspend fun findExtensions(): List<Extension.Available> {
         return withIOContext {
@@ -54,7 +66,13 @@ internal class ExtensionApi {
         val repoKey = repo.signingKeyFingerprint.takeIf { it.isNotBlank() }
         return try {
             val meta = fetchRepoMeta(repoBaseUrl)
-            val indexV2Url = meta?.indexV2
+            val rawIndexV2 = meta?.indexV2
+            val indexV2Url = if (rawIndexV2 != null) {
+                resolveExtensionIndexUrl(repoBaseUrl, rawIndexV2)
+                    ?: throw SecurityException("Rejected unsafe index_v2 URL for $repoBaseUrl")
+            } else {
+                null
+            }
             when {
                 // Legacy repos declare a protobuf index via `index_v2` in repo.json.
                 indexV2Url != null -> getExtensionsFromProtobuf(indexV2Url, repoBaseUrl, repoKey)
@@ -74,7 +92,7 @@ internal class ExtensionApi {
 
     private suspend fun fetchRepoMeta(repoBaseUrl: String): ExtensionRepoMetaDto? {
         return try {
-            val response = networkService.client
+            val response = httpsClient
                 .newCall(GET("$repoBaseUrl/repo.json"))
                 .awaitSuccess()
             val bytes = response.body.source().decompressIfGzipped().use {
@@ -113,15 +131,25 @@ internal class ExtensionApi {
         repoBaseUrl: String,
         fallbackSigningKey: String? = null,
     ): List<Extension.Available> {
-        val response = networkService.client
+        val response = httpsClient
             .newCall(GET("$repoBaseUrl/index.json"))
             .awaitSuccess()
 
         val bytes = response.body.source().decompressIfGzipped().use {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
-        return parseIndexJsonV2(decodeUtf8NoBom(bytes), repoBaseUrl, json)
-            .map { if (it.signingKey.isNullOrBlank() && fallbackSigningKey != null) it.copy(signingKey = fallbackSigningKey) else it }
+        val hasPinnedKey = fallbackSigningKey?.trim()?.let { it.isNotEmpty() && !it.startsWith("NOFINGERPRINT") } == true
+        val parsed = parseIndexJsonV2(decodeUtf8NoBom(bytes), repoBaseUrl, json)
+        val resolved = mutableListOf<Extension.Available>()
+        for (ext in parsed) {
+            val effectiveKey = resolvePinnedSigningKey(fallbackSigningKey, ext.signingKey)
+            if (hasPinnedKey && effectiveKey == null) {
+                Logger.e { "Signing key mismatch in index.json for $repoBaseUrl (${ext.pkgName})" }
+                return emptyList()
+            }
+            resolved.add(if (effectiveKey != ext.signingKey) ext.copy(signingKey = effectiveKey) else ext)
+        }
+        return resolved
             .filter {
                 it.libVersion >= ExtensionLoader.LIB_VERSION_MIN && it.libVersion <= ExtensionLoader.LIB_VERSION_MAX
             }
@@ -131,7 +159,7 @@ internal class ExtensionApi {
         repoBaseUrl: String,
         signingKey: String? = null,
     ): List<Extension.Available> {
-        val response = networkService.client
+        val response = httpsClient
             .newCall(GET("$repoBaseUrl/index.min.json"))
             .awaitSuccess()
 
@@ -147,7 +175,7 @@ internal class ExtensionApi {
         repoBaseUrl: String,
         fallbackSigningKey: String? = null,
     ): List<Extension.Available> {
-        val response = networkService.client
+        val response = httpsClient
             .newCall(GET(indexUrl))
             .awaitSuccess()
 
@@ -155,11 +183,16 @@ internal class ExtensionApi {
             it.readByteArrayLimited(MAX_INDEX_BYTES)
         }
         val store = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
-        val effectiveKey = store.signingKey?.takeIf { it.isNotBlank() } ?: fallbackSigningKey
+        val hasPinnedKey = fallbackSigningKey?.trim()?.let { it.isNotEmpty() && !it.startsWith("NOFINGERPRINT") } == true
+        val effectiveKey = resolvePinnedSigningKey(fallbackSigningKey, store.signingKey)
+        if (hasPinnedKey && effectiveKey == null) {
+            Logger.e { "Signing key mismatch in protobuf index for $repoBaseUrl" }
+            return emptyList()
+        }
         val extensions = store.extensionList?.toAvailableExtensions(repoBaseUrl, effectiveKey) ?: run {
             val rawListUrl = store.extensionListUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
             val resolvedListUrl = resolveExtensionIndexUrl(repoBaseUrl, rawListUrl) ?: return emptyList()
-            val listResponse = networkService.client
+            val listResponse = httpsClient
                 .newCall(GET(resolvedListUrl))
                 .awaitSuccess()
             val listBytes = listResponse.body.source().decompressIfGzipped().use {
@@ -329,4 +362,19 @@ internal fun deduplicateExtensions(extensions: List<Extension.Available>): List<
         .groupBy { it.pkgName }
         .values
         .map { candidates -> candidates.maxBy { it.versionCode } }
+}
+
+internal fun resolvePinnedSigningKey(
+    pinnedRepoKey: String?,
+    remoteIndexKey: String?,
+): String? {
+    val pinned = pinnedRepoKey?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("NOFINGERPRINT") }
+    val remote = remoteIndexKey?.trim()?.takeIf { it.isNotEmpty() }
+    if (pinned != null) {
+        if (remote != null && !pinned.equals(remote, ignoreCase = true)) {
+            return null
+        }
+        return pinned
+    }
+    return remote
 }

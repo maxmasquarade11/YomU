@@ -84,6 +84,14 @@ internal class ExtensionInstaller(private val context: Context) {
      */
     private val downloadClient by lazy {
         network.client.newBuilder()
+            .followSslRedirects(false)
+            .addInterceptor { chain ->
+                val request = chain.request()
+                if (!request.url.isHttps) {
+                    throw SecurityException("Cleartext HTTP blocked for extension APK download: ${request.url.host}")
+                }
+                chain.proceed(request)
+            }
             .callTimeout(0, TimeUnit.MILLISECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             // The shared client keeps a 5 MiB response cache for API traffic; repos serve apks with
@@ -220,12 +228,15 @@ internal class ExtensionInstaller(private val context: Context) {
                     apk.delete()
                     throw SecurityException("Extension APK package mismatch: expected $pkgName, got $apkPkg")
                 }
-                if (!extension.signingKey.isNullOrBlank()) {
-                    val apkSigs = ExtensionLoader.getApkSignatures(context.packageManager, apk.absolutePath)
-                    if (!verifyExtensionSigner(apkSigs, extension.signingKey)) {
-                        apk.delete()
-                        throw SecurityException("Extension APK signature mismatch for $pkgName")
-                    }
+                val expectedSigningKey = extension.signingKey?.trim().orEmpty()
+                if (expectedSigningKey.isEmpty()) {
+                    apk.delete()
+                    throw SecurityException("Missing pinned signingKey for extension $pkgName")
+                }
+                val apkSigs = ExtensionLoader.getApkSignatures(context.packageManager, apk.absolutePath)
+                if (!verifyExtensionSigner(apkSigs, expectedSigningKey)) {
+                    apk.delete()
+                    throw SecurityException("Extension APK signature mismatch for $pkgName")
                 }
                 emitToFlow(pkgName, InstallStep.Loading to null)
                 installApk(downloadId, apk.getUriCompat(context))
@@ -277,10 +288,15 @@ internal class ExtensionInstaller(private val context: Context) {
                 response.body.byteStream().use { input ->
                     partial.outputStream().use { output ->
                         val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE)
+                        var totalBytes = 0L
                         while (true) {
                             currentCoroutineContext().ensureActive()
                             val read = input.read(buffer)
                             if (read == -1) break
+                            totalBytes += read
+                            if (totalBytes > MAX_EXTENSION_APK_BYTES) {
+                                throw IOException("Extension APK exceeds maximum allowed size: $pkgName")
+                            }
                             output.write(buffer, 0, read)
                         }
                         output.flush()
@@ -503,6 +519,7 @@ internal class ExtensionInstaller(private val context: Context) {
 
         private const val DOWNLOAD_DIR = "extension_apks"
         private const val DOWNLOAD_BUFFER_SIZE = 64 * 1024
+        private const val MAX_EXTENSION_APK_BYTES = 100L * 1024L * 1024L
         private const val SYNTHETIC_ID_BASE = 1_000_000_000L
         private const val SESSION_POLL_INTERVAL_MS = 500L
         private const val SESSION_POLL_TIMEOUT_MS = 10 * 60 * 1000L
