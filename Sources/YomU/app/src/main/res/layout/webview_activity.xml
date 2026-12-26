@@ -5,14 +5,12 @@
     android:id="@+id/web_view_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/web_linear_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fitsSystemWindows="true"
         android:orientation="vertical">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -23,8 +21,7 @@
             android:background="?attr/colorSurface"
             android:theme="?attr/actionBarTheme"
             app:titleTextColor="?attr/actionBarTintColor"
-            app:navigationIcon="@drawable/ic_close_24dp"
-            app:layout_scrollFlags="scroll|enterAlways">
+            app:navigationIcon="@drawable/ic_close_24dp">
 
             <RelativeLayout
                 android:layout_width="match_parent"

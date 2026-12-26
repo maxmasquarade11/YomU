@@ -5,23 +5,27 @@
     android:id="@+id/constraint_layout"
     tools:background="@android:color/black"
     android:layout_width="match_parent"
-    style="@style/Theme.MaterialComponents.BottomSheetDialog"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:orientation="vertical">
 
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/options_layout"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/options_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
         android:background="@drawable/bottom_sheet_rounded_background"
+        android:fillViewport="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.0">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/options_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
         <TextView
             android:id="@+id/data_label"
@@ -114,12 +118,13 @@
             app:layout_constraintEnd_toEndOf="@+id/extra_search_param"
             app:layout_constraintStart_toStartOf="@+id/extra_search_param"
             app:layout_constraintTop_toBottomOf="@+id/extra_search_param_text"/>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <View
         android:id="@+id/fab_guider"
         android:layout_width="2dp"
-        app:layout_constraintTop_toTopOf="@+id/options_layout"
+        app:layout_constraintTop_toTopOf="@+id/options_scroll"
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_height="30dp" />
 
@@ -131,8 +136,6 @@
         android:layout_marginEnd="10dp"
         app:icon="@drawable/ic_arrow_forward_24dp"
         android:text="@string/migrate"
-        app:layout_anchor="@id/constraint_layout"
-        app:layout_anchorGravity="bottom|end"
         app:layout_constraintBottom_toBottomOf="@id/fab_guider"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
