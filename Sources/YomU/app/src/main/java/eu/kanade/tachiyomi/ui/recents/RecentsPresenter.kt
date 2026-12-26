@@ -233,20 +233,20 @@ class RecentsPresenter(
                     )
                 }
                 if (groupChaptersHistory.isByTime) {
-                    dateFormat.applyPattern(
+                    val localDateFormat = SimpleDateFormat(
                         when (groupChaptersHistory) {
                             GroupType.ByWeek -> "yyyy-w"
                             else -> "yyyy-MM-dd"
                         },
+                        Locale.getDefault(),
                     )
                     val dayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) % 7 + 1
-                    dateFormat.calendar.firstDayOfWeek = dayOfWeek
+                    localDateFormat.calendar.firstDayOfWeek = dayOfWeek
                     items.groupBy {
                         val date = it.history.last_read
-                        it.manga.id to if (date <= 0L) "-1" else dateFormat.format(Date(date))
+                        it.manga.id to if (date <= 0L) "-1" else localDateFormat.format(Date(date))
                     }
                         .mapNotNull { (key, mchs) ->
-                            val manga = mchs.first().manga
                             val chapters = mchs.map { mch ->
                                 ChapterHistory(mch.chapter, mch.history)
                             }
@@ -259,7 +259,7 @@ class RecentsPresenter(
                             }
                             val existingItem = recentItems.takeLast(lastAmount).find {
                                 val date = Date(it.mch.history.last_read)
-                                key == it.manga_id to dateFormat.format(date)
+                                key == it.manga_id to localDateFormat.format(date)
                             }?.takeIf { updatePageCount }
                             val (sortedChapters, firstChapter, subCount) =
                                 setupExtraChapters(existingItem, chapters, HISTORY_CHAPTER_COMPARATOR)
@@ -274,8 +274,8 @@ class RecentsPresenter(
                 }
             }
             RecentsViewType.Updates -> {
-                dateFormat.applyPattern("yyyy-MM-dd")
-                dateFormat.calendar.firstDayOfWeek =
+                val localDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                localDateFormat.calendar.firstDayOfWeek =
                     Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
                 getRecents.awaitUpdates(
                     true,
@@ -284,7 +284,7 @@ class RecentsPresenter(
                     (if (isCustom) ENDLESS_LIMIT else pageOffset).toLong(),
                 ).groupBy {
                     val date = it.chapter.date_fetch
-                    it.manga.id to if (date <= 0L) "-1" else dateFormat.format(Date(date))
+                    it.manga.id to if (date <= 0L) "-1" else localDateFormat.format(Date(date))
                 }
                     .mapNotNull { (key, mcs) ->
                         val manga = mcs.first().manga
@@ -293,7 +293,7 @@ class RecentsPresenter(
                         if (chapters.isEmpty()) return@mapNotNull null
                         val existingItem = recentItems.takeLast(ENDLESS_LIMIT).find {
                             val date = Date(it.chapter.date_fetch)
-                            key == it.manga_id to dateFormat.format(date)
+                            key == it.manga_id to localDateFormat.format(date)
                         }?.takeIf { updatePageCount }
                         val sort: Comparator<ChapterHistory> =
                             ChapterSort(manga, chapterFilter, preferences)
@@ -321,29 +321,37 @@ class RecentsPresenter(
         }
 
         if (query != oldQuery) return
+        val existingMangaIds = if (updatePageCount && recentItems.isNotEmpty()) {
+            recentItems.mapNotNullTo(HashSet(recentItems.size)) { it.mch.manga.id }
+        } else {
+            emptySet()
+        }
+        val existingChapterIds = if (updatePageCount && !isOnFirstPage && query.isEmpty() && !viewType.isAll) {
+            recentItems.mapNotNullTo(HashSet(recentItems.size)) { it.mch.chapter.id }
+        } else {
+            emptySet()
+        }
         val mangaList = cReading.distinctBy {
             if (query.isEmpty() && viewType.isAll) it.manga.id else it.chapter.id
         }.filter { mch ->
             if (updatePageCount && !isOnFirstPage && query.isEmpty()) {
                 if (viewType.isAll) {
-                    recentItems.none { mch.manga.id == it.mch.manga.id }
+                    mch.manga.id !in existingMangaIds
                 } else {
-                    recentItems.none { mch.chapter.id == it.mch.chapter.id }
+                    mch.chapter.id !in existingChapterIds
                 }
             } else {
                 true
             }
         }
+        val seenMangaIds = HashSet<Long>(mangaList.size)
         val pairs: List<Pair<MangaChapterHistory, Chapter>> = mangaList.mapNotNull {
+            val alreadySeenInBatch = !seenMangaIds.add(it.manga.id ?: Long.MIN_VALUE)
             val chapter: Chapter? = when {
                 // If the chapter is read in history/all or this mch is for a newly added manga
                 (it.chapter.read && !viewType.isUpdates) || it.chapter.id == null -> {
-                    val unreadChapterIsAlreadyInList by lazy {
-                        val fIndex = mangaList.indexOfFirst { item -> item.manga.id == it.manga.id }
-                        (
-                            updatePageCount && recentItems.any { item -> item.mch.manga.id == it.manga.id }
-                            ) || fIndex < mangaList.indexOf(it)
-                    }
+                    val unreadChapterIsAlreadyInList =
+                        (updatePageCount && it.manga.id in existingMangaIds) || alreadySeenInBatch
                     if (viewType.isHistory && unreadChapterIsAlreadyInList) {
                         it.chapter
                     } else {
@@ -412,10 +420,11 @@ class RecentsPresenter(
                     TreeMap<Date, MutableList<Pair<MangaChapterHistory, Chapter>>> { d1, d2 ->
                         d2.compareTo(d1)
                     }
-                val byDay = pairs.groupByTo(map) { getMapKey(it.first.history.last_read) }
+                val dayCalendar = Calendar.getInstance()
+                val byDay = pairs.groupByTo(map) { getMapKey(it.first.history.last_read, dayCalendar) }
+                val sortByFetched = preferences.sortFetchedTime().get()
                 byDay.flatMap {
                     val dateItem = DateItem(it.key, true)
-                    val sortByFetched = preferences.sortFetchedTime().get()
                     it.value
                         .map { item -> RecentMangaItem(item.first, item.second, dateItem) }
                         .sortedByDescending { item ->
@@ -527,11 +536,16 @@ class RecentsPresenter(
      * @param chapters the list of chapter from the database.
      */
     private fun setDownloadedChapters(chapters: List<RecentMangaItem>, queue: List<Download> = downloadManager.queueState.value) {
+        val queueByChapterId = if (queue.isNotEmpty()) {
+            queue.associateBy { it.chapter.id }
+        } else {
+            emptyMap()
+        }
         for (item in chapters.filter { it.chapter.id != null }) {
             if (downloadManager.isChapterDownloaded(item.chapter, item.mch.manga)) {
                 item.status = Download.State.DOWNLOADED
-            } else if (queue.isNotEmpty()) {
-                item.download = queue.find { it.chapter.id == item.chapter.id }
+            } else if (queueByChapterId.isNotEmpty()) {
+                item.download = queueByChapterId[item.chapter.id]
                 item.status = item.download?.status ?: Download.State.default
             }
 
@@ -540,8 +554,8 @@ class RecentsPresenter(
                 downloadInfo.chapterId = chapter.id
                 if (downloadManager.isChapterDownloaded(chapter, item.mch.manga)) {
                     downloadInfo.status = Download.State.DOWNLOADED
-                } else if (queue.isNotEmpty()) {
-                    downloadInfo.download = queue.find { it.chapter.id == chapter.id }
+                } else if (queueByChapterId.isNotEmpty()) {
+                    downloadInfo.download = queueByChapterId[chapter.id]
                     downloadInfo.status = downloadInfo.download?.status ?: Download.State.default
                 }
                 downloadInfo
@@ -611,9 +625,8 @@ class RecentsPresenter(
      * @param date desired date
      * @return date as time key
      */
-    private fun getMapKey(date: Long): Date {
-        val cal = Calendar.getInstance()
-        cal.time = Date(date)
+    private fun getMapKey(date: Long, cal: Calendar = Calendar.getInstance()): Date {
+        cal.timeInMillis = date
         cal[Calendar.HOUR_OF_DAY] = 0
         cal[Calendar.MINUTE] = 0
         cal[Calendar.SECOND] = 0
