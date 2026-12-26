@@ -206,11 +206,13 @@ open class GlobalSearchPresenter(
                         }
                             .mangas.take(10)
                             .map { networkToLocalManga(it, source.id) }
+                            .distinctBy { it.id }
                         fetchImage(mangas, source)
                         val mangaItems = mangas.map {
                             GlobalSearchMangaItem(
                                 it,
                                 getManga.subscribeByUrlAndSource(it.url, it.source),
+                                presenterScope,
                             )
                         }
                         val result = createCatalogueSearchItem(source, mangaItems)

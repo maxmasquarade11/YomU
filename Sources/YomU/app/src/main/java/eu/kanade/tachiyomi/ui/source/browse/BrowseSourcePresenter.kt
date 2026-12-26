@@ -176,12 +176,18 @@ open class BrowseSourcePresenter(
 
         // Prepare the pager.
         pagerJob?.cancel()
+        val seenMangaIds = HashSet<Long>()
         pagerJob = presenterScope.launchIO {
             pager.asFlow()
                 .map { (first, second) ->
+                    if (first == 1) seenMangaIds.clear()
                     first to second
                         .map { networkToLocalManga(it, sourceId) }
                         .filter { !preferences.hideInLibraryItems().get() || !it.favorite }
+                        .filter { manga ->
+                            val id = manga.id ?: return@filter false
+                            seenMangaIds.add(id)
+                        }
                 }
                 .onEach { initializeMangas(it.second) }
                 .map { (first, second) ->
@@ -363,5 +369,17 @@ open class BrowseSourcePresenter(
                 }
             }
         }
+    }
+}
+
+internal fun <T> filterUniqueById(
+    existingIds: Set<Long>,
+    incoming: List<T>,
+    idSelector: (T) -> Long?,
+): List<T> {
+    val seen = HashSet<Long>(existingIds.size + incoming.size).apply { addAll(existingIds) }
+    return incoming.filter { item ->
+        val id = idSelector(item) ?: return@filter false
+        seen.add(id)
     }
 }

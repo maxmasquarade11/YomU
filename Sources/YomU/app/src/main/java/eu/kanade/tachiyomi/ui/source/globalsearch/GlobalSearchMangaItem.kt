@@ -7,23 +7,23 @@ import eu.davidea.flexibleadapter.items.AbstractFlexibleItem
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-// FIXME: Migrate to compose
 class GlobalSearchMangaItem(
     initialManga: Manga,
     private val mangaFlow: Flow<Manga?>,
+    private val scope: CoroutineScope,
 ) : AbstractFlexibleItem<GlobalSearchMangaHolder>() {
 
     val mangaId: Long? = initialManga.id
     var manga: Manga = initialManga
         private set
     var chapterCount: Int? = null
-    private val scope = MainScope()
     private var job: Job? = null
 
     override fun getLayoutRes(): Int {
@@ -42,7 +42,7 @@ class GlobalSearchMangaItem(
     ) {
         if (job == null) holder.bind(manga, chapterCount)
         job?.cancel()
-        job = scope.launch {
+        job = scope.launch(Dispatchers.Main.immediate) {
             mangaFlow.collectLatest {
                 manga = it ?: return@collectLatest
                 holder.bind(manga, chapterCount)

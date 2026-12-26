@@ -613,7 +613,13 @@ open class BrowseSourceController(bundle: Bundle) :
             adapter.clear()
             resetProgressItem()
         }
-        adapter.onLoadMoreComplete(mangas)
+        val existingIds = if (page == 1) {
+            emptySet()
+        } else {
+            adapter.currentItems.mapNotNullTo(HashSet()) { (it as? BrowseSourceItem)?.mangaId }
+        }
+        val uniqueMangas = filterUniqueById(existingIds, mangas) { it.mangaId }
+        adapter.onLoadMoreComplete(uniqueMangas)
         if (isControllerVisible) {
             activityBinding?.appBar?.lockYPos = false
         }
