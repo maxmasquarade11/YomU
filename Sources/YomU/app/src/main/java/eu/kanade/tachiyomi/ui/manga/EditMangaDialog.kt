@@ -78,7 +78,7 @@ class EditMangaDialog : DialogController {
     }
 
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
-        val currentActivity = activity ?: return super.onCreateDialog(savedViewState)
+        val currentActivity = checkNotNull(activity) { "EditMangaDialog requires an attached Activity" }
         if (manga == null) {
             return currentActivity.materialAlertDialog().setNegativeButton(AR.string.cancel, null).create().also {
                 it.setOnShowListener { dialog -> dialog.dismiss() }

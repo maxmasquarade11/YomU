@@ -393,7 +393,7 @@ class StatsDetailsController :
         searchView?.clearFocus()
         activity?.materialAlertDialog()
             ?.setTitle(resourceId)
-            .setMultiChoiceItems(
+            ?.setMultiChoiceItems(
                 items,
                 statsList.map { it in selectedValues }.toBooleanArray(),
             ) { _, which, checked ->
@@ -404,15 +404,15 @@ class StatsDetailsController :
                     tempValues.remove(newSelection)
                 }
             }
-            .setNegativeButton(AR.string.cancel, null)
-            .setPositiveButton(AR.string.ok) { _, _ ->
+            ?.setNegativeButton(AR.string.cancel, null)
+            ?.setPositiveButton(AR.string.ok) { _, _ ->
                 selectedValues.clear()
                 selectedValues.addAll(tempValues)
                 setState(selectedValues, resourceId, resourceIdPlural)
                 binding.progress.isVisible = true
                 resetAndSetup(keepAdapter = true)
             }
-            .show()
+            ?.show()
     }
 
     /**
@@ -785,7 +785,7 @@ class StatsDetailsController :
         searchView?.clearFocus()
         activity?.materialAlertDialog()
             ?.setTitle(MR.strings.sort_by)
-            .setSingleChoiceItems(
+            ?.setSingleChoiceItems(
                 presenter.getSortDataArray(),
                 StatsSort.entries.indexOf(presenter.selectedStatsSort),
             ) { dialog, which ->
@@ -799,8 +799,8 @@ class StatsDetailsController :
                 resetLayout()
                 updateStats(binding, true)
             }
-            .setNegativeButton(AR.string.cancel, null)
-            .show()
+            ?.setNegativeButton(AR.string.cancel, null)
+            ?.show()
     }
 
     override fun onDateTextClicked(statsDateText: TextView, barChart: BarChart) {
