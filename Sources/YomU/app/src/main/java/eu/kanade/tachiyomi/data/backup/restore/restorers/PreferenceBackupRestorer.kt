@@ -40,6 +40,7 @@ class PreferenceBackupRestorer(
 
     fun restoreSourcePreferences(preferences: List<BackupSourcePreferences>, onComplete: () -> Unit) {
         preferences.forEach {
+            if (!isValidSourcePreferenceFileKey(it.sourceKey)) return@forEach
             val sourcePrefs = AndroidPreferenceStore(context, sourcePreferences(it.sourceKey))
             restorePreferences(it.prefs, sourcePrefs)
         }
@@ -122,15 +123,26 @@ class PreferenceBackupRestorer(
     }
 }
 
+private val VALID_SOURCE_PREFS_KEY = Regex("^source_-?\\d+$")
+
+internal fun isValidSourcePreferenceFileKey(sourceKey: String): Boolean =
+    VALID_SOURCE_PREFS_KEY.matches(sourceKey)
+
 internal fun isProtectedBackupPreferenceKey(key: String): Boolean {
     return Preference.isAppState(key) ||
         key == "trusted_extensions" ||
         key == "trusted_signatures" ||
+        key == "trust_builtin_keiyoushi" ||
         key == "use_biometrics" ||
         key == "last_app_check" ||
         key == "pending_update_json" ||
         key == "last_prompted_update_version" ||
         key == "alt_source_update_hints_json" ||
+        key == "extension_installer" ||
+        key == "secure_screen_v2" ||
+        key == PreferenceKeys.autoCheckAppUpdates ||
+        key == PreferenceKeys.shouldAutoUpdate ||
+        key == PreferenceKeys.dohProvider ||
         key == PreferenceKeys.lockAfter ||
         key == PreferenceKeys.lastUnlock
 }

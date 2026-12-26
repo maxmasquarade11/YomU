@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.preferenceKey
 import eu.kanade.tachiyomi.source.sourcePreferences
 import eu.kanade.tachiyomi.ui.library.LibrarySort
+import java.util.Locale
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -73,18 +74,10 @@ class PreferenceBackupCreator(
         }
 }
 
-private val SENSITIVE_SOURCE_PREF_TOKENS = listOf(
-    "password",
-    "passwd",
-    "token",
-    "cookie",
-    "secret",
-    "api_key",
-    "apikey",
-    "auth",
+private val SENSITIVE_SOURCE_PREF_REGEX = Regex(
+    "(^|[^a-z])(password|passwd|token|cookie|secret|api_?key|auth|oauth|authorization|session|bearer|jwt|credential|private_?key|access_?key)([^a-z]|$)",
 )
 
 internal fun isSensitiveSourcePreferenceKey(key: String): Boolean {
-    val lower = key.lowercase()
-    return SENSITIVE_SOURCE_PREF_TOKENS.any { lower.contains(it) }
+    return SENSITIVE_SOURCE_PREF_REGEX.containsMatchIn(key.lowercase(Locale.ROOT))
 }

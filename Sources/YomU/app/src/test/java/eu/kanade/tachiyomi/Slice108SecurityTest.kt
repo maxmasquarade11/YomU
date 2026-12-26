@@ -1,5 +1,10 @@
 package eu.kanade.tachiyomi
 
+import eu.kanade.tachiyomi.data.backup.create.creators.isSensitiveSourcePreferenceKey
+import eu.kanade.tachiyomi.data.backup.restore.isValidBackupExtensionRepo
+import eu.kanade.tachiyomi.data.backup.restore.restorers.isProtectedBackupPreferenceKey
+import eu.kanade.tachiyomi.data.backup.restore.restorers.isValidSourcePreferenceFileKey
+import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.updater.isAllowedUpdateUrl
 import eu.kanade.tachiyomi.extension.api.resolvePinnedSigningKey
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -34,5 +39,33 @@ class Slice108SecurityTest {
         assertEquals(other, resolvePinnedSigningKey(null, other))
         assertEquals(other, resolvePinnedSigningKey("NOFINGERPRINT", other))
         assertNull(resolvePinnedSigningKey("", " "))
+    }
+
+    @Test
+    fun backupKeyValidationProtectsSecurityPrefsAndAllowsBenignAuthorKey() {
+        assertTrue(isValidSourcePreferenceFileKey("source_123456"))
+        assertTrue(isValidSourcePreferenceFileKey("source_-42"))
+        assertFalse(isValidSourcePreferenceFileKey("oauth_pending_state"))
+        assertFalse(isValidSourcePreferenceFileKey("app.yomu_preferences"))
+        assertFalse(isValidSourcePreferenceFileKey("../source_1"))
+
+        assertTrue(isProtectedBackupPreferenceKey("trust_builtin_keiyoushi"))
+        assertTrue(isProtectedBackupPreferenceKey("secure_screen_v2"))
+        assertTrue(isProtectedBackupPreferenceKey("extension_installer"))
+        assertTrue(isProtectedBackupPreferenceKey(PreferenceKeys.autoCheckAppUpdates))
+        assertTrue(isProtectedBackupPreferenceKey(PreferenceKeys.shouldAutoUpdate))
+        assertTrue(isProtectedBackupPreferenceKey(PreferenceKeys.dohProvider))
+
+        assertFalse(isSensitiveSourcePreferenceKey("author"))
+        assertFalse(isSensitiveSourcePreferenceKey("default_author_sort"))
+        assertTrue(isSensitiveSourcePreferenceKey("auth_token"))
+        assertTrue(isSensitiveSourcePreferenceKey("session_id"))
+        assertTrue(isSensitiveSourcePreferenceKey("api_key"))
+        assertTrue(isSensitiveSourcePreferenceKey("password"))
+
+        val validFp = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
+        assertTrue(isValidBackupExtensionRepo("https://example.com/repo", validFp))
+        assertFalse(isValidBackupExtensionRepo("http://example.com/repo", validFp))
+        assertFalse(isValidBackupExtensionRepo("https://example.com/repo", "short"))
     }
 }

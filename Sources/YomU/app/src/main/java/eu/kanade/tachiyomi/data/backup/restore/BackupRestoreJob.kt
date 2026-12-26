@@ -30,6 +30,7 @@ import kotlinx.coroutines.sync.withLock
 import yokai.i18n.*
 import yokai.util.lang.getString
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : CoroutineWorker(context, workerParams) {
@@ -52,12 +53,13 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
     override suspend fun doWork(): Result {
         val uriPath = inputData.getString(BackupConst.EXTRA_URI) ?: return Result.failure()
         val uri = Uri.parse(uriPath) ?: return Result.failure()
+        val restoreExtensionRepos = inputData.getBoolean(KEY_RESTORE_EXTENSION_REPOS, false)
 
         tryToSetForeground()
 
         return withIOContext {
             try {
-                restorer.restore(uri)
+                restorer.restore(uri, restoreExtensionRepos = restoreExtensionRepos)
                 Result.success()
             } catch (e: Exception) {
                 if (e is CancellationException) {
@@ -77,20 +79,27 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
 
     companion object {
         private const val TAG = "BackupRestorer"
+        const val KEY_RESTORE_EXTENSION_REPOS = "restore_extension_repos"
         private const val RESTORE_COPY_DIR = "backup_restore"
+        private const val MAX_BACKUP_BYTES = 64L * 1024L * 1024L
         private const val STALE_COPY_AGE_MS = 24L * 60L * 60L * 1000L
 
         private val restoreStartScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val copyLock = Mutex()
 
-        fun start(context: Context, uri: Uri) {
+        fun start(context: Context, uri: Uri, restoreExtensionRepos: Boolean = false) {
             val appContext = context.applicationContext
             restoreStartScope.launch {
                 copyLock.withLock {
                     val source = copyForRestore(appContext, uri) ?: uri
                     val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
                         .addTag(TAG)
-                        .setInputData(workDataOf(BackupConst.EXTRA_URI to source.toString()))
+                        .setInputData(
+                            workDataOf(
+                                BackupConst.EXTRA_URI to source.toString(),
+                                KEY_RESTORE_EXTENSION_REPOS to restoreExtensionRepos,
+                            ),
+                        )
                         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                         .build()
                     appContext.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
@@ -99,6 +108,7 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
         }
 
         private fun copyForRestore(context: Context, uri: Uri): Uri? {
+            var target: File? = null
             return try {
                 val dir = File(context.cacheDir, RESTORE_COPY_DIR).apply { mkdirs() }
                 val cutoffMs = System.currentTimeMillis() - STALE_COPY_AGE_MS
@@ -107,11 +117,28 @@ class BackupRestoreJob(val context: Context, workerParams: WorkerParameters) : C
                         file.delete()
                     }
                 }
-                val target = File(dir, "restore_${System.currentTimeMillis()}_${UUID.randomUUID()}.tachibk")
+                val copyTarget = File(dir, "restore_${System.currentTimeMillis()}_${UUID.randomUUID()}.tachibk")
+                target = copyTarget
                 val input = context.contentResolver.openInputStream(uri) ?: return null
-                input.use { source -> target.outputStream().use { source.copyTo(it) } }
-                Uri.fromFile(target)
+                input.use { source ->
+                    copyTarget.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        var totalBytes = 0L
+                        while (true) {
+                            val read = source.read(buffer)
+                            if (read == -1) break
+                            totalBytes += read
+                            if (totalBytes > MAX_BACKUP_BYTES) {
+                                throw IOException("Backup file exceeds maximum allowed size")
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                        output.flush()
+                    }
+                }
+                Uri.fromFile(copyTarget)
             } catch (e: Exception) {
+                target?.delete()
                 Logger.e(e) { "Unable to copy the backup for restoring, reading it in place instead" }
                 null
             }
