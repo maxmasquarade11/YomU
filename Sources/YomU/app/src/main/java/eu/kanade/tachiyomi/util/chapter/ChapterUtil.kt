@@ -19,17 +19,20 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.util.Locale
 import yokai.i18n.*
 import yokai.util.lang.getString
 
 class ChapterUtil {
     companion object {
 
-        private val decimalFormat = DecimalFormat(
-            "#.###",
-            DecimalFormatSymbols()
-                .apply { decimalSeparator = '.' },
-        )
+        private val decimalFormat = ThreadLocal.withInitial {
+            DecimalFormat(
+                "#.###",
+                DecimalFormatSymbols(Locale.ROOT)
+                    .apply { decimalSeparator = '.' },
+            )
+        }
 
         fun relativeDate(chapter: Chapter): String? {
             return when (chapter.date_upload > 0) {
@@ -179,7 +182,7 @@ class ChapterUtil {
 
         fun Chapter.preferredChapterName(context: Context, manga: Manga, preferences: PreferencesHelper): String {
             return if (manga.hideChapterTitle(preferences) && isRecognizedNumber) {
-                val number = decimalFormat.format(chapter_number.toDouble())
+                val number = requireNotNull(decimalFormat.get()).format(chapter_number.toDouble())
                 context.getString(MR.strings.chapter_, number)
             } else {
                 name

@@ -469,7 +469,7 @@ class Downloader(
         }
 
         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
-        val filename = String.format("%0${digitCount}d", page.number)
+        val filename = String.format(Locale.ROOT, "%0${digitCount}d", page.number)
         val tmpFile = tmpDir.findFile("$filename.tmp")
 
         // Delete temp file if it exists
@@ -494,7 +494,7 @@ class Downloader(
             }
 
             // When the page is ready, set page path, progress (just in case) and status
-            splitTallImageIfNeeded(page, tmpDir)
+            splitTallImageIfNeeded(page, tmpDir, filename)
 
             page.uri = file.uri
             page.progress = 100
@@ -583,18 +583,19 @@ class Downloader(
         return ImageUtil.getExtensionFromMimeType(mime) { file.openInputStream() }
     }
 
-    private fun splitTallImageIfNeeded(page: Page, tmpDir: UniFile) {
+    private fun splitTallImageIfNeeded(page: Page, tmpDir: UniFile, filename: String) {
         if (!preferences.splitTallImages().get()) return
 
         try {
-            val fileName = "%03d".format(Locale.ENGLISH, page.number)
-            val imageFile = tmpDir.listFiles()?.firstOrNull { it.name.orEmpty().startsWith(fileName) }
-                ?: throw Error(context.getString(MR.strings.download_notifier_split_page_not_found, page.number))
+            val imageFile = tmpDir.listFiles()?.firstOrNull {
+                val name = it.name.orEmpty()
+                name.startsWith("$filename.") || name.startsWith("${filename}__")
+            } ?: throw Error(context.getString(MR.strings.download_notifier_split_page_not_found, page.number))
 
             // Check if the original page was previously split before then skip.
-            if (imageFile.name.orEmpty().startsWith("${fileName}__")) return
+            if (imageFile.name.orEmpty().startsWith("${filename}__")) return
 
-            ImageUtil.splitTallImage(tmpDir, imageFile, fileName)
+            ImageUtil.splitTallImage(tmpDir, imageFile, filename)
         } catch (e: Exception) {
             Logger.e(e) { "Failed to split downloaded image"}
         }

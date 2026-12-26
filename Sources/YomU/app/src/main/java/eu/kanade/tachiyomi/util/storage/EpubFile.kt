@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.util.storage
 
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import java.text.ParseException
-import java.text.SimpleDateFormat
-import java.util.*
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 
 /**
  * Fills manga and chapter metadata using this epub file's metadata.
@@ -34,14 +34,16 @@ fun EpubFile.fillMetadata(chapter: SChapter, manga: SManga) {
     }
 
     if (date != null) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
+        val rawDate = date.text().trim()
         try {
-            val parsedDate = dateFormat.parse(date.text())
-            if (parsedDate != null) {
-                chapter.date_upload = parsedDate.time
+            val epochMillis = try {
+                Instant.parse(rawDate).toEpochMilli()
+            } catch (_: DateTimeParseException) {
+                OffsetDateTime.parse(rawDate).toInstant().toEpochMilli()
             }
-        } catch (e: ParseException) {
-            // Empty
+            chapter.date_upload = epochMillis
+        } catch (_: DateTimeParseException) {
+            // Unrecognized EPUB date format; leave default date_upload unchanged.
         }
     }
 }

@@ -346,7 +346,7 @@ class AboutController : SettingsLegacyController() {
                 )
                 val buildTime = patterns.firstNotNullOfOrNull { pattern ->
                     runCatching {
-                        SimpleDateFormat(pattern, Locale.getDefault()).apply {
+                        SimpleDateFormat(pattern, Locale.ROOT).apply {
                             timeZone = TimeZone.getTimeZone("UTC")
                             isLenient = false
                         }.parse(BuildConfig.BUILD_TIME)

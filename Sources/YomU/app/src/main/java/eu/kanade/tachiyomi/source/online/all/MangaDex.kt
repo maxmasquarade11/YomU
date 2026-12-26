@@ -45,7 +45,7 @@ class MangaDex : DelegatedHttpSource() {
     override suspend fun fetchMangaFromChapterUrl(uri: Uri): Triple<Chapter, Manga, List<SChapter>>? {
         val url = chapterUrl(uri) ?: return null
         val request =
-            GET("https:///api.mangadex.org/v2$url", delegate!!.headers, CacheControl.FORCE_NETWORK)
+            GET("https://api.mangadex.org/v2$url", delegate!!.headers, CacheControl.FORCE_NETWORK)
         val body = network.client.newCall(request).await().use { response ->
             if (response.code != 200) throw Exception("HTTP error ${response.code}")
             response.body.string().orEmpty()
@@ -57,7 +57,7 @@ class MangaDex : DelegatedHttpSource() {
         val jsonObject = Json.decodeFromString<MangaDexChapterData>(body)
         val dataObject = jsonObject.data ?: throw Exception("Chapter not found")
         val mangaId = dataObject.mangaId ?: throw Exception("No manga associated with chapter")
-        val langCode = getRealLangCode(dataObject.language ?: "en").uppercase(Locale.getDefault())
+        val langCode = getRealLangCode(dataObject.language ?: "en").uppercase(Locale.ROOT)
         // Use the correct MangaDex source based on the language code, or the api will not return
         // the correct chapter list
         delegate = sourceManager.getOnlineSources().find { it.toString() == "MangaDex ($langCode)" }
@@ -94,7 +94,7 @@ class MangaDex : DelegatedHttpSource() {
     )
 
     private fun getRealLangCode(langCode: String): String {
-        return when (langCode.lowercase(Locale.getDefault())) {
+        return when (langCode.lowercase(Locale.ROOT)) {
             "gb" -> "en"
             "vn" -> "vi"
             "mx" -> "es-419"

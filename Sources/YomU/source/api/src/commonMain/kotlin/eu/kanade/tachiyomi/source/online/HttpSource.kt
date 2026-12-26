@@ -443,9 +443,9 @@ abstract class HttpSource : CatalogueSource {
 
     private fun Float.fmt(): String {
         return if (this == toLong().toFloat()) {
-            String.format("%d", toLong())
+            toLong().toString()
         } else {
-            String.format("%s", this)
+            toString()
         }
     }
 
