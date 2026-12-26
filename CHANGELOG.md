@@ -11,7 +11,7 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 ### Security
 - Hardened app lock across `ReaderActivity`, `SearchActivity` pending locked intents, and `SecureActivityDelegate` authentication state.
 - Enforced fail-closed SHA-256 verification for app updates, switched default auto-update action to `Ask before downloading`, cancelled pending download jobs on mode change or Ignore, and protected updater/hint keys and sensitive source preference keys (`password`/`token`/`cookie`/`secret`/`api_key`/`auth`) during backup/restore.
-- Excluded SQLite `-wal` and `-shm` database files from Android cloud backup and device transfer rules.
+- Included SQLite `tachiyomi.db-wal` alongside `tachiyomi.db` in Android cloud backup and device transfer rules for WAL consistency (note: `tachiyomi.db-shm` was also listed in 1.0.7 and is removed in 1.0.8 alongside requiring encrypted cloud backups).
 - Enforced HTTPS-only extension APK URLs, pre-install APK package-name verification before signer checks, blocked `https → http` index downgrades, capped `repo.json` reads at `2 MiB`, and propagated `signingKey` across fallback JSON indexes.
 - Retained live pending OAuth `state` on mismatched callbacks and redacted URL query strings, `Authorization`/`Cookie` headers, and secret parameters from crash logs.
 
