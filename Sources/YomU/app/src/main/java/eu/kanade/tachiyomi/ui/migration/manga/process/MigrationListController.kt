@@ -15,8 +15,9 @@ import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
+import android.graphics.Rect
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.R
@@ -44,7 +45,6 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.withIOContext
-import eu.kanade.tachiyomi.util.view.RecyclerWindowInsetsListener
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.isControllerVisible
 import eu.kanade.tachiyomi.util.view.liftAppbarWith
@@ -110,7 +110,7 @@ class MigrationListController(bundle: Bundle? = null) :
 
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
-        liftAppbarWith(binding.recycler)
+        liftAppbarWith(binding.recycler, padView = true)
         val toolbarTextView = activityBinding?.toolbar?.toolbarTitle
         toolbarTextView?.setTextColorAlpha(255)
         val config = this.config ?: return
@@ -128,8 +128,23 @@ class MigrationListController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
-        binding.recycler.updatePadding(top = 6.dpToPx)
-        binding.recycler.setOnApplyWindowInsetsListener(RecyclerWindowInsetsListener)
+        if (binding.recycler.itemDecorationCount == 0) {
+            val topSpacingPx = 6.dpToPx
+            binding.recycler.addItemDecoration(
+                object : RecyclerView.ItemDecoration() {
+                    override fun getItemOffsets(
+                        outRect: Rect,
+                        itemView: View,
+                        parent: RecyclerView,
+                        state: RecyclerView.State,
+                    ) {
+                        if (parent.getChildAdapterPosition(itemView) == 0) {
+                            outRect.top = topSpacingPx
+                        }
+                    }
+                },
+            )
+        }
 
         adapter?.updateDataSet(newMigratingManga.map { it.toModal() })
 

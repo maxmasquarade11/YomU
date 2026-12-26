@@ -144,26 +144,24 @@ fun <T> Controller.liftAppbarWith(
 ) {
     val recycler = recyclerOrNested as? RecyclerView ?: recyclerOrNested as? NestedScrollView ?: return
     if (padView) {
-        var appBarHeight = (
-            if ((fullAppBarHeight ?: 0) > 0) {
-                fullAppBarHeight!!
-            } else {
-                activityBinding?.appBar?.attrToolbarHeight ?: 0
-            }
-            )
-        activityBinding!!.toolbar.post {
-            if (fullAppBarHeight!! > 0) {
-                appBarHeight = fullAppBarHeight!!
+        val currentBinding = activityBinding ?: return
+        var appBarHeight = fullAppBarHeight?.takeIf { it > 0 }
+            ?: currentBinding.appBar.attrToolbarHeight
+        currentBinding.toolbar.post {
+            val updatedHeight = fullAppBarHeight ?: 0
+            if (updatedHeight > 0) {
+                appBarHeight = updatedHeight
                 recycler.requestApplyInsets()
             }
         }
+        val initialTop = currentBinding.toolbar.y.toInt() + appBarHeight
         recycler.updatePaddingRelative(
-            top = if (changeMarginsInstead) 0 else activityBinding!!.toolbar.y.toInt() + appBarHeight,
+            top = if (changeMarginsInstead) 0 else initialTop,
             bottom = recycler.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom ?: 0,
         )
         if (changeMarginsInstead) {
             recycler.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = activityBinding!!.toolbar.y.toInt() + appBarHeight
+                topMargin = initialTop
             }
         }
         recycler.applyBottomAnimatedInsets(setPadding = true) { view, insets ->
@@ -230,6 +228,7 @@ fun <T> Controller.liftAppbarWith(
     }
 
     activityBinding?.appBar?.hideBigView(true)
+    activityBinding?.appBar?.lockYPos = false
     activityBinding?.appBar?.y = 0f
     activityBinding?.appBar?.updateAppBarAfterY(recycler)
 
