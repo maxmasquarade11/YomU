@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.isValidSourcePreference
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.updater.isAllowedUpdateUrl
 import eu.kanade.tachiyomi.extension.api.resolvePinnedSigningKey
+import eu.kanade.tachiyomi.extension.parseShizukuSessionId
 import eu.kanade.tachiyomi.source.isSafeLocalSegment
 import eu.kanade.tachiyomi.ui.security.isLockTimerExpired
 import yokai.core.redactSensitiveLogLines
@@ -116,5 +117,13 @@ class Slice108SecurityTest {
         assertFalse(redacted.contains("standAloneToken123"))
         assertFalse(redacted.contains("jsonSecret"))
         assertFalse(redacted.contains("oauthCode456"))
+    }
+
+    @Test
+    fun parseShizukuSessionIdAcceptsOnlyNumericIds() {
+        assertEquals("12345", parseShizukuSessionId("Success: created install session [12345]"))
+        assertNull(parseShizukuSessionId("Success [123; rm -rf /]"))
+        assertNull(parseShizukuSessionId("Failure [INSTALL_FAILED_INTERNAL_ERROR]"))
+        assertNull(parseShizukuSessionId("no brackets"))
     }
 }
