@@ -2,6 +2,30 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.7 — 2026-12-26
+
+### Added
+- One-tap batch **Migrate all (most ch.)** action with confirmation dialog in **Recents → Updates** targeting each manga's highest-chapter alternative source.
+- Configurable **Trust built-in Keiyoushi signing key** toggle in **Browse** settings (enabled by default), SHA-256 signing-key fingerprints on extension repo cards, and trust confirmation dialog when adding repositories manually.
+
+### Security
+- Hardened app lock across `ReaderActivity`, `SearchActivity` pending locked intents, and `SecureActivityDelegate` authentication state.
+- Enforced fail-closed SHA-256 verification for app updates, switched default auto-update action to `Ask before downloading`, cancelled pending download jobs on mode change or Ignore, and protected updater/hint keys and sensitive source preference keys (`password`/`token`/`cookie`/`secret`/`api_key`/`auth`) during backup/restore.
+- Excluded SQLite `-wal` and `-shm` database files from Android cloud backup and device transfer rules.
+- Enforced HTTPS-only extension APK URLs, pre-install APK package-name verification before signer checks, blocked `https → http` index downgrades, capped `repo.json` reads at `2 MiB`, and propagated `signingKey` across fallback JSON indexes.
+- Retained live pending OAuth `state` on mismatched callbacks and redacted URL query strings, `Authorization`/`Cookie` headers, and secret parameters from crash logs.
+
+### Fixed & Improved
+- Auto-cleared alternative-source banners after migrating or removing manga from the library.
+- Unified Migration screen cards with responsive cover widths, fixed doubled top toolbar inset, aligned covers to the top, prevented `"No alternatives found"` truncation, and fixed the `Migrate` FAB overlapping the header label in the pre-migration options sheet.
+- Fixed `StatsDetailsPresenter` sources filter after concurrent load, `ReaderChapter` ref-counting and `ReaderViewModel` chapter-ref cleanup, `ChapterLoader` ref-counted mutex map, Better Source Incognito guard and `25 s` lookup budget with non-blocking tracker loading, alt-source notification deduplication (`200_000..299_999`, respecting hidden sources/languages and persisted only on delivery), serialized `BackupRestoreJob` queueing, and removed `runBlocking` from `LibraryCategoryAdapter`.
+
+### Artifacts & Verification
+- `versionCode`: `8` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.7-arm64-v8a.apk`: `24470644` bytes · SHA-256: `e1eb53dee8cd61c828d9623538efaf6efff2e7f708d5925e87580e17375ad7ce`
+- `YomU-1.0.7-universal.apk`: `62797176` bytes · SHA-256: `c7e096a84ffe827890a02a02ea63736ad3afa0284320a4dcf7dec427eacb65ee`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
+
 ## 1.0.6 — 2026-12-25
 
 ### Added

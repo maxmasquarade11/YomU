@@ -12,8 +12,8 @@ Security fixes are released for the latest version on [GitHub Releases](https://
 
 | Version | Supported |
 |---|---|
-| `1.0.6` (latest) | Yes |
-| `< 1.0.6` | No |
+| `1.0.7` (latest) | Yes |
+| `< 1.0.7` | No |
 
 ### Reporting a Vulnerability
 
@@ -27,7 +27,7 @@ Do not open a public issue for security vulnerabilities. Report them privately u
 Official YomU builds use package name `app.yomu` and are signed with the following certificate. Verify any downloaded APK before installing:
 
 ```bash
-apksigner verify --print-certs YomU-1.0.6-universal.apk
+apksigner verify --print-certs YomU-1.0.7-universal.apk
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -37,11 +37,11 @@ Expected V2 signing certificate SHA-256 digest:
 1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e
 ```
 
-Release checksums (`YomU-1.0.6-arm64-v8a.apk`, `YomU-1.0.6-universal.apk`) are published in `SHA256SUMS.txt` on the release page and mirrored in `README.md` / `CHANGELOG.md`.
+Release checksums (`YomU-1.0.7-arm64-v8a.apk`, `YomU-1.0.7-universal.apk`) are published in `SHA256SUMS.txt` on the release page and mirrored in `README.md` / `CHANGELOG.md`.
 
 ### Extension Trust Model
 
-Extensions run inside the YomU application process and have access to app data. Only add extension repositories from trusted sources. Extensions signed with a configured repository's `signingKey` are trusted automatically. The Keiyoushi extension signing certificate SHA-256 (`9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2`) is built-in trusted so Keiyoushi-signed extensions continue working across fresh installs and restored backups.
+Extensions run inside the YomU application process and have access to app data. Only add extension repositories from trusted sources. Extensions signed with a configured repository's `signingKey` are trusted automatically. The Keiyoushi extension signing certificate SHA-256 (`9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2`) is built-in trusted so Keiyoushi-signed extensions continue working across fresh installs and restored backups; this built-in trust can be toggled in **Browse → Trust built-in Keiyoushi signing key**.
 
 ---
 
@@ -53,8 +53,8 @@ Extensions run inside the YomU application process and have access to app data. 
 
 | Версия | Поддержка |
 |---|---|
-| `1.0.6` (последняя) | Да |
-| `< 1.0.6` | Нет |
+| `1.0.7` (последняя) | Да |
+| `< 1.0.7` | Нет |
 
 ### Сообщение об уязвимости
 
@@ -68,7 +68,7 @@ Extensions run inside the YomU application process and have access to app data. 
 Официальные сборки YomU используют идентификатор пакета `app.yomu` и подписываются одним сертификатом. Проверить скачанный APK перед установкой можно командой:
 
 ```bash
-apksigner verify --print-certs YomU-1.0.6-universal.apk
+apksigner verify --print-certs YomU-1.0.7-universal.apk
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -78,8 +78,8 @@ sha256sum -c SHA256SUMS.txt
 1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e
 ```
 
-Контрольные суммы (`YomU-1.0.6-arm64-v8a.apk`, `YomU-1.0.6-universal.apk`) публикуются в файле `SHA256SUMS.txt` на странице релиза и дублируются в `README.ru.md` / `CHANGELOG.ru.md`.
+Контрольные суммы (`YomU-1.0.7-arm64-v8a.apk`, `YomU-1.0.7-universal.apk`) публикуются в файле `SHA256SUMS.txt` на странице релиза и дублируются в `README.ru.md` / `CHANGELOG.ru.md`.
 
 ### Модель доверия расширениям
 
-Расширения исполняются в процессе приложения YomU и получают доступ к его данным, поэтому добавлять рекомендуется только проверенные репозитории. Расширения, подписанные ключом `signingKey` добавленного репозитория, доверяются автоматически. SHA-256 сертификата подписи Keiyoushi (`9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2`) включён в список встроенного доверия для корректной работы расширений после чистой установки и восстановления резервных копий.
+Расширения исполняются в процессе приложения YomU и получают доступ к его данным, поэтому добавлять рекомендуется только проверенные репозитории. Расширения, подписанные ключом `signingKey` добавленного репозитория, доверяются автоматически. SHA-256 сертификата подписи Keiyoushi (`9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2`) включён в список встроенного доверия для корректной работы расширений после чистой установки и восстановления резервных копий; встроенное доверие можно переключить в **Поисковик → Доверять встроенному ключу Keiyoushi**.
