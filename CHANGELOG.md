@@ -2,6 +2,35 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.8 — 2026-12-26
+
+### Crash & Stability Fixes
+- Fixed `RecentsController` `NullPointerException` when restoring swipe-refresh state on detached views and `BrowseSourceController` `IllegalArgumentException` from duplicate stable IDs across paginated source responses.
+- Fixed `ReaderViewModel` / `ReaderActivity` chapter lifecycle races, `BackupRestoreJob` and `LibraryUpdateJob` error/cancellation handling, `BaseCoroutineController` view-job cleanup, `MigrationProcessAdapter` main-thread snapshots, `LibraryCategoryAdapter` main-thread cache synchronization, and resource leaks across Coil snapshots, OkHttp responses, streams, `VelocityTracker`, and `blurBehindWindow`.
+- Standardized locale-safe/UTC date formatting (`KitsuDateHelper`, `Downloader`, `MangaDex`, `HttpSource`, `EpubFile`, `AboutController`, `Backup`, `RollingUniFileLogWriter`) and `ThreadLocal` `DecimalFormat` in `ChapterUtil`.
+
+### Security
+- Hardened `ShizukuInstaller` command execution (direct argument array, numeric `SESSION_ID` validation, queue synchronization, stream cleanup), app updater URL/SHA-256/cancellation checks, HTTPS-only extension verification, and path-traversal guards in `DownloadProvider` / `LocalSource`.
+- Required encrypted Android cloud backups (`requireFlags="clientSideEncryption"`) and removed `tachiyomi.db-shm` from cloud backup rules; excluded sensitive camelCase/snake_case keys during backup/restore.
+- Hardened app lock / biometrics (`BiometricActivity`), WebView/tracker cache isolation, and shared `LogRedactor` log sanitization.
+
+### UI, Themes & Accessibility
+- Fixed scrolled content overlapping status bar icons on Android 15+ edge-to-edge (`status_bar_scrim` synced across `MainActivity`, controllers, `MangaDetailsController`, and Compose screens).
+- Fixed Migration screen top clipping, unified lifted app bar M3 surface tokens (`colorSurfaceContainer` / `colorSurfaceContainerHigh`) across dark/AMOLED themes, aligned Migration covers to uniform `2:3` portrait ratio, fixed pre-migration bottom sheet scrolling (`NestedScrollView`), synced Compose/XML M3 theme tokens, and improved accessibility labels, 48 dp touch targets, RTL support, and plurals.
+
+### Performance
+- Optimized cold start (`-20.6%` median `TotalTime`) and memory usage (`-21.9%` post-scenario PSS) via two-stage extension discovery (`GET_CONFIGURATIONS` first), O(1) extension icon lookup reusing preloaded icons, eliminating redundant cover bitmap re-decodes and recycling `Palette` bitmaps, skipping redundant hot RecyclerView binder updates, removing main-thread `runBlocking` in `MangaDetailsPresenter.onCreateLate`, and indexing download-queue lookups.
+- Eliminated stutters on rapid **Recents → History ↔ Updates** tab switching (`99th` frame time `150 ms → 30 ms`) by reusing inflated sub-chapter views in `RecentMangaHolder`, caching first-page tab snapshots with stale-generation guards, and coalescing rapid consecutive tab taps.
+
+### Build Hygiene
+- Disabled Jetifier (`android.enableJetifier=false`), scoped JitPack dependency resolution via `includeGroup` allowlist, and removed unused legacy dependencies and build tasks.
+
+### Artifacts & Verification
+- `versionCode`: `9` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.8-arm64-v8a.apk`: `24478727` bytes · SHA-256: `3f32ccc66ec161e9fb1aee0be881d8281e37b9b98798483edcf9071a105d02e5`
+- `YomU-1.0.8-universal.apk`: `62805259` bytes · SHA-256: `1df698350eb061489d78ea616ed6799eaaa8ecae5ff90ed6546ecc1f1eb6930a`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
+
 ## 1.0.7 — 2026-12-26
 
 ### Added

@@ -75,17 +75,17 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 
 ## Download
 
-Latest release: **YomU 1.0.7** (`2026-12-26`, `versionCode 8`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
+Latest release: **YomU 1.0.8** (`2026-12-26`, `versionCode 9`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
 
 | File | Size | SHA-256 | Notes |
 |---|---|---|---|
-| `YomU-1.0.7-arm64-v8a.apk` | `24,470,644` bytes | `e1eb53dee8cd61c828d9623538efaf6efff2e7f708d5925e87580e17375ad7ce` | Recommended for modern 64-bit ARM devices |
-| `YomU-1.0.7-universal.apk` | `62,797,176` bytes | `c7e096a84ffe827890a02a02ea63736ad3afa0284320a4dcf7dec427eacb65ee` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
+| `YomU-1.0.8-arm64-v8a.apk` | `24,478,727` bytes | `3f32ccc66ec161e9fb1aee0be881d8281e37b9b98798483edcf9071a105d02e5` | Recommended for modern 64-bit ARM devices |
+| `YomU-1.0.8-universal.apk` | `62,805,259` bytes | `1df698350eb061489d78ea616ed6799eaaa8ecae5ff90ed6546ecc1f1eb6930a` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
 
 Verify downloads against `SHA256SUMS.txt` attached to the release and the signing certificate documented in [SECURITY.md](SECURITY.md) (V2 SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`).
 
 ```bash
-adb install -r YomU-1.0.7-universal.apk
+adb install -r YomU-1.0.8-universal.apk
 ```
 
 Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.md)

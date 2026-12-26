@@ -2,6 +2,35 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.0.8 — 2026-12-26
+
+### Стабильность и исправления сбоев
+- Исправлен сбой `NullPointerException` в `RecentsController` при восстановлении состояния индикатора обновления на отсоединённом представлении и `IllegalArgumentException` в `BrowseSourceController` из-за дублирующихся `stableIds` в постраничных ответах источников.
+- Устранены гонки жизненного цикла глав в `ReaderViewModel` / `ReaderActivity`, улучшена обработка ошибок и отмены в `BackupRestoreJob` и `LibraryUpdateJob`, добавлена очистка задач представления в `BaseCoroutineController`, снимки данных на главном потоке в `MigrationProcessAdapter`, синхронизация кэша в `LibraryCategoryAdapter` и закрытие ресурсов (снимки Coil, ответы OkHttp, потоки, `VelocityTracker`, `blurBehindWindow`).
+- Унифицировано локаленезависимое/UTC форматирование дат (`KitsuDateHelper`, `Downloader`, `MangaDex`, `HttpSource`, `EpubFile`, `AboutController`, `Backup`, `RollingUniFileLogWriter`) и `ThreadLocal` `DecimalFormat` в `ChapterUtil`.
+
+### Безопасность
+- Усилено выполнение команд в `ShizukuInstaller` (прямой массив аргументов, числовая проверка `SESSION_ID`, синхронизация очереди, закрытие потоков), проверки URL/SHA-256/отмены при обновлении приложения, HTTPS-проверка расширений и защита от обхода путей в `DownloadProvider` / `LocalSource`.
+- Включено требование шифрования для облачных резервных копий Android (`requireFlags="clientSideEncryption"`), удалён `tachiyomi.db-shm` из правил облачного бэкапа и исключены чувствительные ключи в camelCase/snake_case при создании и восстановлении резервных копий.
+- Усилены блокировка приложения и биометрия (`BiometricActivity`), изоляция кэша WebView/трекеров и общая очистка журналов через `LogRedactor`.
+
+### Интерфейс, темы и доступность
+- Исправлено наложение прокручиваемого контента на иконки статус-бара в режиме edge-to-edge на Android 15+ (`status_bar_scrim`, синхронизированный между `MainActivity`, контроллерами, `MangaDetailsController` и экранами Compose).
+- Устранено обрезание верхней части экрана миграции, унифицированы токены M3 приподнятого тулбара (`colorSurfaceContainer` / `colorSurfaceContainerHigh`) для тёмных/AMOLED тем, обложки на экране миграции выровнены в единый портретный формат `2:3`, исправлена прокрутка шторки опций миграции (`NestedScrollView`), синхронизированы токены M3 между Compose и XML, улучшены подписи доступности, области нажатия 48 dp, поддержка RTL и множественных форм строк.
+
+### Производительность
+- Ускорен холодный старт (`-20,6%` по медиане `TotalTime`) и снижено потребление памяти (`-21,9%` PSS после типового сценария): двухэтапный поиск расширений (`GET_CONFIGURATIONS` на первом шаге), O(1)-доступ к предзагруженным иконкам расширений, исключение повторного декодирования обложек и вызов `bitmap.recycle()` для `Palette`, пропуск лишних обновлений в горячих биндерах RecyclerView, вынос `runBlocking` с главного потока в `MangaDetailsPresenter.onCreateLate` и индексация очереди загрузок.
+- Устранены подвисания при быстром переключении вкладок **Недавние → История ↔ Обновления** (`99th` percentile времени кадра `150 ms → 30 ms`) за счёт переиспользования вьюх под-глав в `RecentMangaHolder`, кэширования первых страниц вкладок с защитой от устаревших ответов и склеивания серий быстрых нажатий.
+
+### Сборка и зависимости
+- Отключён Jetifier (`android.enableJetifier=false`), разрешение зависимостей JitPack ограничено списком `includeGroup`, удалены неиспользуемые устаревшие зависимости и задачи сборки.
+
+### Артефакты и проверка
+- `versionCode`: `9` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.8-arm64-v8a.apk`: `24 478 727` байт · SHA-256: `3f32ccc66ec161e9fb1aee0be881d8281e37b9b98798483edcf9071a105d02e5`
+- `YomU-1.0.8-universal.apk`: `62 805 259` байт · SHA-256: `1df698350eb061489d78ea616ed6799eaaa8ecae5ff90ed6546ecc1f1eb6930a`
+- SHA-256 сертификата подписи V2: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
+
 ## 1.0.7 — 2026-12-26
 
 ### Добавлено

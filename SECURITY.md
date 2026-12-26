@@ -12,8 +12,8 @@ Security fixes are released for the latest version on [GitHub Releases](https://
 
 | Version | Supported |
 |---|---|
-| `1.0.7` (latest) | Yes |
-| `< 1.0.7` | No |
+| `1.0.8` (latest) | Yes |
+| `< 1.0.8` | No |
 
 ### Reporting a Vulnerability
 
@@ -27,7 +27,7 @@ Do not open a public issue for security vulnerabilities. Report them privately u
 Official YomU builds use package name `app.yomu` and are signed with the following certificate. Verify any downloaded APK before installing:
 
 ```bash
-apksigner verify --print-certs YomU-1.0.7-universal.apk
+apksigner verify --print-certs YomU-1.0.8-universal.apk
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -37,7 +37,7 @@ Expected V2 signing certificate SHA-256 digest:
 1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e
 ```
 
-Release checksums (`YomU-1.0.7-arm64-v8a.apk`, `YomU-1.0.7-universal.apk`) are published in `SHA256SUMS.txt` on the release page and mirrored in `README.md` / `CHANGELOG.md`.
+Release checksums (`YomU-1.0.8-arm64-v8a.apk`, `YomU-1.0.8-universal.apk`) are published in `SHA256SUMS.txt` on the release page and mirrored in `README.md` / `CHANGELOG.md`.
 
 ### Extension Trust Model
 
@@ -53,8 +53,8 @@ Extensions run inside the YomU application process and have access to app data. 
 
 | Версия | Поддержка |
 |---|---|
-| `1.0.7` (последняя) | Да |
-| `< 1.0.7` | Нет |
+| `1.0.8` (последняя) | Да |
+| `< 1.0.8` | Нет |
 
 ### Сообщение об уязвимости
 
@@ -68,7 +68,7 @@ Extensions run inside the YomU application process and have access to app data. 
 Официальные сборки YomU используют идентификатор пакета `app.yomu` и подписываются одним сертификатом. Проверить скачанный APK перед установкой можно командой:
 
 ```bash
-apksigner verify --print-certs YomU-1.0.7-universal.apk
+apksigner verify --print-certs YomU-1.0.8-universal.apk
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -78,7 +78,7 @@ sha256sum -c SHA256SUMS.txt
 1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e
 ```
 
-Контрольные суммы (`YomU-1.0.7-arm64-v8a.apk`, `YomU-1.0.7-universal.apk`) публикуются в файле `SHA256SUMS.txt` на странице релиза и дублируются в `README.ru.md` / `CHANGELOG.ru.md`.
+Контрольные суммы (`YomU-1.0.8-arm64-v8a.apk`, `YomU-1.0.8-universal.apk`) публикуются в файле `SHA256SUMS.txt` на странице релиза и дублируются в `README.ru.md` / `CHANGELOG.ru.md`.
 
 ### Модель доверия расширениям
 
