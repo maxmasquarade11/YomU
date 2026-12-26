@@ -4,17 +4,19 @@ import android.os.Bundle
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.activity.BaseThemedActivity
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.view.setNegativeButton
 import eu.kanade.tachiyomi.util.view.setPositiveButton
+import uy.kohesive.injekt.injectLazy
 import yokai.i18n.*
 import yokai.util.lang.getString
 import java.util.*
 
 class BiometricActivity : BaseThemedActivity() {
-    private val mainExecutor by lazy { ContextCompat.getMainExecutor(this) }
+    private val securityPreferences: SecurityPreferences by injectLazy()
     private var fromSearch: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +33,7 @@ class BiometricActivity : BaseThemedActivity() {
     private fun showBiometricPrompt() {
         val biometricPrompt = BiometricPrompt(
             this,
-            mainExecutor,
+            ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -60,8 +62,8 @@ class BiometricActivity : BaseThemedActivity() {
 
     private fun showUnavailableDialog() {
         materialAlertDialog()
-            .setTitle(MR.strings.biometric_temporarily_unavailable_title)
-            .setMessage(MR.strings.biometric_temporarily_unavailable_message)
+            .setTitle(getString(MR.strings.biometric_temporarily_unavailable_title))
+            .setMessage(getString(MR.strings.biometric_temporarily_unavailable_message))
             .setCancelable(false)
             .setPositiveButton(MR.strings.retry) { _, _ ->
                 val status = BiometricManager.from(this).canAuthenticate(
