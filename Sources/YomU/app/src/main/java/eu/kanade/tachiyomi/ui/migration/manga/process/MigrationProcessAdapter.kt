@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration.manga.process
 
 import android.view.MenuItem
+import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.History
@@ -88,8 +89,9 @@ class MigrationProcessAdapter(
         (items.count { it.manga.migrationStatus == MigrationStatus.MANGA_NOT_FOUND })
 
     suspend fun performMigrations(copy: Boolean) {
+        val snapshot = withContext(Dispatchers.Main.immediate) { currentItems.toList() }
         withContext(Dispatchers.IO) {
-            currentItems.forEach { migratingManga ->
+            snapshot.forEach { migratingManga ->
                 val manga = migratingManga.manga
                 if (manga.searchResult.initialized) {
                     val toMangaObj =
@@ -110,8 +112,9 @@ class MigrationProcessAdapter(
     }
 
     fun migrateManga(position: Int, copy: Boolean) {
-        launchUI {
-            val manga = getItem(position)?.manga ?: return@launchUI
+        val item = getItem(position) ?: return
+        controller.viewScope.launchUI {
+            val manga = item.manga
             val toMangaObj = getManga.awaitById(manga.searchResult.get() ?: return@launchUI) ?: return@launchUI
             val prevManga = manga.manga() ?: return@launchUI
             val source = sourceManager.get(toMangaObj.source) ?: return@launchUI
@@ -123,7 +126,10 @@ class MigrationProcessAdapter(
                 toMangaObj,
                 !copy,
             )
-            removeManga(position)
+            val currentPos = getGlobalPositionOf(item)
+            if (currentPos != RecyclerView.NO_POSITION) {
+                removeManga(currentPos)
+            }
         }
     }
 
@@ -271,8 +277,11 @@ class MigrationProcessAdapter(
 
             // Update custom cover & info
             if (MigrationFlags.hasCustomMangaInfo(flags)) {
-                if (coverCache.getCustomCoverFile(prevManga).exists()) {
-                    coverCache.setCustomCoverToCache(manga, coverCache.getCustomCoverFile(prevManga).inputStream())
+                val customCoverFile = coverCache.getCustomCoverFile(prevManga)
+                if (customCoverFile.exists()) {
+                    customCoverFile.inputStream().use { stream ->
+                        coverCache.setCustomCoverToCache(manga, stream)
+                    }
                     manga.updateCoverLastModified()
                 }
                 customMangaManager.getManga(prevManga)?.let { customManga ->
