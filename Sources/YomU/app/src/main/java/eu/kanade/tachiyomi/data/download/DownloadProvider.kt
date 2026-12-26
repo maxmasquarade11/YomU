@@ -142,7 +142,7 @@ class DownloadProvider(private val context: Context) {
         val source = sourceManager.get(sourceId) ?: return
         val sourceDir = findSourceDir(source)
         val mangaDir = sourceDir?.findFile(DiskUtil.buildValidFilename(from))
-        mangaDir?.renameTo(to)
+        mangaDir?.renameTo(DiskUtil.buildValidFilename(to))
     }
 
     /**
@@ -210,7 +210,7 @@ class DownloadProvider(private val context: Context) {
      * @param source the source to query.
      */
     fun getSourceDirName(source: Source): String {
-        return source.toString()
+        return DiskUtil.buildValidFilename(source.toString())
     }
 
     /**

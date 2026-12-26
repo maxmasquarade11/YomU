@@ -61,6 +61,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         }
 
         fun getMangaLang(manga: SManga, context: Context = Injekt.get<Application>()): String {
+            if (!isSafeLocalSegment(manga.url)) return "en"
             return langMap.getOrPut(manga.url) {
                 val dir = getBaseDirectories(context).asSequence()
                     .mapNotNull { it?.findFile(manga.url)?.listFiles() }
@@ -86,6 +87,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         }
 
         fun invalidateCover(manga: SManga, context: Context = Injekt.get<Application>()) {
+            if (!isSafeLocalSegment(manga.url)) return
             val dir = getBaseDirectories(context).asSequence()
                 .mapNotNull { it?.findFile(manga.url) }
                 .firstOrNull() ?: return
@@ -95,6 +97,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         }
 
         fun updateCover(manga: SManga, input: InputStream, context: Context = Injekt.get<Application>()): UniFile? {
+            if (!isSafeLocalSegment(manga.url)) return null
             val dir = getBaseDirectories(context).asSequence()
                 .mapNotNull { it?.findFile(manga.url) }
                 .firstOrNull()
@@ -243,6 +246,9 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         invalidateCover(manga, context)
 
         try {
+            if (!isSafeLocalSegment(manga.url)) {
+                throw Exception("${manga.url} is not a valid directory")
+            }
             val localMangaDir = getBaseDirectories(context).asSequence()
                 .mapNotNull { it?.findFile(manga.url) }
                 .firstOrNull() ?: throw Exception("${manga.url} is not a valid directory")
@@ -294,6 +300,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
     }
 
     fun updateMangaInfo(manga: SManga, lang: String?) {
+        if (!isSafeLocalSegment(manga.url)) return
         val directory = getBaseDirectories(context).asSequence()
             .mapNotNull { it?.findFile(manga.url) }
             .firstOrNull() ?: return
@@ -331,6 +338,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
     }
 
     override suspend fun getChapterList(manga: SManga): List<SChapter> = withIOContext {
+        if (!isSafeLocalSegment(manga.url)) return@withIOContext emptyList()
         val dir = getBaseDirectories(context).asSequence()
             .mapNotNull { it?.findFile(manga.url)?.listFiles() }
             .firstOrNull()
@@ -383,7 +391,11 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
     }
 
     fun getFormat(chapter: SChapter): Format {
-        val (mangaDirName, chapterName) = chapter.url.split('/', limit = 2)
+        val parts = chapter.url.split('/', limit = 2)
+        if (parts.size != 2 || !isSafeLocalSegment(parts[0]) || !isSafeLocalSegment(parts[1])) {
+            throw Exception(context.getString(MR.strings.chapter_not_found))
+        }
+        val (mangaDirName, chapterName) = parts
         val chapFile = getBaseDirectories(context).asSequence()
             .mapNotNull { it?.findFile(mangaDirName)?.findFile(chapterName) }
             .firstOrNull()
@@ -484,3 +496,8 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
 }
 
 private val SUPPORTED_ARCHIVE_TYPES = listOf("zip", "cbz", "rar", "cbr", "7z", "cb7", "tar", "cbt")
+
+internal fun isSafeLocalSegment(segment: String): Boolean {
+    if (segment.isBlank() || segment == "." || segment == "..") return false
+    return !segment.contains('/') && !segment.contains('\\') && !segment.contains('\u0000')
+}

@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.isValidSourcePreference
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.updater.isAllowedUpdateUrl
 import eu.kanade.tachiyomi.extension.api.resolvePinnedSigningKey
+import eu.kanade.tachiyomi.source.isSafeLocalSegment
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -67,5 +68,19 @@ class Slice108SecurityTest {
         assertTrue(isValidBackupExtensionRepo("https://example.com/repo", validFp))
         assertFalse(isValidBackupExtensionRepo("http://example.com/repo", validFp))
         assertFalse(isValidBackupExtensionRepo("https://example.com/repo", "short"))
+    }
+
+    @Test
+    fun isSafeLocalSegmentBlocksPathTraversalAndSeparators() {
+        assertTrue(isSafeLocalSegment("One Piece"))
+        assertTrue(isSafeLocalSegment("Chapter 01.cbz"))
+        assertFalse(isSafeLocalSegment(""))
+        assertFalse(isSafeLocalSegment("  "))
+        assertFalse(isSafeLocalSegment("."))
+        assertFalse(isSafeLocalSegment(".."))
+        assertFalse(isSafeLocalSegment("../secret"))
+        assertFalse(isSafeLocalSegment("dir/file"))
+        assertFalse(isSafeLocalSegment("dir\\file"))
+        assertFalse(isSafeLocalSegment("file\u0000name"))
     }
 }
