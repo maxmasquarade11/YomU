@@ -43,7 +43,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
-import yokai.i18n.MR
+import yokai.i18n.*
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
