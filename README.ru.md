@@ -75,17 +75,17 @@ YomU — читалка манги, манхвы и комиксов для Andr
 
 ## Загрузка
 
-Последний релиз: **YomU 1.0.8** (`2026-12-26`, `versionCode 9`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
+Последний релиз: **YomU 1.0.9** (`2026-12-26`, `versionCode 10`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
 
 | Файл | Размер | SHA-256 | Примечание |
 |---|---|---|---|
-| `YomU-1.0.8-arm64-v8a.apk` | `24 478 727` байт | `3f32ccc66ec161e9fb1aee0be881d8281e37b9b98798483edcf9071a105d02e5` | Рекомендуется для современных 64-битных ARM-устройств |
-| `YomU-1.0.8-universal.apk` | `62 805 259` байт | `1df698350eb061489d78ea616ed6799eaaa8ecae5ff90ed6546ecc1f1eb6930a` | Все архитектуры (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
+| `YomU-1.0.9-arm64-v8a.apk` | `24 485 267` байт | `9ee1d4820a9c18762df557858d430d456c14a851e27be6ea37544d460c758f26` | Рекомендуется для современных 64-битных ARM-устройств |
+| `YomU-1.0.9-universal.apk` | `62 811 799` байт | `57c6f2671f4020f065d6683214e4074cdcefd9c01468fa6d80d1c8c6a27b0d28` | Все архитектуры (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
 
 Контрольные суммы указаны в файле `SHA256SUMS.txt` релиза, а ожидаемый сертификат подписи — в [SECURITY.md](SECURITY.md) (V2 SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`).
 
 ```bash
-adb install -r YomU-1.0.8-universal.apk
+adb install -r YomU-1.0.9-universal.apk
 ```
 
 История изменений: [CHANGELOG.ru.md](CHANGELOG.ru.md) · [CHANGELOG.md](CHANGELOG.md)

@@ -2,7 +2,7 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
-## 1.0.9 (в разработке)
+## 1.0.9 — 2026-12-26
 
 ### Добавлено и исправлено
 - В оба диалога восстановления резервной копии (Compose и legacy) добавлен опциональный флажок **Восстановить репозитории расширений** (выключен по умолчанию) с прокручиваемым предпросмотром URL и SHA-256 отпечатков каждого репозитория (либо явной пометкой об отсутствии ключа) и передачей выбранного значения в `BackupRestoreJob.start`.
@@ -12,6 +12,12 @@ English version: [CHANGELOG.md](CHANGELOG.md)
 - Усилен фильтр секретных ключей в `PreferenceBackupCreator`: возвращён поиск подстроки для `password|passwd|token|cookie|secret|session|bearer|jwt|credential|api_?key|private_?key|access_?key|oauth|authorization` (включая `authtoken`, `accesstoken`, `sessionid`, `cookies`, `tokens`), а границы слова оставлены только для `auth`, чтобы не затрагивать настройки `author`.
 - В `backup_rules.xml` для Android 11 и ниже добавлен атрибут `requireFlags="clientSideEncryption"` к обоим тегам `<include>`.
 - Сохранена строгая проверка `signingKey` при установке расширений: расширения без закреплённого `signingKey` в репозитории/индексе или с несовпадающей подписью APK по-прежнему блокируются, теперь с понятным локализованным сообщением об ошибке.
+
+### Артефакты и проверка
+- `versionCode`: `10` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.9-arm64-v8a.apk`: `24 485 267` байт · SHA-256: `9ee1d4820a9c18762df557858d430d456c14a851e27be6ea37544d460c758f26`
+- `YomU-1.0.9-universal.apk`: `62 811 799` байт · SHA-256: `57c6f2671f4020f065d6683214e4074cdcefd9c01468fa6d80d1c8c6a27b0d28`
+- SHA-256 сертификата подписи V2: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.8 — 2026-12-26
 

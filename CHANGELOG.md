@@ -2,7 +2,7 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
-## 1.0.9 (Unreleased)
+## 1.0.9 — 2026-12-26
 
 ### Added & Fixed
 - Added an opt-in **Restore extension repositories** checkbox (disabled by default) in both Compose and legacy backup restore dialogs, showing each repository's URL and SHA-256 fingerprint (or an explicit missing-key warning) in a scrollable preview and passing the choice to `BackupRestoreJob.start`.
@@ -12,6 +12,12 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 - Tightened `PreferenceBackupCreator` source-preference secret filtering to use substring matching for `password|passwd|token|cookie|secret|session|bearer|jwt|credential|api_?key|private_?key|access_?key|oauth|authorization` (catching `authtoken`, `accesstoken`, `sessionid`, `cookies`, `tokens`), keeping word boundaries strictly for `auth` so `author` settings remain preserved.
 - Added `requireFlags="clientSideEncryption"` to both `<include>` entries in `backup_rules.xml` for Android 11 and below.
 - Preserved strict `signingKey` enforcement when installing extensions: extensions without a pinned `signingKey` in the repository/index or with a mismatched APK signature remain blocked and now show an explicit localized error message.
+
+### Artifacts & Verification
+- `versionCode`: `10` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.9-arm64-v8a.apk`: `24485267` bytes · SHA-256: `9ee1d4820a9c18762df557858d430d456c14a851e27be6ea37544d460c758f26`
+- `YomU-1.0.9-universal.apk`: `62811799` bytes · SHA-256: `57c6f2671f4020f065d6683214e4074cdcefd9c01468fa6d80d1c8c6a27b0d28`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.8 — 2026-12-26
 
