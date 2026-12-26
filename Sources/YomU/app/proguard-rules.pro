@@ -37,7 +37,6 @@
 
 -keep class com.hippo.image.** { *; }
 -keep interface com.hippo.image.** { *; }
--dontwarn nucleus.view.NucleusActionBarActivity
 
 # Design library
 -dontwarn com.google.android.material.**

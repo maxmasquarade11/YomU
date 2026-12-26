@@ -1,4 +1,3 @@
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
 import java.time.LocalDateTime
@@ -129,11 +128,6 @@ android {
 
         ndk {
             abiFilters += supportedAbis
-        }
-        externalNativeBuild {
-            cmake {
-                this.arguments("-DHAVE_LIBJXL=FALSE")
-            }
         }
     }
 
@@ -271,9 +265,7 @@ dependencies {
     implementation(androidx.bundles.androidx)
 
     // ReactiveX
-    implementation(libs.rxandroid)
     implementation(libs.rxjava)
-    implementation(libs.rxrelay)
 
     // Chucker
     debugImplementation(libs.chucker.library)
@@ -322,7 +314,6 @@ dependencies {
     implementation(libs.flexible.adapter)
     implementation(libs.flexible.adapter.ui)
     implementation(libs.viewstatepageradapter)
-    implementation(libs.slice)
     implementation(libs.markwon)
 
     implementation(libs.photoview)
@@ -380,7 +371,6 @@ tasks {
             // "-opt-in=com.google.accompanist.permissions.ExperimentalPermissionsApi",
             "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
             "-opt-in=kotlinx.coroutines.FlowPreview",
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
             "-opt-in=kotlinx.coroutines.InternalCoroutinesApi",
             "-opt-in=kotlinx.serialization.ExperimentalSerializationApi",
         )
@@ -397,19 +387,5 @@ tasks {
                         (project.layout.buildDirectory.asFile.orNull?.absolutePath ?: "/tmp/yomu") + "/compose_metrics",
             )
         }
-    }
-
-    // Duplicating Hebrew string assets due to some locale code issues on different devices
-    val copyHebrewStrings = task("copyHebrewStrings", type = Copy::class) {
-        from("./src/main/res/values-he")
-        into("./src/main/res/values-iw")
-        include("**/*")
-    }
-
-    preBuild {
-        dependsOn(
-            // formatKotlin,
-            copyHebrewStrings,
-        )
     }
 }
