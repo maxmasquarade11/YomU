@@ -112,15 +112,29 @@ internal object ExtensionLoader {
         val pkgManager = context.packageManager
 
         val installedPkgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pkgManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(PACKAGE_FLAGS.toLong()))
+            pkgManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(PackageManager.GET_CONFIGURATIONS.toLong()))
         } else {
-            pkgManager.getInstalledPackages(PACKAGE_FLAGS)
+            pkgManager.getInstalledPackages(PackageManager.GET_CONFIGURATIONS)
         }
 
         val sharedExtPkgs = installedPkgs
             .asSequence()
             .filter { isPackageAnExtension(it) }
-            .map { ExtensionInfo(packageInfo = it, isShared = true) }
+            .mapNotNull { pkg ->
+                val fullPkg = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pkgManager.getPackageInfo(
+                            pkg.packageName,
+                            PackageManager.PackageInfoFlags.of(PACKAGE_FLAGS.toLong()),
+                        )
+                    } else {
+                        pkgManager.getPackageInfo(pkg.packageName, PACKAGE_FLAGS)
+                    }
+                } catch (_: PackageManager.NameNotFoundException) {
+                    null
+                }
+                fullPkg?.let { ExtensionInfo(packageInfo = it, isShared = true) }
+            }
 
         val privateExtPkgs = getPrivateExtensionDir(context)
             .listFiles()
@@ -425,8 +439,17 @@ internal object ExtensionLoader {
         }
     }
 
-    fun isPackageNameAnExtension(packageManager: PackageManager, pkgName: String): Boolean =
-        isPackageAnExtension(packageManager.getPackageInfo(pkgName, PACKAGE_FLAGS))
+    fun isPackageNameAnExtension(packageManager: PackageManager, pkgName: String): Boolean {
+        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getPackageInfo(
+                pkgName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_CONFIGURATIONS.toLong()),
+            )
+        } else {
+            packageManager.getPackageInfo(pkgName, PackageManager.GET_CONFIGURATIONS)
+        }
+        return isPackageAnExtension(pkgInfo)
+    }
 
     /**
      * Returns true if the given package is an extension.
