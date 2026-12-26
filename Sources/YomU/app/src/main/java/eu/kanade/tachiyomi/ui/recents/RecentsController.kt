@@ -55,10 +55,12 @@ import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.main.TabbedInterface
 import eu.kanade.tachiyomi.ui.manga.AltSourceUpdateHint
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
+import eu.kanade.tachiyomi.ui.manga.buildBestAltSourceMigrationMap
 import eu.kanade.tachiyomi.ui.manga.encodeAltSourceHints
 import eu.kanade.tachiyomi.ui.manga.findBestTitleMatch
 import eu.kanade.tachiyomi.ui.manga.parseAltSourceHints
 import eu.kanade.tachiyomi.ui.manga.pruneAltSourceHint
+import eu.kanade.tachiyomi.ui.manga.pruneAltSourceHintsNotInFavorites
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.recents.options.TabbedRecentsOptionsSheet
@@ -598,6 +600,19 @@ class RecentsController(bundle: Bundle? = null) :
         binding.recentsFrameLayout.alpha = 1f
         adapter.removeAllScrollableHeaders()
         adapter.updateDataSet(recents)
+        if (adapter.viewType.isUpdates && adapter.altSourceHints.isNotEmpty()) {
+            val getManga: GetManga by injectLazy()
+            viewScope.launch {
+                val favoriteIds = withContext(Dispatchers.IO) {
+                    runCatching { getManga.awaitFavorites().mapNotNull { it.id }.toSet() }.getOrNull()
+                } ?: return@launch
+                val current = parseAltSourceHints(presenter.preferences.altSourceUpdateHints().get())
+                val pruned = pruneAltSourceHintsNotInFavorites(current, favoriteIds)
+                if (pruned != current) {
+                    presenter.preferences.altSourceUpdateHints().set(encodeAltSourceHints(pruned))
+                }
+            }
+        }
         adapter.onLoadMoreComplete(null)
         if (isControllerVisible) {
             activityBinding?.appBar?.lockYPos = false
@@ -753,6 +768,23 @@ class RecentsController(bundle: Bundle? = null) :
                 val list = entries.getOrNull(which) ?: return@setItems
                 val first = list.first()
                 showAltSourcePickerForManga(first.mangaId, first.mangaTitle, list)
+            }
+            .setPositiveButton(activity.getString(MR.strings.alt_source_migrate_all_best)) { _, _ ->
+                val migrationMap = buildBestAltSourceMigrationMap(adapter.altSourceHints)
+                if (migrationMap.isEmpty()) return@setPositiveButton
+                activity.materialAlertDialog()
+                    .setTitle(activity.getString(MR.strings.alt_source_migrate_all_confirm_title, migrationMap.size))
+                    .setMessage(activity.getString(MR.strings.alt_source_migrate_all_confirm_message))
+                    .setPositiveButton(activity.getString(MR.strings.migrate)) { _, _ ->
+                        PreMigrationController.navigateToMigration(
+                            skipPre = true,
+                            router = router,
+                            mangaIds = migrationMap.keys.toList(),
+                            perMangaTargetSourceIds = migrationMap,
+                        )
+                    }
+                    .setNegativeButton(AR.string.cancel, null)
+                    .show()
             }
             .setNegativeButton(AR.string.cancel, null)
             .show()

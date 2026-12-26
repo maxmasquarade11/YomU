@@ -1271,5 +1271,8 @@
     <string name="alt_source_update_mention_multiple">More chapters on %1$d sources (up to +%2$d)</string>
     <string name="alt_source_updates_banner">New chapters on other sources: %1$d</string>
     <string name="alt_source_updates_sheet_title">Updates on other sources</string>
+    <string name="alt_source_migrate_all_best">Migrate all (most ch.)</string>
+    <string name="alt_source_migrate_all_confirm_title">Migrate %1$d titles?</string>
+    <string name="alt_source_migrate_all_confirm_message">Each title will be matched against the source with the most chapters. You can review results before confirming migration.</string>
     <string name="action_dismiss">Dismiss</string>
 </resources>

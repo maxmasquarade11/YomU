@@ -1192,5 +1192,8 @@
     <string name="alt_source_update_mention_multiple">Больше глав ещё в %1$d источниках (до +%2$d)</string>
     <string name="alt_source_updates_banner">Новые главы в других источниках: %1$d</string>
     <string name="alt_source_updates_sheet_title">Обновления в других источниках</string>
+    <string name="alt_source_migrate_all_best">Мигрировать все (больше глав)</string>
+    <string name="alt_source_migrate_all_confirm_title">Мигрировать %1$d тайтлов?</string>
+    <string name="alt_source_migrate_all_confirm_message">Для каждого тайтла будет выбран источник с наибольшим числом глав. Результаты можно проверить перед подтверждением миграции.</string>
     <string name="action_dismiss">Скрыть</string>
 </resources>

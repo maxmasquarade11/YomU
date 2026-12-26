@@ -1253,5 +1253,8 @@
     <string name="alt_source_update_mention_multiple">Більше розділів ще у %1$d джерелах (до +%2$d)</string>
     <string name="alt_source_updates_banner">Нові розділи в інших джерелах: %1$d</string>
     <string name="alt_source_updates_sheet_title">Оновлення в інших джерелах</string>
+    <string name="alt_source_migrate_all_best">Мігрувати все (більше розділів)</string>
+    <string name="alt_source_migrate_all_confirm_title">Мігрувати %1$d тайтлів?</string>
+    <string name="alt_source_migrate_all_confirm_message">Для кожного тайтла буде обрано джерело з найбільшою кількістю розділів. Результати можна перевірити перед підтвердженням міграції.</string>
     <string name="action_dismiss">Приховати</string>
 </resources>

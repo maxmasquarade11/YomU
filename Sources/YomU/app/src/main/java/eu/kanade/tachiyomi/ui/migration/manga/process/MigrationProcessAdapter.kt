@@ -12,6 +12,9 @@ import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.ui.manga.encodeAltSourceHints
+import eu.kanade.tachiyomi.ui.manga.parseAltSourceHints
+import eu.kanade.tachiyomi.ui.manga.pruneAltSourceHint
 import eu.kanade.tachiyomi.ui.migration.MigrationFlags
 import eu.kanade.tachiyomi.util.system.launchUI
 import java.util.Date
@@ -285,6 +288,23 @@ class MigrationProcessAdapter(
                     dateAdded = manga.date_added,
                 )
             )
+
+            // Clear stale alternative-source hints and notification dedupe entries for the migrated manga.
+            val prefs: PreferencesHelper = Injekt.get()
+            val prevId = prevManga.id
+            if (prevId != null) {
+                val existingHints = parseAltSourceHints(prefs.altSourceUpdateHints().get())
+                val prunedHints = pruneAltSourceHint(existingHints, prevId)
+                if (prunedHints != existingHints) {
+                    prefs.altSourceUpdateHints().set(encodeAltSourceHints(prunedHints))
+                }
+                val prefix = "$prevId:"
+                val notified = prefs.altSourceNotifiedChapters().get()
+                val prunedNotified = notified.filterNot { it.startsWith(prefix) }.toSet()
+                if (prunedNotified.size != notified.size) {
+                    prefs.altSourceNotifiedChapters().set(prunedNotified)
+                }
+            }
         }
     }
 }

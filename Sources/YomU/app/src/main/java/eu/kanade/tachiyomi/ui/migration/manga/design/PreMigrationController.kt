@@ -211,12 +211,13 @@ class PreMigrationController(bundle: Bundle? = null) :
             router: Router,
             mangaIds: List<Long>,
             targetSourceIds: List<Long>? = null,
+            perMangaTargetSourceIds: Map<Long, Long>? = null,
         ) {
-            val useDirectList = skipPre || !targetSourceIds.isNullOrEmpty()
+            val useDirectList = skipPre || !targetSourceIds.isNullOrEmpty() || !perMangaTargetSourceIds.isNullOrEmpty()
             router.pushController(
                 if (useDirectList) {
                     MigrationListController.create(
-                        MigrationProcedureConfig(mangaIds, null, targetSourceIds),
+                        MigrationProcedureConfig(mangaIds, null, targetSourceIds, perMangaTargetSourceIds),
                     )
                 } else {
                     create(mangaIds)

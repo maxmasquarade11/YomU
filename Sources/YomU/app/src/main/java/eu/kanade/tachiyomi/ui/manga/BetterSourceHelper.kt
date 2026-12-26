@@ -188,6 +188,25 @@ fun pruneAltSourceHint(
     return next
 }
 
+fun buildBestAltSourceMigrationMap(
+    hints: Map<Long, List<AltSourceUpdateHint>>,
+): Map<Long, Long> {
+    val result = LinkedHashMap<Long, Long>()
+    for ((mangaId, list) in hints) {
+        val best = list.maxWithOrNull(
+            compareBy<AltSourceUpdateHint> { it.remoteChapterCount - it.currentChapterCount }
+                .thenBy { it.remoteChapterCount },
+        ) ?: continue
+        result[mangaId] = best.sourceId
+    }
+    return result
+}
+
+fun pruneAltSourceHintsNotInFavorites(
+    existing: Map<Long, List<AltSourceUpdateHint>>,
+    favoriteMangaIds: Set<Long>,
+): Map<Long, List<AltSourceUpdateHint>> = existing.filterKeys { it in favoriteMangaIds }
+
 fun findBestTitleMatch(
     targetTitle: String,
     candidates: List<SManga>,

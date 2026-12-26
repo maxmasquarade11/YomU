@@ -14,7 +14,10 @@ import android.widget.Toast
 import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
 import co.touchlab.kermit.Logger
@@ -36,6 +39,7 @@ import eu.kanade.tachiyomi.ui.migration.SearchController
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.lang.toNormalized
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getParcelableCompat
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.launchUI
@@ -49,6 +53,7 @@ import eu.kanade.tachiyomi.util.view.liftAppbarWith
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTextColorAlpha
 import eu.kanade.tachiyomi.util.view.setTitle
+import eu.kanade.tachiyomi.util.view.toolbarHeight
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
@@ -126,7 +131,16 @@ class MigrationListController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
-        binding.recycler.setOnApplyWindowInsetsListener(RecyclerWindowInsetsListener)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.recycler) { recyclerView, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val topPadding = (toolbarHeight ?: 0) + bars.top + 8.dpToPx
+            recyclerView.updatePadding(
+                top = topPadding,
+                bottom = bars.bottom + 12.dpToPx,
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.recycler)
 
         adapter?.updateDataSet(newMigratingManga.map { it.toModal() })
 
@@ -141,7 +155,7 @@ class MigrationListController(bundle: Bundle? = null) :
         val useSourceWithMost = preferences.useSourceWithMost().get()
 
         if (config == null) return
-        val sources = if (!config.targetSourceIds.isNullOrEmpty()) {
+        val fallbackSources = if (!config.targetSourceIds.isNullOrEmpty()) {
             config.targetSourceIds.mapNotNull { sourceManager.get(it) as? CatalogueSource }
         } else {
             preferences.migrationSources().get().split("/").mapNotNull {
@@ -149,7 +163,7 @@ class MigrationListController(bundle: Bundle? = null) :
                 sourceManager.get(value) as? CatalogueSource
             }
         }
-        if (sources.isEmpty()) {
+        if (fallbackSources.isEmpty() && config.perMangaTargetSourceIds.isNullOrEmpty()) {
             for (manga in mangas) {
                 if (manga.mangaId !in config.mangaIds) continue
                 manga.migrationStatus = MigrationStatus.MANGA_NOT_FOUND
@@ -166,6 +180,17 @@ class MigrationListController(bundle: Bundle? = null) :
             }
             // in case it was removed
             if (manga.mangaId !in config.mangaIds) {
+                continue
+            }
+            val perMangaTarget = config.perMangaTargetSourceIds?.get(manga.mangaId)
+                ?.let { listOfNotNull(sourceManager.get(it) as? CatalogueSource) }
+            val sources = if (!perMangaTarget.isNullOrEmpty()) perMangaTarget else fallbackSources
+            if (sources.isEmpty()) {
+                manga.migrationStatus = MigrationStatus.MANGA_NOT_FOUND
+                adapter?.sourceFinished()
+                if (!manga.searchResult.initialized) {
+                    manga.searchResult.initialize(null)
+                }
                 continue
             }
             if (!manga.searchResult.initialized && manga.migrationJob.isActive) {
@@ -216,6 +241,8 @@ class MigrationListController(bundle: Bundle? = null) :
                                                         localManga,
                                                         source,
                                                     )
+                                                } catch (e: CancellationException) {
+                                                    throw e
                                                 } catch (e: Exception) {
                                                     return@source null
                                                 }
@@ -248,6 +275,8 @@ class MigrationListController(bundle: Bundle? = null) :
                                         )
                                         val chapters: List<SChapter> = try {
                                             source.getChapterList(localManga)
+                                        } catch (e: CancellationException) {
+                                            throw e
                                         } catch (e: java.lang.Exception) {
                                             Logger.e(e) { "Something went wrong while trying to retrieve chapter list" }
                                             emptyList()
@@ -357,9 +386,15 @@ class MigrationListController(bundle: Bundle? = null) :
                 launchUI {
                     val manga = adapter?.getItem(position)?.manga?.manga() ?: return@launchUI
                     selectedPosition = position
-                    val sources = preferences.migrationSources().get().split("/").mapNotNull {
-                        val value = it.toLongOrNull() ?: return@mapNotNull null
-                        sourceManager.get(value) as? CatalogueSource
+                    val perManga = manga.id?.let { config?.perMangaTargetSourceIds?.get(it) }?.let(::listOf)
+                    val configuredTargetIds = perManga ?: config?.targetSourceIds
+                    val sources = if (!configuredTargetIds.isNullOrEmpty()) {
+                        configuredTargetIds.mapNotNull { sourceManager.get(it) as? CatalogueSource }
+                    } else {
+                        preferences.migrationSources().get().split("/").mapNotNull {
+                            val value = it.toLongOrNull() ?: return@mapNotNull null
+                            sourceManager.get(value) as? CatalogueSource
+                        }
                     }
                     val validSources = if (sources.size == 1) {
                         sources
@@ -395,6 +430,8 @@ class MigrationListController(bundle: Bundle? = null) :
                 try {
                     val chapters = source.getChapterList(localManga)
                     withIOContext { syncChaptersWithSource(chapters, localManga, source) }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     return@async null
                 }
