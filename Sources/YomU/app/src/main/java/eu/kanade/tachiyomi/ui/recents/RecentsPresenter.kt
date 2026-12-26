@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.recents
 
+import android.os.SystemClock
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterHistory
 import eu.kanade.tachiyomi.data.database.models.History
@@ -25,11 +26,15 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TreeMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
@@ -66,6 +71,18 @@ class RecentsPresenter(
     private val upsertHistory: UpsertHistory by injectLazy()
 
     private var recentsJob: Job? = null
+    private val requestGeneration = AtomicLong(0L)
+    private var lastTabSwitchElapsedMs = 0L
+    private data class CachedTabPage(
+        val items: List<RecentMangaItem>,
+        val hasNewItems: Boolean,
+        val finished: Boolean,
+        val pageOffset: Int,
+    )
+    private val tabFirstPageCache = ConcurrentHashMap<RecentsViewType, CachedTabPage>()
+    fun invalidateTabCache() {
+        tabFirstPageCache.clear()
+    }
     var recentItems = listOf<RecentMangaItem>()
         private set
     var query = ""
@@ -118,6 +135,7 @@ class RecentsPresenter(
         registerViewJob(
             presenterScope.launchIO {
                 downloadManager.queueState.collectLatest {
+                    invalidateTabCache()
                     setDownloadedChapters(recentItems, it)
                     withUIContext {
                         view?.showLists(recentItems, true)
@@ -148,6 +166,7 @@ class RecentsPresenter(
                 it.changes()
                     .drop(1)
                     .onEach {
+                        invalidateTabCache()
                         resetOffsets()
                         getRecents()
                     }
@@ -156,11 +175,33 @@ class RecentsPresenter(
         }
     }
 
-    fun getRecents(updatePageCount: Boolean = false) {
+    fun getRecents(updatePageCount: Boolean = false, debounceMs: Long = 0L) {
         val oldQuery = query
+        val targetViewType = viewType
+        val generation = requestGeneration.incrementAndGet()
         recentsJob?.cancel()
         recentsJob = presenterScope.launch {
-            runRecents(oldQuery, updatePageCount)
+            if (debounceMs > 0L) {
+                delay(debounceMs)
+            }
+            ensureActive()
+            if (generation != requestGeneration.get()) return@launch
+            if (!updatePageCount && oldQuery.isEmpty()) {
+                val cached = tabFirstPageCache[targetViewType]
+                if (cached != null) {
+                    recentItems = cached.items
+                    finished = cached.finished
+                    pageOffset = cached.pageOffset
+                    withContext(Dispatchers.Main) {
+                        if (generation != requestGeneration.get()) return@withContext
+                        view?.showLists(cached.items, cached.hasNewItems, shouldMoveToTop)
+                        isLoading = false
+                        shouldMoveToTop = false
+                    }
+                    return@launch
+                }
+            }
+            runRecents(oldQuery, updatePageCount, generation = generation)
         }
     }
 
@@ -183,12 +224,15 @@ class RecentsPresenter(
         limit: Int = -1,
         customViewType: RecentsViewType? = null,
         includeReadAnyway: Boolean = false,
+        generation: Long = requestGeneration.get(),
     ) {
         if (retryCount > 5) {
+            if (customViewType == null && generation != requestGeneration.get()) return
             finished = true
             setDownloadedChapters(recentItems)
             if (customViewType == null) {
                 withContext(Dispatchers.Main) {
+                    if (generation != requestGeneration.get()) return@withContext
                     view?.showLists(recentItems, false)
                     isLoading = false
                 }
@@ -311,6 +355,8 @@ class RecentsPresenter(
                     }
             }
         }
+        ensureActive()
+        if (customViewType == null && generation != requestGeneration.get()) return
         val extraChapterCount = cReading.sumOf { it.extraChapters.size }
         if (cReading.size + extraChapterCount + extraCount < ENDLESS_LIMIT) {
             finished = true
@@ -449,13 +495,19 @@ class RecentsPresenter(
         if (updatePageCount && (newCount < if (limit > 0) limit else 25) &&
             (viewType != RecentsViewType.GroupedAll || query.isNotEmpty()) && limit != 0
         ) {
-            runRecents(oldQuery, true, retryCount + (if (hasNewItems) 0 else 1), newCount)
+            runRecents(oldQuery, true, retryCount + (if (hasNewItems) 0 else 1), newCount, generation = generation)
             return
         }
         if (limit == -1) {
+            ensureActive()
+            if (customViewType == null && generation != requestGeneration.get()) return
             setDownloadedChapters(recentItems)
+            if (customViewType == null && !updatePageCount && oldQuery.isEmpty() && generation == requestGeneration.get()) {
+                tabFirstPageCache[viewType] = CachedTabPage(recentItems, hasNewItems, finished, pageOffset)
+            }
             if (customViewType == null) {
                 withContext(Dispatchers.Main) {
+                    if (generation != requestGeneration.get()) return@withContext
                     view?.showLists(recentItems, hasNewItems, shouldMoveToTop)
                     isLoading = false
                     shouldMoveToTop = false
@@ -518,6 +570,7 @@ class RecentsPresenter(
 
     override fun onDestroy() {
         super.onDestroy()
+        tabFirstPageCache.clear()
         lastRecents = recentItems
     }
 
@@ -525,9 +578,12 @@ class RecentsPresenter(
         if (updatePref) {
             uiPreferences.recentsViewType().set(pref.mainValue)
         }
+        val now = SystemClock.elapsedRealtime()
+        val isRapidSwitch = (now - lastTabSwitchElapsedMs) < RAPID_TAB_SWITCH_WINDOW_MS
+        lastTabSwitchElapsedMs = now
         viewType = pref
         resetOffsets()
-        getRecents()
+        getRecents(debounceMs = if (isRapidSwitch) TAB_SWITCH_DEBOUNCE_MS else 0L)
     }
 
     /**
@@ -578,6 +634,7 @@ class RecentsPresenter(
                 presenterScope.launchUI { view?.setRefreshing(true) }
             }
             else -> {
+                invalidateTabCache()
                 getRecents()
             }
         }
@@ -588,6 +645,7 @@ class RecentsPresenter(
      * @param chapter the chapter to delete.
      */
     fun deleteChapter(chapter: Chapter, manga: Manga, update: Boolean = true) {
+        invalidateTabCache()
         val source = Injekt.get<SourceManager>().getOrStub(manga.source)
         launchIO {
             downloadManager.deleteChapters(listOf(chapter), manga, source, true)
@@ -665,6 +723,7 @@ class RecentsPresenter(
                 }
             }
             updateChapter.await(chapter.toProgressUpdate())
+            invalidateTabCache()
             getRecents()
         }
     }
@@ -679,6 +738,7 @@ class RecentsPresenter(
             history.last_read = 0L
             history.time_read = 0L
             upsertHistory.await(history)
+            invalidateTabCache()
             getRecents()
         }
     }
@@ -696,6 +756,7 @@ class RecentsPresenter(
                 }
             }
             upsertHistory.awaitBulk(histories)
+            invalidateTabCache()
             getRecents()
         }
     }
@@ -710,6 +771,7 @@ class RecentsPresenter(
     fun deleteAllHistory() {
         presenterScope.launchNonCancellableIO {
             handler.await { historyQueries.deleteAll() }
+            invalidateTabCache()
             withUIContext {
                 view?.activity?.toast(MR.strings.clear_history_completed)
                 getRecents()
@@ -752,6 +814,8 @@ class RecentsPresenter(
         }
 
         const val ENDLESS_LIMIT = 50
+        private const val RAPID_TAB_SWITCH_WINDOW_MS = 250L
+        private const val TAB_SWITCH_DEBOUNCE_MS = 70L
         var SHORT_LIMIT = 25
             private set
 

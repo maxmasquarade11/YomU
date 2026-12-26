@@ -104,6 +104,7 @@ import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import java.util.Locale
 import kotlin.math.max
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -150,6 +151,7 @@ class RecentsController(bundle: Bundle? = null) :
     private var ogRadius = 0f
     private var deviceRadius = 0f to 0f
     private var lastScale = 1f
+    private var lastPrunedAltHintsRaw: String? = null
 
     private var query = ""
         set(value) {
@@ -585,7 +587,10 @@ class RecentsController(bundle: Bundle? = null) :
         displaySheet = null
     }
 
-    fun refresh() = presenter.getRecents()
+    fun refresh() {
+        presenter.invalidateTabCache()
+        presenter.getRecents()
+    }
 
     fun showLists(
         recents: List<RecentMangaItem>,
@@ -601,15 +606,25 @@ class RecentsController(bundle: Bundle? = null) :
         adapter.removeAllScrollableHeaders()
         adapter.updateDataSet(recents)
         if (adapter.viewType.isUpdates && adapter.altSourceHints.isNotEmpty()) {
-            val getManga: GetManga by injectLazy()
-            viewScope.launch {
-                val favoriteIds = withContext(Dispatchers.IO) {
-                    runCatching { getManga.awaitFavorites().mapNotNull { it.id }.toSet() }.getOrNull()
-                } ?: return@launch
-                val current = parseAltSourceHints(presenter.preferences.altSourceUpdateHints().get())
-                val pruned = pruneAltSourceHintsNotInFavorites(current, favoriteIds)
-                if (pruned != current) {
-                    presenter.preferences.altSourceUpdateHints().set(encodeAltSourceHints(pruned))
+            val rawHints = presenter.preferences.altSourceUpdateHints().get()
+            if (rawHints != lastPrunedAltHintsRaw) {
+                lastPrunedAltHintsRaw = rawHints
+                val getManga: GetManga by injectLazy()
+                viewScope.launch {
+                    val favoriteIds = withContext(Dispatchers.IO) {
+                        try {
+                            getManga.awaitFavorites().mapNotNull { it.id }.toSet()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                    } ?: return@launch
+                    val current = parseAltSourceHints(presenter.preferences.altSourceUpdateHints().get())
+                    val pruned = pruneAltSourceHintsNotInFavorites(current, favoriteIds)
+                    if (pruned != current) {
+                        presenter.preferences.altSourceUpdateHints().set(encodeAltSourceHints(pruned))
+                    }
                 }
             }
         }
@@ -1090,7 +1105,10 @@ class RecentsController(bundle: Bundle? = null) :
     override fun onChangeStarted(handler: ControllerChangeHandler, type: ControllerChangeType) {
         super.onChangeStarted(handler, type)
         if (type.isEnter) {
-            if (type == ControllerChangeType.POP_ENTER) presenter.getRecents()
+            if (type == ControllerChangeType.POP_ENTER) {
+                presenter.invalidateTabCache()
+                presenter.getRecents()
+            }
             binding.downloadBottomSheet.dlBottomSheet.dismiss()
             if (isControllerVisible) {
                 activityBinding?.mainTabs?.let { tabs ->
