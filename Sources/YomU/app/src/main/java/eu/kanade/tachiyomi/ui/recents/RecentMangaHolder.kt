@@ -53,6 +53,7 @@ class RecentMangaHolder(
     private var lastFreeformCovers: Boolean? = null
     private var lastReadIconRes = 0
     private var lastExpandIconRes = 0
+    private val subChapterBindings = ArrayList<RecentSubChapterItemBinding>()
 
     private val isUpdates get() = adapter.viewType.isUpdates
     private val isSmallUpdates get() = isUpdates && !adapter.showUpdatedTime
@@ -75,14 +76,13 @@ class RecentMangaHolder(
             )
             if (moreVisible) {
                 currentItem?.let { populateExtraChapters(it, true) }
-                binding.moreChaptersLayout.children.forEach { view ->
-                    RecentSubChapterItemBinding.bind(view).updateDivider()
+                subChapterBindings.forEach { subBinding ->
+                    if (subBinding.root.isVisible) {
+                        subBinding.updateDivider()
+                    }
                 }
             }
-            if (isUpdates && binding.moreChaptersLayout.children.any { view ->
-                !RecentSubChapterItemBinding.bind(view).subtitle.text.isNullOrBlank()
-            }
-            ) {
+            if (isUpdates && subChapterBindings.any { it.root.isVisible && !it.subtitle.text.isNullOrBlank() }) {
                 showScanlatorInBody(moreVisible)
             } else {
                 addMoreUpdatesText(!moreVisible)
@@ -328,42 +328,43 @@ class RecentMangaHolder(
 
     private fun populateExtraChapters(item: RecentMangaItem, moreVisible: Boolean) {
         val context = itemView.context
-        val extraIds = binding.moreChaptersLayout.children.toList().shorterList().map {
-            it?.findViewById<DownloadButton>(R.id.download_button)?.tag
-        }.toList()
-        if (extraIds == item.mch.extraChapters.shorterList().map { it?.id }) {
-            var hasSameChapter = false
-            item.mch.extraChapters.shorterList().forEachIndexed { index, chapter ->
-                val subBinding =
-                    RecentSubChapterItemBinding.bind(binding.moreChaptersLayout.getChildAt(index))
-                subBinding.configureView(chapter, item)
-                if (isUpdates && !subBinding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
-                    showScanlatorInBody(moreVisible, item)
-                    hasSameChapter = true
-                }
+        val targetChapters = item.mch.extraChapters.shorterList()
+        if (targetChapters.isEmpty()) {
+            subChapterBindings.forEach { unused ->
+                unused.root.isVisible = false
+                unused.root.tag = null
+                unused.downloadButton.root.tag = null
             }
-            addMoreUpdatesText(!moreVisible, item)
-        } else {
-            binding.moreChaptersLayout.removeAllViews()
-            var hasSameChapter = false
-            if (item.mch.extraChapters.isNotEmpty()) {
-                item.mch.extraChapters.shorterList().forEach { chapter ->
-                    val subBinding = RecentSubChapterItemBinding.inflate(
-                        LayoutInflater.from(context),
-                        binding.moreChaptersLayout,
-                        true,
-                    )
-                    subBinding.configureView(chapter, item)
-                    if (isUpdates && !subBinding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
-                        showScanlatorInBody(moreVisible, item)
-                        hasSameChapter = true
-                    }
-                }
-                addMoreUpdatesText(!moreVisible, item)
+            chapterId = null
+            return
+        }
+        val downloadInfoByChapterId = item.downloadInfo.associateBy { it.chapterId }
+        var inflater: LayoutInflater? = null
+        var hasSameChapter = false
+        targetChapters.forEachIndexed { index, chapter ->
+            val subBinding = if (index < subChapterBindings.size) {
+                subChapterBindings[index]
             } else {
-                chapterId = null
+                RecentSubChapterItemBinding.inflate(
+                    inflater ?: LayoutInflater.from(context).also { inflater = it },
+                    binding.moreChaptersLayout,
+                    true,
+                ).also { subChapterBindings.add(it) }
+            }
+            subBinding.root.isVisible = true
+            subBinding.configureView(chapter, item, downloadInfoByChapterId)
+            if (isUpdates && !subBinding.subtitle.text.isNullOrBlank() && !hasSameChapter) {
+                showScanlatorInBody(moreVisible, item)
+                hasSameChapter = true
             }
         }
+        for (i in targetChapters.size until subChapterBindings.size) {
+            val unused = subChapterBindings[i]
+            unused.root.isVisible = false
+            unused.root.tag = null
+            unused.downloadButton.root.tag = null
+        }
+        addMoreUpdatesText(!moreVisible, item)
     }
 
     private fun addMoreUpdatesText(add: Boolean, originalItem: RecentMangaItem? = null) {
@@ -431,6 +432,8 @@ class RecentMangaHolder(
         val context = itemView.context
         title.text =
             context.getString(MR.plurals.notification_and_n_more, count, count)
+        subtitle.text = ""
+        subtitle.isVisible = false
         downloadButton.root.isVisible = false
         downloadButton.root.tag = null
         title.textSize = 13f
@@ -439,6 +442,7 @@ class RecentMangaHolder(
             matchConstraintMinHeight = 16.dpToPx
         }
         root.tag = "sub ${-1L}"
+        root.setOnClickListener(null)
         root.setOnLongClickListener { false }
         root.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN) {
@@ -449,7 +453,11 @@ class RecentMangaHolder(
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun RecentSubChapterItemBinding.configureView(chapter: ChapterHistory?, item: RecentMangaItem) {
+    private fun RecentSubChapterItemBinding.configureView(
+        chapter: ChapterHistory?,
+        item: RecentMangaItem,
+        downloadInfoByChapterId: Map<Long?, RecentMangaItem.DownloadInfo>,
+    ) {
         if (chapter?.id == null) {
             configureBlankView(item.mch.extraChapters.size - 20)
             return
@@ -509,8 +517,7 @@ class RecentMangaHolder(
         root.transitionName = "recents sub chapter ${chapter.id ?: 0L} transition"
         root.tag = "sub ${chapter.id}"
         downloadButton.root.tag = chapter.id
-        val downloadInfo =
-            item.downloadInfo.find { it.chapterId == chapter.id } ?: return
+        val downloadInfo = downloadInfoByChapterId[chapter.id] ?: return
         downloadButton.downloadButton.setOnClickListener {
             downloadOrRemoveMenu(it, chapter, downloadInfo.status)
         }
@@ -520,8 +527,8 @@ class RecentMangaHolder(
             RecentMangaAdapter.ShowRecentsDLs.OnlyDownloaded -> true
             RecentMangaAdapter.ShowRecentsDLs.All -> true
         } && !item.mch.manga.isLocal()
-        notifySubStatus(
-            chapter,
+        applyDownloadButtonStatus(
+            downloadButton.downloadButton,
             if (adapter.isSelected(flexibleAdapterPosition)) {
                 Download.State.CHECKED
             } else {
@@ -529,6 +536,7 @@ class RecentMangaHolder(
             },
             downloadInfo.progress,
             chapter.read,
+            animated = false,
         )
     }
 
@@ -559,7 +567,20 @@ class RecentMangaHolder(
     }
 
     fun notifySubStatus(chapter: Chapter, status: Download.State, progress: Int, isRead: Boolean, animated: Boolean = false) {
-        val downloadButton = binding.moreChaptersLayout.findViewWithTag<DownloadButton>(chapter.id) ?: return
+        val downloadButton = subChapterBindings
+            .firstOrNull { it.root.isVisible && it.downloadButton.root.tag == chapter.id }
+            ?.downloadButton?.downloadButton
+            ?: return
+        applyDownloadButtonStatus(downloadButton, status, progress, isRead, animated)
+    }
+
+    private fun applyDownloadButtonStatus(
+        downloadButton: DownloadButton,
+        status: Download.State,
+        progress: Int,
+        isRead: Boolean,
+        animated: Boolean,
+    ) {
         downloadButton.setDownloadStatus(status, progress, animated)
         val isChapterRead =
             if (adapter.showDownloads == RecentMangaAdapter.ShowRecentsDLs.UnreadOrDownloaded) isRead else true
@@ -575,7 +596,9 @@ class RecentMangaHolder(
 
     override fun getFrontView(): View {
         return if (chapterId == null) { binding.mainView } else {
-            binding.moreChaptersLayout.children.find { it.tag == "sub $chapterId" }
+            subChapterBindings
+                .firstOrNull { it.root.isVisible && it.root.tag == "sub $chapterId" }
+                ?.root
                 ?: binding.mainView
         }
     }
