@@ -23,7 +23,7 @@ import java.net.HttpURLConnection
 import java.util.Date
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okhttp3.CacheControl
 import okhttp3.Call
@@ -54,8 +54,6 @@ class MangaCoverFetcher(
 
     private val diskCacheKey: String
         get() = diskCacheKeyLazy.value
-
-    private val fileScope = CoroutineScope(Job() + Dispatchers.IO)
 
     override suspend fun fetch(): FetchResult {
         if (options.useCustomCover) {
@@ -298,7 +296,7 @@ class MangaCoverFetcher(
     }
 
     private fun setRatioAndColorsInScope(mangaId: Long?, mangaThumbnailUrl: String?, isInLibrary: Boolean, ogFile: UniFile? = null, force: Boolean = false) {
-        fileScope.launch {
+        metadataScope.launch {
             MangaCoverMetadata.setRatioAndColors(mangaId, mangaThumbnailUrl, isInLibrary, ogFile, force)
         }
     }
@@ -379,6 +377,9 @@ class MangaCoverFetcher(
     }
 
     companion object {
+        private val metadataScope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO.limitedParallelism(2),
+        )
         private val CACHE_CONTROL_FORCE_NETWORK_NO_CACHE = CacheControl.Builder().noCache().noStore().build()
         private val CACHE_CONTROL_NO_NETWORK_NO_CACHE = CacheControl.Builder().noCache().onlyIfCached().build()
         private const val MAX_COVER_CACHE_BYTES = 20L * 1024L * 1024L

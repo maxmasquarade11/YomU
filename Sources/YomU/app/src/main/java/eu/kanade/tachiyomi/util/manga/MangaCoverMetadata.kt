@@ -93,31 +93,37 @@ object MangaCoverMetadata {
             remove(mangaId)
         }
         if (getVibrantColor(mangaId) != null && !isInLibrary) return
+        val hasColors = getColors(mangaId) != null
+        val hasRatio = getRatio(mangaId) != null
+        if (!force && isInLibrary && hasColors && hasRatio) return
         val file = ogFile
             ?: UniFile.fromFile(coverCache.getCustomCoverFile(mangaId))?.takeIf { it.exists() }
             ?: UniFile.fromFile(coverCache.getCoverFile(mangaThumbnailUrl, !isInLibrary))
         // if the file exists and the there was still an error then the file is corrupted
         if (file?.exists() == true) {
             val options = BitmapFactory.Options()
-            val hasVibrantColor = if (isInLibrary) vibrantCoverColorMap[mangaId] != null else true
-            if (getColors(mangaId) != null && hasVibrantColor && !force) {
+            if (!force && isInLibrary && hasColors) {
                 options.inJustDecodeBounds = true
             } else {
                 options.inSampleSize = 4
             }
             val bitmap = BitmapFactory.decodeFile(file.filePath, options)
             if (bitmap != null) {
-                Palette.from(bitmap).generate { palette ->
+                try {
+                    val palette = Palette.from(bitmap).generate()
                     if (isInLibrary) {
-                        palette?.dominantSwatch?.let { swatch ->
+                        palette.dominantSwatch?.let { swatch ->
                             addCoverColor(mangaId, swatch.rgb, swatch.titleTextColor)
                         }
                     }
-                    val color = palette?.getBestColor() ?: return@generate
-                    setVibrantColor(mangaId, color)
+                    palette.getBestColor()?.let { color ->
+                        setVibrantColor(mangaId, color)
+                    }
+                } finally {
+                    bitmap.recycle()
                 }
             }
-            if (isInLibrary && !(options.outWidth == -1 || options.outHeight == -1)) {
+            if (isInLibrary && options.outWidth > 0 && options.outHeight > 0) {
                 addCoverRatio(mangaId, options.outWidth / options.outHeight.toFloat())
             }
         }

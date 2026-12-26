@@ -1685,7 +1685,12 @@ class LibraryPresenter(
         ) {
             val libraryManga = getManga.awaitFavorites()
             libraryManga.forEach { manga ->
-                try { withUIContext { MangaCoverMetadata.setRatioAndColors(manga.id, manga.thumbnail_url, manga.favorite) } } catch (_: Exception) { }
+                try {
+                    withIOContext { MangaCoverMetadata.setRatioAndColors(manga.id, manga.thumbnail_url, manga.favorite) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
             }
             MangaCoverMetadata.savePrefs()
         }
