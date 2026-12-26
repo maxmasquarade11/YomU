@@ -60,7 +60,7 @@ val buildTime: String by lazy {
 val supportedAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 // YomU release signing.
-// The shared signing folder is `X:\opencode\signing\yomu` (outside version control):
+// The shared signing folder is `<signing-dir>` (outside version control):
 //     yomu.jks
 //     keystore.properties (storeFile=yomu.jks, storePassword=..., keyAlias=yomu, keyPassword=...)
 // Lookup order: `-PyomuSigningDir=...` / `YOMU_SIGNING_DIR`, then the project root and parent

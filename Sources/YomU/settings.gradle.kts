@@ -22,7 +22,19 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
-        maven("https://jitpack.io")
+        maven("https://jitpack.io") {
+            content {
+                includeGroup("com.github.tachiyomiorg")
+                includeGroup("com.github.null2264")
+                includeGroup("com.github.CarlosEsco")
+                includeGroup("com.github.chrisbanes")
+                includeGroup("com.github.PhilJay")
+                includeGroup("com.github.gpanther")
+                includeGroup("com.github.requery")
+                includeGroup("com.github.zhanghai.quickjs-java")
+                includeGroup("com.github.ChuckerTeam.Chucker")
+            }
+        }
         maven("https://plugins.gradle.org/m2/")
     }
 }
