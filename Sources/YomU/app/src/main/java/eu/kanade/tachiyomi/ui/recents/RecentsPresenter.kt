@@ -415,11 +415,13 @@ class RecentsPresenter(
             }
         }
         if (customViewType == null) {
-            recentItems = if (isOnFirstPage || !updatePageCount) {
-                newItems
-            } else {
-                recentItems + newItems
-            }
+            recentItems = (
+                if (isOnFirstPage || !updatePageCount) {
+                    newItems
+                } else {
+                    recentItems + newItems
+                }
+                ).distinctBy { it.hashCode() }
         }
         val newCount = itemCount + newItems.size + newItems.sumOf { it.mch.extraChapters.size } + extraCount
         val hasNewItems = newItems.isNotEmpty()

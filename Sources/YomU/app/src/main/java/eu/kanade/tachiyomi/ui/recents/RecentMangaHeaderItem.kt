@@ -11,7 +11,6 @@ import yokai.util.lang.getString
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.databinding.RecentsHeaderItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
-import eu.kanade.tachiyomi.ui.library.LibraryHeaderItem
 import eu.kanade.tachiyomi.util.view.setText
 
 class RecentMangaHeaderItem(val recentsType: Int) :
@@ -37,13 +36,8 @@ class RecentMangaHeaderItem(val recentsType: Int) :
         holder.bind(recentsType)
     }
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other is LibraryHeaderItem) {
-            return recentsType == recentsType
-        }
-        return false
-    }
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is RecentMangaHeaderItem && recentsType == other.recentsType)
 
     override fun isDraggable(): Boolean {
         return false
@@ -53,9 +47,7 @@ class RecentMangaHeaderItem(val recentsType: Int) :
         return false
     }
 
-    override fun hashCode(): Int {
-        return recentsType.hashCode()
-    }
+    override fun hashCode(): Int = HEADER_ID_BASE - recentsType
 
     class Holder(val view: View, adapter: RecentMangaAdapter) : BaseFlexibleViewHolder(
         view,
@@ -86,5 +78,6 @@ class RecentMangaHeaderItem(val recentsType: Int) :
         const val CONTINUE_READING = 0
         const val NEW_CHAPTERS = 1
         const val NEWLY_ADDED = 2
+        private const val HEADER_ID_BASE = -100
     }
 }

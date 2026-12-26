@@ -52,22 +52,21 @@ class RecentMangaItem(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other is RecentMangaItem) {
-            return if (mch.manga.id == null) {
-                (header as? RecentMangaHeaderItem)?.recentsType ==
+            return when {
+                mch.manga.id == null -> other.mch.manga.id == null &&
+                    (header as? RecentMangaHeaderItem)?.recentsType ==
                     (other.header as? RecentMangaHeaderItem)?.recentsType
-            } else {
-                chapter.id == other.chapter.id
+                chapter.id != null -> chapter.id == other.chapter.id
+                else -> other.chapter.id == null && mch.manga.id == other.mch.manga.id
             }
         }
         return false
     }
 
-    override fun hashCode(): Int {
-        return if (mch.manga.id == null) {
-            -((header as? RecentMangaHeaderItem)?.recentsType ?: 0).hashCode()
-        } else {
-            (chapter.id ?: 0L).hashCode()
-        }
+    override fun hashCode(): Int = when {
+        mch.manga.id == null -> FOOTER_ID_BASE - ((header as? RecentMangaHeaderItem)?.recentsType ?: 0)
+        chapter.id != null -> chapter.id!!.hashCode()
+        else -> UNLINKED_MANGA_ID_BASE - mch.manga.id!!.hashCode()
     }
 
     override fun bindViewHolder(
@@ -100,5 +99,10 @@ class RecentMangaItem(
 
         val isDownloaded: Boolean
             get() = status == Download.State.DOWNLOADED
+    }
+
+    companion object {
+        private const val FOOTER_ID_BASE = -200
+        private const val UNLINKED_MANGA_ID_BASE = -1000
     }
 }
