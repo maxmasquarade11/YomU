@@ -23,13 +23,13 @@ import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.ProgressListener
 import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
 import eu.kanade.tachiyomi.util.storage.getUriCompat
-import eu.kanade.tachiyomi.util.storage.saveTo
 import eu.kanade.tachiyomi.util.system.connectivityManager
 import eu.kanade.tachiyomi.util.system.e
 import eu.kanade.tachiyomi.util.system.jobIsRunning
@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.util.system.notificationManager
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
 import eu.kanade.tachiyomi.util.system.withIOContext
+import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -48,12 +49,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.Call
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 @OptIn(DelicateCoroutinesApi::class)
@@ -154,30 +157,57 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         }
 
         try {
+            if (!isAllowedUpdateUrl(url)) {
+                throw SecurityException("Disallowed update download URL")
+            }
             if (!isValidSha256Digest(expectedDigest)) {
                 throw IOException("Missing or invalid update SHA-256 digest")
             }
 
-            // Download the new update without the global 2-minute whole-call timeout.
+            // Download the new update without the global 2-minute whole-call timeout or SSL downgrades.
             val downloadClient = network.client.newBuilder()
                 .callTimeout(0, TimeUnit.SECONDS)
+                .followSslRedirects(false)
                 .build()
             val call = downloadClient.newCachelessCallWithProgress(GET(url, githubHeaders(DOWNLOAD_ACCEPT)), progressListener)
             runningCall = call
             val response = call.await()
             if (isStopped) {
+                response.close()
                 cancel()
                 return@coroutineScope
             }
 
-            // Download to a unique temporary file, verify SHA-256 digest when published, fsync, then replace.
-            val cacheRoot = context.externalCacheDir ?: context.cacheDir
+            if (!isAllowedUpdateUrl(response.request.url.toString())) {
+                response.close()
+                throw SecurityException("Disallowed redirected update download URL")
+            }
+
+            // Store updates strictly in internal cache to prevent external-storage TOCTOU on API 26-29.
+            val cacheRoot = File(context.cacheDir, "app_updates").apply { mkdirs() }
             val partFile = File(cacheRoot, "update_${System.currentTimeMillis()}.apk.part")
             val apkFile = File(cacheRoot, "update.apk")
 
             if (response.isSuccessful) {
                 try {
-                    response.body.source().saveTo(partFile)
+                    response.use { res ->
+                        res.body.byteStream().use { input ->
+                            partFile.outputStream().use { output ->
+                                val buffer = ByteArray(8192)
+                                var totalBytes = 0L
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read == -1) break
+                                    totalBytes += read
+                                    if (totalBytes > MAX_UPDATE_APK_BYTES) {
+                                        throw IOException("Update APK exceeds maximum allowed size")
+                                    }
+                                    output.write(buffer, 0, read)
+                                }
+                                output.flush()
+                            }
+                        }
+                    }
                 } catch (e: Throwable) {
                     partFile.delete()
                     throw e
@@ -192,6 +222,10 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             if (!verifySha256Digest(partFile, expectedDigest)) {
                 partFile.delete()
                 throw IOException("Update APK SHA-256 checksum mismatch")
+            }
+            if (!verifyApkMatchesCurrentApp(partFile)) {
+                partFile.delete()
+                throw SecurityException("Update APK package or signing certificate mismatch")
             }
             val moved = try {
                 java.nio.file.Files.move(
@@ -223,10 +257,20 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         }
     }
 
+    private fun verifyApkMatchesCurrentApp(apkFile: File): Boolean {
+        val pm = context.packageManager
+        val apkPkg = ExtensionLoader.getApkPackageName(pm, apkFile.absolutePath)
+        if (apkPkg != BuildConfig.APPLICATION_ID) return false
+        val apkSigs = ExtensionLoader.getApkSignatures(pm, apkFile.absolutePath) ?: return false
+        val ownSigs = ExtensionLoader.getInstalledPackageSignatures(pm, BuildConfig.APPLICATION_ID) ?: return false
+        return apkSigs.isNotEmpty() && ownSigs.isNotEmpty() && apkSigs.any { it in ownSigs }
+    }
+
     @RequiresApi(31)
     private suspend fun startInstalling(file: File, notifyOnInstall: Boolean) {
         val packageInstaller = context.packageManager.packageInstaller
         var sessionId = -1
+        var committed = false
         try {
             val params = PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL,
@@ -239,6 +283,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 file.inputStream().use { data ->
                     session.openWrite("package", 0, -1).use { packageInSession ->
                         data.copyTo(packageInSession)
+                        session.fsync(packageInSession)
                     }
                 }
                 if (notifyOnInstall) {
@@ -255,6 +300,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 val pendingIntent = PendingIntent.getBroadcast(context, -10053, newIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
                 val statusReceiver = pendingIntent.intentSender
                 session.commit(statusReceiver)
+                committed = true
             }
             notifier.onInstalling()
             withContext(Dispatchers.IO) {
@@ -273,15 +319,18 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                     }
                 }
             }
-        } catch (error: Exception) {
-            if (sessionId != -1) {
+        } catch (error: CancellationException) {
+            if (sessionId != -1 && !committed) {
                 runCatching { packageInstaller.abandonSession(sessionId) }
             }
-            // Either install package can't be found (probably bots) or there's a security exception
-            // with the download manager. Nothing we can workaround.
-            context.toast(error.message)
+            throw error
+        } catch (error: Exception) {
+            if (sessionId != -1 && !committed) {
+                runCatching { packageInstaller.abandonSession(sessionId) }
+            }
+            Logger.e(error) { "Failed to start update install session" }
+            withUIContext { context.toast(error.message) }
             notifier.cancelInstallNotification()
-            notifier.onDownloadFinished(file.getUriCompat(context))
             PreferenceManager.getDefaultSharedPreferences(context).edit {
                 remove(NOTIFY_ON_INSTALL_KEY)
             }
@@ -290,6 +339,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
 
     companion object {
         private const val TAG = "AppDownloadInstaller"
+        internal const val MAX_UPDATE_APK_BYTES = 150L * 1024L * 1024L
         const val PACKAGE_INSTALLED_ACTION =
             "${BuildConfig.APPLICATION_ID}.SESSION_SELF_API_PACKAGE_INSTALLED"
         internal const val EXTRA_FILE_URI = "${BuildConfig.APPLICATION_ID}.AppInstaller.FILE_URI"
@@ -362,3 +412,12 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
  */
 private fun Throwable.isStreamCancelled(): Boolean =
     javaClass.simpleName == "StreamResetException" && message?.contains("CANCEL") == true
+
+internal fun isAllowedUpdateUrl(url: String): Boolean {
+    val parsed = url.toHttpUrlOrNull() ?: return false
+    if (!parsed.isHttps) return false
+    val host = parsed.host.lowercase(Locale.ROOT)
+    return (host == "github.com" && parsed.encodedPath.startsWith("/maxmasquarade11/YomU/releases/download/")) ||
+        host == "objects.githubusercontent.com" ||
+        host == "release-assets.githubusercontent.com"
+}

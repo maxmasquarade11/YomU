@@ -444,6 +444,15 @@ internal object ExtensionLoader {
         return getSignatures(pkgInfo)
     }
 
+    internal fun getInstalledPackageSignatures(packageManager: PackageManager, packageName: String): List<String>? {
+        val pkgInfo = try {
+            packageManager.getPackageInfo(packageName, PACKAGE_FLAGS)
+        } catch (_: PackageManager.NameNotFoundException) {
+            return null
+        }
+        return getSignatures(pkgInfo)
+    }
+
     /**
      * Returns the signatures of the package or null if it's not signed.
      *

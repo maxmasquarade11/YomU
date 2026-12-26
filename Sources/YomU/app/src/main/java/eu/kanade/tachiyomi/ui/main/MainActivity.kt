@@ -1160,10 +1160,13 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 router.pushController(MangaDetailsController(extras).withFadeTransaction())
             }
             SHORTCUT_UPDATE_NOTES -> {
-                val extras = intent.extras ?: return false
                 if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
                 if (router.backstack.lastOrNull()?.controller !is AboutController.NewUpdateDialogController) {
-                    AboutController.NewUpdateDialogController(extras).showDialog(router)
+                    val pending = eu.kanade.tachiyomi.data.updater.parseAvailablePendingUpdate(
+                        preferences.pendingUpdateJson().get(),
+                        BuildConfig.VERSION_NAME,
+                    ) ?: return false
+                    showPendingUpdateDialog(pending)
                 }
             }
             SHORTCUT_SOURCE -> {
