@@ -33,6 +33,7 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
     private val json: Json by injectLazy()
 
     private val authClient = client.newBuilder()
+        .cache(null)
         .addInterceptor(interceptor)
         .rateLimit(permits = 85, period = 1, unit = TimeUnit.MINUTES)
         .build()
@@ -142,18 +143,30 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
     fun createOAuth(token: String): ALOAuth =
         ALOAuth(token, "Bearer", System.currentTimeMillis() + 31536000000, 31536000000)
 
-    suspend fun getCurrentUser(): Pair<Int, String> {
+    suspend fun getCurrentUser(candidateToken: String? = null): Pair<Int, String> {
         return withIOContext {
             val payload = buildJsonObject {
                 put("query", currentUserQuery())
             }
+            val request = POST(
+                API_URL,
+                body = payload.toString().toRequestBody(jsonMime),
+            ).let { req ->
+                if (!candidateToken.isNullOrBlank()) {
+                    req.newBuilder()
+                        .header("Authorization", "Bearer $candidateToken")
+                        .build()
+                } else {
+                    req
+                }
+            }
+            val callClient = if (!candidateToken.isNullOrBlank()) {
+                client.newBuilder().cache(null).build()
+            } else {
+                authClient
+            }
             with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
+                callClient.newCall(request)
                     .awaitSuccess()
                     .parseAs<ALCurrentUserResult>(json)
                     .let {

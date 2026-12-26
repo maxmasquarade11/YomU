@@ -112,8 +112,8 @@ fun WebViewScreenContent(
             ): Boolean {
                 request?.let {
                     val requestUrl = it.url.toString()
-                    // Don't attempt to open blobs as webpages
-                    if (requestUrl.startsWith("blob:http:") || requestUrl.startsWith("blob:https:")) {
+                    // Don't attempt to open HTTPS blobs as webpages
+                    if (requestUrl.startsWith("blob:https:")) {
                         return false
                     }
 

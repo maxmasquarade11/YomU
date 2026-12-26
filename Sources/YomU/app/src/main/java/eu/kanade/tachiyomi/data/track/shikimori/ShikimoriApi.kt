@@ -35,7 +35,7 @@ class ShikimoriApi(
 
     private val json: Json by injectLazy()
 
-    private val authClient = client.newBuilder().addInterceptor(interceptor).build()
+    private val authClient = client.newBuilder().cache(null).addInterceptor(interceptor).build()
 
     suspend fun addLibManga(track: Track, userId: String): Track {
         return withIOContext {

@@ -34,7 +34,7 @@ import uy.kohesive.injekt.injectLazy
 
 class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListInterceptor) {
 
-    private val authClient = client.newBuilder().addInterceptor(interceptor).build()
+    private val authClient = client.newBuilder().cache(null).addInterceptor(interceptor).build()
     private val json: Json by injectLazy()
 
     suspend fun getAccessToken(authCode: String): MALOAuth {
