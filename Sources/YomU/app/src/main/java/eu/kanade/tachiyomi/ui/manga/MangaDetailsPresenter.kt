@@ -256,15 +256,17 @@ class MangaDetailsPresenter(
         )
 
         val fetchMangaNeeded = !manga.initialized || manga.isLocal()
-        val fetchChaptersNeeded = runBlocking { getChaptersNow() }.isEmpty() || manga.isLocal()
 
         presenterScope.launch {
-            isLoading = true
-            withUIContext {
-                controller.updateHeader()
+            val fetchChaptersNeeded = getChaptersNow().isEmpty() || manga.isLocal()
+            if (fetchMangaNeeded || fetchChaptersNeeded) {
+                isLoading = true
+                withUIContext {
+                    controller.updateHeader()
+                }
+                fetchFromSource(fetchMangaNeeded, fetchChaptersNeeded, manualFetch = false)
+                isLoading = false
             }
-            fetchFromSource(fetchMangaNeeded, fetchChaptersNeeded, manualFetch = false)
-            isLoading = false
             withUIContext {
                 controller.updateChapters()
             }
@@ -305,11 +307,17 @@ class MangaDetailsPresenter(
     }
 
     private suspend fun getChapters(queue: List<Download> = downloadManager.queueState.value) {
-        val chapters = getChapter.awaitAll(mangaId, isScanlatorFiltered()).map { it.toModel() }
-        allChapters = if (!isScanlatorFiltered()) chapters else getChapter.awaitAll(mangaId, false).map { it.toModel() }
+        val queueByChapterId = indexDownloadQueue(queue)
+        val isFiltered = isScanlatorFiltered()
+        val chapters = getChapter.awaitAll(mangaId, isFiltered).map { it.toModel(queueByChapterId) }
+        allChapters = if (!isFiltered) {
+            chapters
+        } else {
+            getChapter.awaitAll(mangaId, false).map { it.toModel(queueByChapterId) }
+        }
 
         // Find downloaded chapters
-        setDownloadedChapters(chapters, queue)
+        setDownloadedChapters(chapters, queueByChapterId)
         allChapterScanlators = allChapters.mapNotNull { it.chapter.scanlator }.toSet()
 
         this.chapters = applyChapterFilters(chapters)
@@ -319,17 +327,21 @@ class MangaDetailsPresenter(
         allHistory = getHistory.awaitAllByMangaId(mangaId)
     }
 
+    private fun indexDownloadQueue(queue: List<Download>): Map<Long?, Download> {
+        return if (queue.isNotEmpty()) queue.associateBy { it.chapter.id } else emptyMap()
+    }
+
     /**
      * Finds and assigns the list of downloaded chapters.
      *
      * @param chapters the list of chapter from the database.
      */
-    private fun setDownloadedChapters(chapters: List<ChapterItem>, queue: List<Download>) {
+    private fun setDownloadedChapters(chapters: List<ChapterItem>, queueByChapterId: Map<Long?, Download>) {
         for (chapter in chapters) {
             if (downloadManager.isChapterDownloaded(chapter, manga)) {
                 chapter.status = Download.State.DOWNLOADED
-            } else if (queue.isNotEmpty()) {
-                chapter.status = queue.find { it.chapter.id == chapter.id }
+            } else if (queueByChapterId.isNotEmpty()) {
+                chapter.status = queueByChapterId[chapter.id]
                     ?.status ?: Download.State.default
             }
         }
@@ -338,13 +350,15 @@ class MangaDetailsPresenter(
     /**
      * Converts a chapter from the database to an extended model, allowing to store new fields.
      */
-    private fun Chapter.toModel(): ChapterItem {
+    private fun Chapter.toModel(
+        queueByChapterId: Map<Long?, Download> = indexDownloadQueue(downloadManager.queueState.value),
+    ): ChapterItem {
         // Create the model object.
         val model = ChapterItem(this, manga)
         model.isLocked = isLockedFromSearch
 
         // Find an active download for this chapter.
-        val download = downloadManager.queueState.value.find { it.chapter.id == id }
+        val download = queueByChapterId[id]
 
         if (download != null) {
             // If there's an active download, assign it.
