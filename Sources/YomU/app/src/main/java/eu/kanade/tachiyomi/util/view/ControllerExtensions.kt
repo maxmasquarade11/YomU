@@ -202,12 +202,14 @@ fun <T> Controller.liftAppbarWith(
         isToolbarColored = isColored
         toolbarColorAnim?.cancel()
         liftOnScroll?.invoke(isColored)
+        val binding = activityBinding ?: return@f
+        val act = activity ?: return@f
         val floatingBar =
-            !(activityBinding?.toolbar?.isVisible == true || activityBinding?.tabsFrameLayout?.isVisible == true)
+            !(binding.toolbar.isVisible || binding.tabsFrameLayout.isVisible)
         val percent = ImageUtil.getPercentOfColor(
-            activityBinding!!.appBar.backgroundColor ?: Color.TRANSPARENT,
-            activity!!.getResourceColor(R.attr.colorSurface),
-            activity!!.getResourceColor(R.attr.colorPrimaryVariant),
+            binding.appBar.backgroundColor ?: Color.TRANSPARENT,
+            act.getResourceColor(R.attr.colorSurface),
+            liftedAppBarColor(act),
         )
         if (floatingBar) {
             setAppBarBG(0f)
@@ -220,13 +222,13 @@ fun <T> Controller.liftAppbarWith(
         toolbarColorAnim?.start()
     }
 
+    activityBinding?.appBar?.setToolbarModeBy(this)
     val floatingBar =
         !(activityBinding?.toolbar?.isVisible == true || activityBinding?.tabsFrameLayout?.isVisible == true)
     if (floatingBar) {
         setAppBarBG(0f)
     }
 
-    activityBinding?.appBar?.setToolbarModeBy(this)
     activityBinding?.appBar?.hideBigView(true)
     activityBinding?.appBar?.y = 0f
     activityBinding?.appBar?.updateAppBarAfterY(recycler)
@@ -730,8 +732,18 @@ fun Controller.moveRecyclerViewUp(allTheWayUp: Boolean = false, scrollUpAnyway: 
     }
 }
 
+private fun liftedAppBarColor(context: Context): Int {
+    val attr = if (ThemeUtil.isPitchBlack(context)) {
+        com.google.android.material.R.attr.colorSurfaceContainer
+    } else {
+        com.google.android.material.R.attr.colorSurfaceContainerHigh
+    }
+    return context.getResourceColor(attr)
+}
+
 fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
     val context = view?.context ?: return
+    val clampedValue = value.coerceIn(0f, 1f)
     val floatingBar =
         (this as? FloatingSearchInterface)?.showFloatingBar() == true && !includeTabView
     if (!isControllerVisible) return
@@ -755,36 +767,38 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
             val color = ColorUtils.blendARGB(
                 colorSurface,
                 ColorUtils.setAlphaComponent(colorSurface, 0),
-                value,
+                clampedValue,
             )
             activityBinding?.appBar?.backgroundColor = color
         } else {
             activityBinding?.appBar?.backgroundColor =
-                ColorUtils.setAlphaComponent(colorSurface, (value.coerceIn(0f, 1f) * 0.94f * 255).roundToInt())
+                ColorUtils.setAlphaComponent(colorSurface, (clampedValue * 0.94f * 255).roundToInt())
         }
         if (activityBinding?.appBar?.isInvisible != true) {
-            activity?.window?.statusBarColor = if (value > 0f) {
-                ColorUtils.setAlphaComponent(colorSurface, (0.94f * 255).roundToInt())
-            } else {
-                context.getResourceColor(AR.attr.statusBarColor)
-            }
+            val baseStatusColor = context.getResourceColor(AR.attr.statusBarColor)
+            val scrolledStatusColor = ColorUtils.setAlphaComponent(colorSurface, (0.94f * 255).roundToInt())
+            activity?.window?.statusBarColor = ColorUtils.blendARGB(
+                baseStatusColor,
+                scrolledStatusColor,
+                clampedValue,
+            )
         }
     } else {
+        val liftedColor = liftedAppBarColor(context)
         val color = ColorUtils.blendARGB(
             context.getResourceColor(R.attr.colorSurface),
-            context.getResourceColor(R.attr.colorPrimaryVariant),
-            value,
+            liftedColor,
+            clampedValue,
         )
         activityBinding?.appBar?.setBackgroundColor(color)
         if (activityBinding?.appBar?.isInvisible != true) {
-            activity?.window?.statusBarColor =
-                ColorUtils.setAlphaComponent(color, (0.87f * 255).roundToInt())
+            activity?.window?.statusBarColor = color
         }
         if ((this as? FloatingSearchInterface)?.showFloatingBar() == true) {
             val invColor = ColorUtils.blendARGB(
                 context.getResourceColor(R.attr.colorSurface),
-                context.getResourceColor(R.attr.colorPrimaryVariant),
-                1 - value,
+                liftedColor,
+                1 - clampedValue,
             )
             (activityBinding?.cardView as? CardView)?.setCardBackgroundColor(
                 ColorStateList.valueOf(
