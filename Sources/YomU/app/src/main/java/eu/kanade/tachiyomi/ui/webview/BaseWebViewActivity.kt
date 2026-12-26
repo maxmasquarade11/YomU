@@ -20,7 +20,6 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import android.R as AR
 
-// FIXME: Not sure if some of these stuff still needed
 open class BaseWebViewActivity : BaseActivity<ViewBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +44,7 @@ open class BaseWebViewActivity : BaseActivity<ViewBinding>() {
         val prefTheme = getPrefTheme(preferences)
         setTheme(prefTheme.styleRes)
         if (!lightMode && preferences.themeDarkAmoled().get()) {
-            setTheme(R.style.ThemeOverlay_Tachiyomi_Amoled)
+            theme.applyStyle(R.style.ThemeOverlay_Tachiyomi_Amoled, true)
         }
         val themeValue = TypedValue()
         theme.resolveAttribute(AR.attr.windowLightStatusBar, themeValue, true)
