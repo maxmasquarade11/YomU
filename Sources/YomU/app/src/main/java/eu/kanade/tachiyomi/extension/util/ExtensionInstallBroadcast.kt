@@ -11,6 +11,7 @@ import android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRE
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallBroadcast.Companion.EXTRA_SESSION_ID
@@ -27,54 +28,16 @@ import yokai.i18n.*
  */
 class ExtensionInstallBroadcast : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        var downloadId = -1L
-        try {
-            if (PACKAGE_INSTALLED_ACTION == intent.action) {
-                packageInstallStep(context, intent)
-                return
-            }
-
-            downloadId = intent.extras!!.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID)
-            val packageInstaller = context.packageManager.packageInstaller
-            val data = UniFile.fromUri(context, intent.data)!!.openInputStream()
-
-            val params = SessionParams(
-                SessionParams.MODE_FULL_INSTALL,
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                params.setRequireUserAction(USER_ACTION_NOT_REQUIRED)
-            }
-            val sessionId = packageInstaller.createSession(params)
-            val session = packageInstaller.openSession(sessionId)
-            session.openWrite("package", 0, -1).use { packageInSession ->
-                data.copyTo(packageInSession)
-            }
-
-            val newIntent = Intent(context, ExtensionInstallBroadcast::class.java)
-                .setAction(PACKAGE_INSTALLED_ACTION)
-                .putExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, downloadId)
-                .putExtra(EXTRA_SESSION_ID, sessionId)
-
-            val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_MUTABLE
-            } else {
-                0
-            }
-            val pendingIntent = PendingIntent.getBroadcast(context, downloadId.hashCode(), newIntent, PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag)
-            val statusReceiver = pendingIntent.intentSender
-            session.commit(statusReceiver)
-            val extensionManager: ExtensionManager by injectLazy()
-            extensionManager.setInstalling(downloadId, sessionId)
-            data.close()
-        } catch (error: Exception) {
-            // Either the package can't be read or the session could not be created. Report it so
-            // the extension row leaves the "Installing" state instead of staying disabled forever.
-            if (downloadId >= 0) {
-                val extensionManager: ExtensionManager by injectLazy()
-                extensionManager.setInstallationResult(downloadId, false)
-            }
-            context.toast(error.message)
+        if (PACKAGE_INSTALLED_ACTION == intent.action) {
+            packageInstallStep(context, intent)
+            return
         }
+        startInstallSession(
+            context = context,
+            intent = intent,
+            callbackClass = ExtensionInstallBroadcast::class.java,
+            useActivityPendingIntent = false,
+        )
     }
 
     companion object {
@@ -83,6 +46,74 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
         const val PACKAGE_INSTALLED_ACTION =
             "eu.kanade.tachiyomi.SESSION_API_PACKAGE_INSTALLED"
 
+        internal fun startInstallSession(
+            context: Context,
+            intent: Intent,
+            callbackClass: Class<*>,
+            useActivityPendingIntent: Boolean,
+        ) {
+            val downloadId = intent.extras?.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID, -1L) ?: -1L
+            val packageInstaller = context.packageManager.packageInstaller
+            var sessionId = -1
+            var committed = false
+            try {
+                if (downloadId < 0L) {
+                    throw IllegalArgumentException("Missing extension download ID")
+                }
+                val dataUri = intent.data ?: throw IllegalArgumentException("Missing extension APK URI")
+                val inputStream = UniFile.fromUri(context, dataUri)?.openInputStream()
+                    ?: throw IllegalArgumentException("Unable to open extension APK stream")
+
+                val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    params.setRequireUserAction(USER_ACTION_NOT_REQUIRED)
+                }
+
+                inputStream.use { data ->
+                    sessionId = packageInstaller.createSession(params)
+                    packageInstaller.openSession(sessionId).use { session ->
+                        session.openWrite("package", 0, -1).use { packageInSession ->
+                            data.copyTo(packageInSession)
+                            session.fsync(packageInSession)
+                        }
+
+                        val newIntent = Intent(context, callbackClass)
+                            .setAction(PACKAGE_INSTALLED_ACTION)
+                            .putExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, downloadId)
+                            .putExtra(EXTRA_SESSION_ID, sessionId)
+
+                        val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            PendingIntent.FLAG_MUTABLE
+                        } else {
+                            0
+                        }
+                        val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag
+                        val pendingIntent = if (useActivityPendingIntent) {
+                            PendingIntent.getActivity(context, downloadId.hashCode(), newIntent, flags)
+                        } else {
+                            PendingIntent.getBroadcast(context, downloadId.hashCode(), newIntent, flags)
+                        }
+                        session.commit(pendingIntent.intentSender)
+                        committed = true
+                        val extensionManager: ExtensionManager by injectLazy()
+                        extensionManager.setInstalling(downloadId, sessionId)
+                    }
+                }
+            } catch (error: Exception) {
+                if (sessionId != -1 && !committed) {
+                    runCatching { packageInstaller.abandonSession(sessionId) }
+                }
+                // Either the package can't be read or the session could not be created. Report it so
+                // the extension row leaves the "Installing" state instead of staying disabled forever.
+                if (downloadId >= 0L) {
+                    val extensionManager: ExtensionManager by injectLazy()
+                    extensionManager.setInstallationResult(downloadId, false)
+                }
+                Logger.e(error) { "Failed to install extension package" }
+                context.toast(error.message)
+            }
+        }
+
         fun packageInstallStep(context: Context, intent: Intent) {
             val extras = intent.extras ?: return
             if (PACKAGE_INSTALLED_ACTION == intent.action) {
@@ -90,11 +121,11 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                 val extensionManager: ExtensionManager by injectLazy()
                 when (val status = extras.getInt(PackageInstaller.EXTRA_STATUS)) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                        val confirmIntent = extras.getParcelableCompat(Intent.EXTRA_INTENT, Intent::class.java)
+                        val confirmIntent = extras.getParcelableCompat(Intent.EXTRA_INTENT, Intent::class.java) ?: return
                         if (context is Activity) {
                             context.startActivity(confirmIntent)
                         } else {
-                            context.startActivity(confirmIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            context.startActivity(confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
                     }
                     PackageInstaller.STATUS_SUCCESS -> {
@@ -127,54 +158,17 @@ class ExtensionInstallActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        var downloadId = -1L
-        try {
-            if (PACKAGE_INSTALLED_ACTION == intent.action) {
-                packageInstallStep(this, intent)
-                finish()
-                return
-            }
-
-            downloadId = intent.extras!!.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID)
-            val packageInstaller = packageManager.packageInstaller
-            val data = UniFile.fromUri(this, intent.data)!!.openInputStream()
-
-            val params = SessionParams(
-                SessionParams.MODE_FULL_INSTALL,
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                params.setRequireUserAction(USER_ACTION_NOT_REQUIRED)
-            }
-            val sessionId = packageInstaller.createSession(params)
-            val session = packageInstaller.openSession(sessionId)
-            session.openWrite("package", 0, -1).use { packageInSession ->
-                data.copyTo(packageInSession)
-            }
-
-            val newIntent = Intent(this, ExtensionInstallActivity::class.java)
-                .setAction(PACKAGE_INSTALLED_ACTION)
-                .putExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, downloadId)
-                .putExtra(EXTRA_SESSION_ID, sessionId)
-            val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_MUTABLE
-            } else {
-                0
-            }
-            val pendingIntent = PendingIntent.getActivity(this, downloadId.hashCode(), newIntent, PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag)
-            val statusReceiver = pendingIntent.intentSender
-            session.commit(statusReceiver)
-            val extensionManager: ExtensionManager by injectLazy()
-            extensionManager.setInstalling(downloadId, sessionId)
-            data.close()
-        } catch (error: Exception) {
-            // Either the package can't be read or the session could not be created. Report it so
-            // the extension row leaves the "Installing" state instead of staying disabled forever.
-            if (downloadId >= 0) {
-                val extensionManager: ExtensionManager by injectLazy()
-                extensionManager.setInstallationResult(downloadId, false)
-            }
-            toast(error.message)
+        if (PACKAGE_INSTALLED_ACTION == intent.action) {
+            packageInstallStep(this, intent)
+            finish()
+            return
         }
+        ExtensionInstallBroadcast.startInstallSession(
+            context = this,
+            intent = intent,
+            callbackClass = ExtensionInstallActivity::class.java,
+            useActivityPendingIntent = true,
+        )
         finish()
     }
 }
