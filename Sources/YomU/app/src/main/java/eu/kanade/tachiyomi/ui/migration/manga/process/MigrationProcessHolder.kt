@@ -1,10 +1,12 @@
 package eu.kanade.tachiyomi.ui.migration.manga.process
 
 import android.view.View
+import android.widget.ImageView
 import androidx.appcompat.widget.PopupMenu
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.useCustomCover
 import eu.kanade.tachiyomi.databinding.MangaGridItemBinding
@@ -13,7 +15,6 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
-import eu.kanade.tachiyomi.ui.library.setFreeformCoverRatio
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.view.setCards
@@ -48,8 +49,14 @@ class MigrationProcessHolder(
         // PopupMenu is shown.
         binding.migrationMenu.setOnClickListener { it.post { showPopupMenu(it) } }
         binding.skipManga.setOnClickListener { it.post { adapter.removeManga(flexibleAdapterPosition) } }
-        arrayOf(binding.migrationMangaCardFrom, binding.migrationMangaCardTo).forEach {
-            setCards(adapter.showOutline, it.card, it.unreadDownloadBadge.badgeView)
+        arrayOf(binding.migrationMangaCardFrom, binding.migrationMangaCardTo).forEach { cardBinding ->
+            setCards(adapter.showOutline, cardBinding.card, cardBinding.unreadDownloadBadge.badgeView)
+            cardBinding.coverThumbnail.adjustViewBounds = false
+            cardBinding.coverThumbnail.scaleType = ImageView.ScaleType.CENTER_CROP
+            cardBinding.coverThumbnail.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                height = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+                dimensionRatio = "2:3"
+            }
         }
         binding.migrationMangaCardFrom.title.maxLines = 1
         binding.migrationMangaCardTo.title.maxLines = 1
@@ -58,9 +65,6 @@ class MigrationProcessHolder(
     fun bind(item: MigrationProcessItem) {
         this.item = item
         launchUI {
-            binding.migrationMangaCardFrom.setFreeformCoverRatio(item.manga.manga())
-            binding.migrationMangaCardTo.setFreeformCoverRatio(null)
-
             val manga = item.manga.manga()
             val source = item.manga.mangaSource()
 
