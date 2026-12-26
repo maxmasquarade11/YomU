@@ -35,6 +35,7 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
 
     private val uiPreferences: UiPreferences by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
+    private val getCategories: GetCategories by injectLazy()
 
     var showNumber = preferences.categoryNumberOfItems().get()
 
@@ -162,6 +163,7 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
         // Positions (and their bubble texts) are invalidated with the dataset.
         bubbleTextCache.clear()
         mangaCategoryNameCache.clear()
+        inFlightCategoryIds.clear()
         val s = getFilter(String::class.java)
         val includeContinue = s.isNullOrBlank() && continueItem?.entry != null
         if (s.isNullOrBlank()) {
@@ -209,14 +211,13 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
      */
     private var bubbleTextCache: MutableMap<Int, String> = HashMap()
     private val mangaCategoryNameCache: MutableMap<Long, String> = HashMap()
+    private val inFlightCategoryIds = HashSet<Long>()
 
     override fun onCreateBubbleText(position: Int): String {
         return bubbleTextCache.getOrPut(position) { computeBubbleText(position) }
     }
 
     private fun computeBubbleText(position: Int): String {
-        val preferences: PreferencesHelper by injectLazy()
-        val getCategories: GetCategories by injectLazy()
         val context = recyclerView.context
         if (position == itemCount - 1) return context.getString(MR.strings.bottom)
         return when (val item: IFlexible<*>? = getItem(position)) {
@@ -236,11 +237,21 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                                 if (cached != null) {
                                     cached
                                 } else {
-                                    controller?.viewScope?.launchIO {
-                                        val name = getCategories.awaitByMangaId(mangaId).firstOrNull()?.name
-                                            ?: context.getString(MR.strings.default_value)
-                                        mangaCategoryNameCache[mangaId] = name
-                                        bubbleTextCache.remove(position)
+                                    if (inFlightCategoryIds.add(mangaId)) {
+                                        controller?.viewScope?.launchIO {
+                                            try {
+                                                val name = getCategories.awaitByMangaId(mangaId).firstOrNull()?.name
+                                                    ?: context.getString(MR.strings.default_value)
+                                                withUIContext {
+                                                    mangaCategoryNameCache[mangaId] = name
+                                                    bubbleTextCache.remove(position)
+                                                }
+                                            } finally {
+                                                withUIContext {
+                                                    inFlightCategoryIds.remove(mangaId)
+                                                }
+                                            }
+                                        }
                                     }
                                     item.manga.title.take(10)
                                 }
