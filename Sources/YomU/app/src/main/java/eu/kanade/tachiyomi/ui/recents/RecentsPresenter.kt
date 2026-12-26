@@ -249,11 +249,8 @@ class RecentsPresenter(
                                 val date = Date(it.mch.history.last_read)
                                 key == it.manga_id to dateFormat.format(date)
                             }?.takeIf { updatePageCount }
-                            val sort = Comparator<ChapterHistory> { c1, c2 ->
-                                c2.history!!.last_read.compareTo(c1.history!!.last_read)
-                            }
                             val (sortedChapters, firstChapter, subCount) =
-                                setupExtraChapters(existingItem, chapters, sort)
+                                setupExtraChapters(existingItem, chapters, HISTORY_CHAPTER_COMPARATOR)
                             extraCount += subCount
                             if (firstChapter == null) return@mapNotNull null
                             mchs.find { firstChapter.id == it.chapter.id }?.also {
@@ -472,7 +469,6 @@ class RecentsPresenter(
             sortedChapters = chapters.sortedWith(sort).toMutableList()
             firstChapter = sortedChapters.firstOrNull { !it.read }
                 ?: sortedChapters.run { if (reverseRead) last() else first() }
-            sortedChapters.last()
             sortedChapters.remove(firstChapter)
             sortedChapters = (
                 sortedChapters.filter { !it.read } +
@@ -717,6 +713,11 @@ class RecentsPresenter(
     }
 
     companion object {
+        internal val HISTORY_CHAPTER_COMPARATOR = Comparator<ChapterHistory> { c1, c2 ->
+            val t2 = c2.history?.last_read ?: 0L
+            val t1 = c1.history?.last_read ?: 0L
+            t2.compareTo(t1)
+        }
         private var lastRecents: List<RecentMangaItem>? = null
 
         fun onLowMemory() {
