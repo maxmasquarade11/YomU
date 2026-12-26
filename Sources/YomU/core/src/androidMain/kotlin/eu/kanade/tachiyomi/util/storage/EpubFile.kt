@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.util.storage
 
 import java.io.Closeable
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -53,7 +54,9 @@ class EpubFile(private val reader: ArchiveReader) : Closeable by reader {
      * Returns the package document where all the files are listed.
      */
     fun getPackageDocument(ref: String): Document {
-        return getInputStream(ref)!!.use { Jsoup.parse(it, null, "") }
+        val stream = getInputStream(ref)
+            ?: throw IOException("Missing EPUB package document: $ref")
+        return stream.use { Jsoup.parse(it, null, "") }
     }
 
     /**
@@ -76,7 +79,8 @@ class EpubFile(private val reader: ArchiveReader) : Closeable by reader {
         val basePath = getParentDirectory(packageHref)
         pages.forEach { page ->
             val entryPath = resolveZipPath(basePath, page)
-            val document = getInputStream(entryPath)!!.use { Jsoup.parse(it, null, "") }
+            val stream = getInputStream(entryPath) ?: return@forEach
+            val document = stream.use { Jsoup.parse(it, null, "") }
             val imageBasePath = getParentDirectory(entryPath)
 
             document.allElements.forEach {

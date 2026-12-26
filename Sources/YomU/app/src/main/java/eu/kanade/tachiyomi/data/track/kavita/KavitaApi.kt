@@ -97,10 +97,13 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
             var volumeNumber = 0L
             var maxChapterNumber = 0L
             for (volume in listVolumeDto) {
-                if (volume.chapters.maxOf { it.number!!.toFloat() } == 0f) {
+                val maxChapter = volume.chapters
+                    .mapNotNull { it.number?.replace(",", ".")?.toFloatOrNull() }
+                    .maxOrNull() ?: continue
+                if (maxChapter == 0f) {
                     volumeNumber++
-                } else if (maxChapterNumber < volume.chapters.maxOf { it.number!!.toFloat() }) {
-                    maxChapterNumber = volume.chapters.maxOf { it.number!!.toFloat().toLong() }
+                } else if (maxChapterNumber < maxChapter) {
+                    maxChapterNumber = maxChapter.toLong()
                 }
             }
 

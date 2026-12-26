@@ -57,7 +57,10 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
     val binding = FullCoverDialogBinding.inflate(LayoutInflater.from(context), null, false)
     val preferences: PreferencesHelper by injectLazy()
 
-    val velocityTracker: VelocityTracker by lazy { VelocityTracker.obtain() }
+    private var _velocityTracker: VelocityTracker? = null
+    private val velocityTracker: VelocityTracker
+        get() = _velocityTracker ?: VelocityTracker.obtain().also { _velocityTracker = it }
+    private var isClosing = false
     private val ratio = 5f.dpToPx
     private val fullRatio = 0f
     private val shortAnimationDuration = (
@@ -253,12 +256,16 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        _velocityTracker?.recycle()
+        _velocityTracker = null
         try {
             context.unregisterReceiver(powerSaverChangeReceiver)
         } catch (_: Exception) { }
     }
 
     private fun animateBack() {
+        if (isClosing) return
+        isClosing = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 context.unregisterReceiver(powerSaverChangeReceiver)
@@ -304,7 +311,8 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
         }
         val attrs = window?.attributes
         val ogDim = attrs?.dimAmount ?: 0.25f
-        velocityTracker.recycle()
+        _velocityTracker?.recycle()
+        _velocityTracker = null
 
         // AnimationSet for backdrop because idk how to use TransitionSet
         AnimatorSet().apply {

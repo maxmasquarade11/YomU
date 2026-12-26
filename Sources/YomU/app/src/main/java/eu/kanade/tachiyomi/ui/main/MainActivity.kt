@@ -1457,7 +1457,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     isCheckable = oldSubMenuItem.isCheckable
                 }
             }
-            menuItem.subMenu?.setGroupCheckable(oldSubMenu.children.first().groupId, isCheckable, isExclusiveCheckable)
+            oldSubMenu.children.firstOrNull()?.let { firstItem ->
+                menuItem.subMenu?.setGroupCheckable(firstItem.groupId, isCheckable, isExclusiveCheckable)
+            }
             menuItem.subMenu?.children?.toList()?.forEach {
                 if (!newMenuIds.contains(it.itemId)) {
                     menuItem.subMenu?.removeItem(it.itemId)

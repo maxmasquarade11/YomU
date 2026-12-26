@@ -77,7 +77,8 @@ class TachideskApi {
         val chapters = with(json) {
             client.newCall(GET("$url/chapters", headers)).awaitSuccess().parseAs<List<ChapterDataClass>>(json)
         }
-        val lastChapterIndex = chapters.first { it.chapterNumber == track.last_chapter_read }.index
+        val lastChapterIndex = chapters.firstOrNull { it.chapterNumber == track.last_chapter_read }?.index
+            ?: throw IllegalStateException("Chapter ${track.last_chapter_read} not found on Suwayomi server")
 
         client.newCall(
             PUT(

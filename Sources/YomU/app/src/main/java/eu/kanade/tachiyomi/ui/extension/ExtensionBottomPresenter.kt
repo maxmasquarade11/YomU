@@ -155,6 +155,8 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
                     (avail.lang in activeLangs) &&
                     (showNsfwSources || !avail.isNsfw)
             }
+            .groupBy { it.pkgName }
+            .map { (_, list) -> list.maxBy { it.versionCode } }
             .sortedBy { it.name }
 
         if (updatesSorted.isNotEmpty()) {

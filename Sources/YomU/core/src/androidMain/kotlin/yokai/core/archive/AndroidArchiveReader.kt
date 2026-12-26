@@ -7,10 +7,13 @@ import android.system.OsConstants
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.util.system.openFileDescriptor
 import me.zhanghai.android.libarchive.ArchiveException
+import java.io.IOException
 import java.io.InputStream
 
 class AndroidArchiveReader(pfd: ParcelFileDescriptor) : ArchiveReader {
-    val size = pfd.statSize
+    val size = pfd.statSize.also {
+        if (it <= 0L) throw IOException("Archive file is empty")
+    }
     val address = Os.mmap(0, size, OsConstants.PROT_READ, OsConstants.MAP_PRIVATE, pfd.fileDescriptor, 0)
 
     override fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T =

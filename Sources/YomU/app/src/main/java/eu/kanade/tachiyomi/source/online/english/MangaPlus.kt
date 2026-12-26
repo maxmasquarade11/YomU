@@ -30,14 +30,18 @@ class MangaPlus : DelegatedHttpSource() {
 
     override fun canOpenUrl(uri: Uri): Boolean = true
 
-    override fun chapterUrl(uri: Uri): String? = "#/viewer/${uri.pathSegments[1]}"
+    override fun chapterUrl(uri: Uri): String? {
+        val id = uri.pathSegments.getOrNull(1) ?: return null
+        return "#/viewer/$id"
+    }
 
     override fun pageNumber(uri: Uri): Int? = null
 
     override suspend fun fetchMangaFromChapterUrl(uri: Uri): Triple<Chapter, Manga, List<SChapter>>? {
-        val url = chapterUrl(uri) ?: return null
+        val chapterId = uri.pathSegments.getOrNull(1) ?: return null
+        val url = "#/viewer/$chapterId"
         val request = GET(
-            chapterUrlTemplate.replace("##", uri.pathSegments[1]),
+            chapterUrlTemplate.replace("##", chapterId),
             delegate!!.headers,
             CacheControl.FORCE_NETWORK,
         )
