@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi
 
 import eu.kanade.tachiyomi.data.backup.create.creators.isSensitiveSourcePreferenceKey
+import eu.kanade.tachiyomi.data.backup.formatBackupExtensionReposPreview
+import eu.kanade.tachiyomi.data.backup.models.BackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.restore.isValidBackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.restore.restorers.isProtectedBackupPreferenceKey
 import eu.kanade.tachiyomi.data.backup.restore.restorers.isValidSourcePreferenceFileKey
@@ -125,5 +127,29 @@ class Slice108SecurityTest {
         assertNull(parseShizukuSessionId("Success [123; rm -rf /]"))
         assertNull(parseShizukuSessionId("Failure [INSTALL_FAILED_INTERNAL_ERROR]"))
         assertNull(parseShizukuSessionId("no brackets"))
+    }
+
+    @Test
+    fun formatBackupExtensionReposPreviewIncludesUrlsAndMissingFingerprintLabel() {
+        val validFp = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
+        val preview = formatBackupExtensionReposPreview(
+            repos = listOf(
+                BackupExtensionRepo(
+                    baseUrl = "https://example.com/repo",
+                    name = "Example Repo",
+                    signingKeyFingerprint = validFp,
+                ),
+                BackupExtensionRepo(
+                    baseUrl = "https://missing-key.example/repo",
+                    name = "  ",
+                    signingKeyFingerprint = "   ",
+                ),
+            ),
+            missingFingerprintLabel = "missing (will be skipped)",
+        )
+        assertTrue(preview.contains("- Example Repo (https://example.com/repo)"))
+        assertTrue(preview.contains("SHA-256: $validFp"))
+        assertTrue(preview.contains("- https://missing-key.example/repo"))
+        assertTrue(preview.contains("SHA-256: missing (will be skipped)"))
     }
 }

@@ -7,15 +7,21 @@ import android.net.Uri
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceScreen
+import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.textview.MaterialTextView
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
+import eu.kanade.tachiyomi.data.backup.formatBackupExtensionReposPreview
 import eu.kanade.tachiyomi.data.backup.create.BackupCreatorJob
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
@@ -34,6 +40,7 @@ import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.disableItems
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -358,15 +365,64 @@ class SettingsDataLegacyController : SettingsLegacyController() {
                 ) { "- $it" }
                 }"
             }
+            if (results.extensionRepos.isNotEmpty()) {
+                message += "\n\n${activity.getString(MR.strings.restore_extension_repos_list)}\n${
+                    formatBackupExtensionReposPreview(
+                        results.extensionRepos,
+                        activity.getString(MR.strings.restore_extension_repo_missing_fingerprint),
+                    )
+                }"
+            }
+
+            var restoreExtensionRepos = false
+            val container = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(24.dpToPx, 12.dpToPx, 24.dpToPx, 4.dpToPx)
+                addView(
+                    MaterialTextView(activity).apply {
+                        text = message
+                        TextViewCompat.setTextAppearance(
+                            this,
+                            com.google.android.material.R.style.TextAppearance_Material3_BodyMedium,
+                        )
+                    },
+                )
+                if (results.extensionRepos.isNotEmpty()) {
+                    addView(
+                        MaterialCheckBox(activity).apply {
+                            text = activity.getString(MR.strings.restore_extension_repos)
+                            isChecked = false
+                            minHeight = 48.dpToPx
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                            ).apply {
+                                topMargin = 12.dpToPx
+                            }
+                            setOnCheckedChangeListener { _, isChecked ->
+                                restoreExtensionRepos = isChecked
+                            }
+                        },
+                    )
+                }
+            }
+            val contentScrollView = ScrollView(activity).apply {
+                addView(container)
+            }
 
             activity.materialAlertDialog()
                 .setTitle(MR.strings.restore_backup)
-                .setMessage(message)
+                .setView(contentScrollView)
+                .setNegativeButton(AR.string.cancel, null)
                 .setPositiveButton(MR.strings.restore) { _, _ ->
                     val context = applicationContext
                     if (context != null) {
                         activity.toast(MR.strings.restoring_backup)
-                        BackupRestoreJob.start(context, uri)
+                        BackupRestoreJob.start(
+                            context,
+                            uri,
+                            restoreExtensionRepos = restoreExtensionRepos && results.extensionRepos.isNotEmpty(),
+                        )
                     }
                 }.show()
         } catch (e: Exception) {

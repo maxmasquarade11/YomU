@@ -3,8 +3,13 @@ package yokai.presentation.settings.screen.data
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,10 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.hippo.unifile.UniFile
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator.Results
+import eu.kanade.tachiyomi.data.backup.formatBackupExtensionReposPreview
 import eu.kanade.tachiyomi.data.backup.create.BackupCreatorJob
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
@@ -35,6 +43,7 @@ fun RestoreBackup(
 ) {
     val (results, e) = pair
     if (results != null) {
+        var restoreExtensionRepos by remember(uri) { mutableStateOf(false) }
         var message = stringResource(MR.strings.restore_content_full)
         if (results.missingSources.isNotEmpty()) {
             message += "\n\n${stringResource(MR.strings.restore_missing_sources)}\n${
@@ -50,6 +59,14 @@ fun RestoreBackup(
                 ) { "- $it" }
             }"
         }
+        if (results.extensionRepos.isNotEmpty()) {
+            message += "\n\n${stringResource(MR.strings.restore_extension_repos_list)}\n${
+                formatBackupExtensionReposPreview(
+                    results.extensionRepos,
+                    stringResource(MR.strings.restore_extension_repo_missing_fingerprint),
+                )
+            }"
+        }
 
         AlertDialog(
             onDismissRequest = onDismissRequest,
@@ -57,7 +74,11 @@ fun RestoreBackup(
                 TextButton(
                     onClick = {
                         context.toast(MR.strings.restoring_backup)
-                        BackupRestoreJob.start(context, uri)
+                        BackupRestoreJob.start(
+                            context,
+                            uri,
+                            restoreExtensionRepos = restoreExtensionRepos && results.extensionRepos.isNotEmpty(),
+                        )
                         onDismissRequest()
                     },
                 ) {
@@ -70,7 +91,19 @@ fun RestoreBackup(
                 }
             },
             title = { Text(text = stringResource(MR.strings.restore_backup)) },
-            text = { Text(text = message) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text = message)
+                    if (results.extensionRepos.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LabeledCheckbox(
+                            label = stringResource(MR.strings.restore_extension_repos),
+                            checked = restoreExtensionRepos,
+                            onCheckedChange = { restoreExtensionRepos = it },
+                        )
+                    }
+                }
+            },
         )
     } else {
         AlertDialog(

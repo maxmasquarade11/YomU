@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.backup
 
 import android.content.Context
 import android.net.Uri
+import eu.kanade.tachiyomi.data.backup.models.BackupExtensionRepo
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.BackupUtil
@@ -45,8 +46,25 @@ class BackupFileValidator(
             .map { context.getString(it.nameRes()) }
             .sorted()
 
-        return Results(missingSources, missingTrackers)
+        return Results(missingSources, missingTrackers, backup.backupExtensionRepo)
     }
 
-    data class Results(val missingSources: List<String>, val missingTrackers: List<String>)
+    data class Results(
+        val missingSources: List<String>,
+        val missingTrackers: List<String>,
+        val extensionRepos: List<BackupExtensionRepo> = emptyList(),
+    )
+}
+
+internal fun formatBackupExtensionReposPreview(
+    repos: List<BackupExtensionRepo>,
+    missingFingerprintLabel: String,
+): String {
+    return repos.joinToString("\n") { repo ->
+        val title = repo.name.trim().takeIf { it.isNotEmpty() }
+        val url = repo.baseUrl.trim()
+        val header = if (title != null) "- $title ($url)" else "- $url"
+        val fingerprint = repo.signingKeyFingerprint.trim().ifEmpty { missingFingerprintLabel }
+        "$header\n  SHA-256: $fingerprint"
+    }
 }
