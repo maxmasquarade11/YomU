@@ -33,6 +33,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
@@ -355,7 +356,7 @@ class RecentsPresenter(
                     }
             }
         }
-        ensureActive()
+        currentCoroutineContext().ensureActive()
         if (customViewType == null && generation != requestGeneration.get()) return
         val extraChapterCount = cReading.sumOf { it.extraChapters.size }
         if (cReading.size + extraChapterCount + extraCount < ENDLESS_LIMIT) {
@@ -499,7 +500,7 @@ class RecentsPresenter(
             return
         }
         if (limit == -1) {
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (customViewType == null && generation != requestGeneration.get()) return
             setDownloadedChapters(recentItems)
             if (customViewType == null && !updatePageCount && oldQuery.isEmpty() && generation == requestGeneration.get()) {
