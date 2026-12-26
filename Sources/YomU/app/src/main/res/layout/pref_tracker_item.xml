@@ -12,7 +12,8 @@
         android:id="@+id/logo_container"
         android:layout_width="36dp"
         android:layout_height="36dp"
-        app:cardBackgroundColor="#2E51A2"
+        app:cardBackgroundColor="?attr/colorSurfaceVariant"
+        tools:cardBackgroundColor="#2E51A2"
         android:layout_gravity="center"
         app:strokeWidth="0dp"
         app:cardElevation="0dp"
@@ -47,7 +48,7 @@
         android:layout_height="32dp"
         android:layout_gravity="center_vertical"
         android:padding="4dp"
-        app:tint="#FF4CAF50"
+        app:tint="@color/download"
         android:contentDescription="@string/successfully_logged_in"
         android:src="@drawable/ic_done_24dp" />
 

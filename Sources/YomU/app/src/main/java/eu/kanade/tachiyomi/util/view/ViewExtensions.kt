@@ -141,9 +141,13 @@ fun View.snack(
             snack.view.findViewById(com.google.android.material.R.id.snackbar_text)
         val button: Button? =
             snack.view.findViewById(com.google.android.material.R.id.snackbar_action)
-        textView.setTextColor(Color.WHITE)
-        button?.setTextColor(Color.WHITE)
-        snack.view.backgroundTintList = ColorStateList.valueOf(Color.DKGRAY)
+        textView.setTextColor(
+            context.getResourceColor(com.google.android.material.R.attr.colorOnSurface),
+        )
+        button?.setTextColor(context.getResourceColor(R.attr.colorSecondary))
+        snack.view.backgroundTintList = ColorStateList.valueOf(
+            context.getResourceColor(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+        )
     }
     snack.show()
     return snack

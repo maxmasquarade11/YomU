@@ -22,8 +22,7 @@
         android:paddingEnd="16dp"
         android:ellipsize="end"
         android:textColor="?attr/colorOnBackground"
-        android:textSize="13sp"
-        android:tint="@color/md_white_1000_54" />
+        android:textSize="13sp" />
 
     <ImageView
         android:id="@+id/menu_end_item"

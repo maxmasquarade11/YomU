@@ -1645,7 +1645,16 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             if (hasQueue) {
                 val badge = nav.getOrCreateBadge(R.id.nav_recents)
                 badge.updateQueueSize(queueSize)
-                badge.backgroundColor = if (downloading) getResourceColor(R.attr.colorError) else Color.GRAY
+                badge.backgroundColor = if (downloading) {
+                    getResourceColor(R.attr.colorError)
+                } else {
+                    getResourceColor(com.google.android.material.R.attr.colorSurfaceVariant)
+                }
+                badge.badgeTextColor = if (downloading) {
+                    getResourceColor(com.google.android.material.R.attr.colorOnError)
+                } else {
+                    getResourceColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+                }
                 showDLQueueTutorial()
             } else {
                 nav.removeBadge(R.id.nav_recents)

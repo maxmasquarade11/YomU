@@ -1,10 +1,12 @@
 package eu.kanade.tachiyomi.ui.more.stats.details
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import co.touchlab.kermit.Logger
 import com.github.mikephil.charting.charts.BarChart
@@ -206,9 +208,16 @@ class StatsDetailsChartLayout @JvmOverloads constructor(
         if (lineEntries.isNullOrEmpty()) return
 
         val lineDataSet = LineDataSet(lineEntries, "Start Year Distribution")
+        val accentColor = context.getResourceColor(R.attr.colorSecondary)
         lineDataSet.color = context.getResourceColor(R.attr.colorOnBackground)
         lineDataSet.setDrawFilled(true)
-        lineDataSet.fillDrawable = ContextCompat.getDrawable(context, R.drawable.line_chart_fill)
+        lineDataSet.fillDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(accentColor, 128),
+                ColorUtils.setAlphaComponent(accentColor, 0),
+            ),
+        )
         setupLineChart(lineDataSet)
     }
 

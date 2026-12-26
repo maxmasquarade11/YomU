@@ -34,6 +34,7 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
         ContextCompat.getColor(context, R.color.material_on_surface_disabled)
     }
     private val downloadedTextColor = context.getResourceColor(R.attr.background)
+    private val checkedIconColor = context.getResourceColor(R.attr.colorOnSecondary)
     private val errorColor by lazy { ContextCompat.getColor(context, R.color.md_red_500) }
     private val filledCircle by lazy {
         ContextCompat.getDrawable(context, R.drawable.filled_circle)?.mutate()
@@ -83,7 +84,7 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
                 binding.downloadProgressIndeterminate.isVisible = false
                 binding.downloadBorder.setImageDrawable(filledCircle)
                 binding.downloadBorder.drawable.setTint(activeColor)
-                binding.downloadIcon.drawable.setTint(Color.WHITE)
+                binding.downloadIcon.drawable.setTint(checkedIconColor)
             }
             Download.State.NOT_DOWNLOADED -> {
                 binding.downloadBorder.isVisible = true
