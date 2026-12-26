@@ -564,21 +564,24 @@ class MangaDetailsController :
                         animator.animatedValue as Float,
                     ),
                 )
-                activity.window?.statusBarColor = if (toolbarIsColored) {
-                    ColorUtils.blendARGB(
-                        topColor,
-                        scrollingStatusColor,
-                        animator.animatedValue as Float,
-                    )
-                } else {
-                    Color.TRANSPARENT
-                }
+                setStatusBarColor(
+                    if (toolbarIsColored) {
+                        ColorUtils.blendARGB(
+                            topColor,
+                            scrollingStatusColor,
+                            animator.animatedValue as Float,
+                        )
+                    } else {
+                        Color.TRANSPARENT
+                    },
+                )
             }
             cA.start()
         } else {
             activityBinding?.appBar?.setBackgroundColor(if (toolbarIsColored) scrollingColor else topColor)
-            activity.window?.statusBarColor =
-                if (toolbarIsColored) scrollingStatusColor else topColor
+            setStatusBarColor(
+                if (toolbarIsColored) scrollingStatusColor else topColor,
+            )
         }
     }
 
@@ -639,12 +642,20 @@ class MangaDetailsController :
         view.context.imageLoader.enqueue(request)
     }
 
+    private fun setStatusBarColor(@ColorInt color: Int) {
+        (activity as? MainActivity)?.updateStatusBarColor(color)
+            ?: run {
+                @Suppress("DEPRECATION")
+                activity?.window?.statusBarColor = color
+            }
+    }
+
     private fun setStatusBarAndToolbar() {
         val topColor = Color.TRANSPARENT
-        val scrollingColor = headerColor ?: activity!!.getResourceColor(R.attr.colorPrimaryVariant)
+        val scrollingColor = headerColor ?: activity?.getResourceColor(R.attr.colorPrimaryVariant) ?: Color.BLACK
         val scrollingStatusColor =
             ColorUtils.setAlphaComponent(scrollingColor, (0.87f * 255).roundToInt())
-        activity?.window?.statusBarColor = if (toolbarIsColored) scrollingStatusColor else topColor
+        setStatusBarColor(if (toolbarIsColored) scrollingStatusColor else topColor)
         activityBinding?.appBar?.setBackgroundColor(
             if (toolbarIsColored) scrollingColor else topColor,
         )
@@ -725,9 +736,11 @@ class MangaDetailsController :
                 if (router.backstack.last().controller !is FloatingSearchInterface) {
                     activityBinding?.appBar?.setBackgroundColor(colorSurface)
                 }
-                activity?.window?.statusBarColor = activity?.getResourceColor(
-                    AR.attr.statusBarColor,
-                ) ?: colorSurface
+                setStatusBarColor(
+                    activity?.getResourceColor(
+                        AR.attr.statusBarColor,
+                    ) ?: colorSurface,
+                )
             }
         }
     }

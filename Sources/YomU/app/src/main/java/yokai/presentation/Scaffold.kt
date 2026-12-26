@@ -49,7 +49,12 @@ fun YokaiScaffold(
     SideEffect {
         val activity  = view.context as Activity
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            activity.window.statusBarColor = color.toArgb()
+            val statusColor = color.toArgb()
+            (activity as? eu.kanade.tachiyomi.ui.main.MainActivity)?.updateStatusBarColor(statusColor)
+                ?: run {
+                    @Suppress("DEPRECATION")
+                    activity.window.statusBarColor = statusColor
+                }
             WindowInsetsControllerCompat(activity.window, view).isAppearanceLightStatusBars = useDarkIcons
         }
     }

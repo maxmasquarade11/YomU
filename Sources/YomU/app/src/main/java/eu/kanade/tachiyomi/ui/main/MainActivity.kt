@@ -33,6 +33,7 @@ import android.view.animation.DecelerateInterpolator
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.ColorInt
 import androidx.annotation.IdRes
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.view.menu.ActionMenuItemView
@@ -497,6 +498,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         supportActionBar?.setDisplayShowCustomEnabled(true)
 
         setNavBarColor(content.rootWindowInsetsCompat)
+        updateStatusBarColor(getResourceColor(R.attr.colorSurface))
         binding.appBar.mainActivity = this
         nav.isVisible = false
         content.doOnApplyWindowInsetsCompat { v, insets, _ ->
@@ -516,6 +518,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             binding.appBar.updatePadding(
                 top = systemInsets.top,
             )
+            binding.statusBarScrim.isVisible = systemInsets.top > 0
+            binding.statusBarScrim.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = systemInsets.top
+            }
             binding.bottomNav?.updatePadding(
                 bottom = systemInsets.bottom,
             )
@@ -928,8 +934,16 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
     }
 
+    fun updateStatusBarColor(@ColorInt color: Int) {
+        @Suppress("DEPRECATION")
+        window?.statusBarColor = color
+        if (::binding.isInitialized) {
+            binding.statusBarScrim.setBackgroundColor(color)
+        }
+    }
+
     override fun startSupportActionMode(callback: ActionMode.Callback): ActionMode? {
-        window?.statusBarColor = getResourceColor(R.attr.colorPrimaryVariant)
+        updateStatusBarColor(getResourceColor(R.attr.colorPrimaryVariant))
         actionMode = super.startSupportActionMode(callback)
         reEnableBackPressedCallBack()
         return actionMode
@@ -948,21 +962,23 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             delay(duration.toLong())
             delay(100)
             if (Color.alpha(window?.statusBarColor ?: Color.BLACK) >= 255) {
-                window?.statusBarColor =
+                updateStatusBarColor(
                     getResourceColor(
                         AR.attr.statusBarColor,
-                    )
+                    ),
+                )
             }
         }
         super.onSupportActionModeFinished(mode)
     }
 
     fun setStatusBarColorTransparent(show: Boolean) {
-        window?.statusBarColor = if (show) {
-            ColorUtils.setAlphaComponent(window?.statusBarColor ?: Color.TRANSPARENT, 0)
+        val color = if (show) {
+            Color.TRANSPARENT
         } else {
             getResourceColor(R.attr.colorSurface)
         }
+        updateStatusBarColor(color)
     }
 
     private fun setExtensionsBadge() {
