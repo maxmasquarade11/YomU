@@ -205,7 +205,13 @@ class MangaDetailsPresenter(
         val controller = view ?: return
 
         isLockedFromSearch = controller.shouldLockIfNeeded && SecureActivityDelegate.shouldBeLocked()
-        if (!::manga.isInitialized) runBlocking { refreshMangaFromDb() }
+        if (!::manga.isInitialized) {
+            val loaded = runBlocking { refreshMangaFromDb() }
+            if (loaded == null) {
+                controller.router.popCurrentController()
+                return
+            }
+        }
         syncData()
 
         registerViewJob(
@@ -448,8 +454,8 @@ class MangaDetailsPresenter(
         }
     }
 
-    suspend fun refreshMangaFromDb(): Manga {
-        val dbManga = getManga.awaitById(mangaId)!!
+    suspend fun refreshMangaFromDb(): Manga? {
+        val dbManga = getManga.awaitById(mangaId) ?: return null
         setCurrentManga(dbManga)
         return dbManga
     }

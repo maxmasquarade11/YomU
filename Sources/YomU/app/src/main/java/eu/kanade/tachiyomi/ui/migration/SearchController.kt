@@ -51,7 +51,15 @@ class SearchController(
         bundle.getLongArray(SOURCES) ?: LongArray(0),
     )
 
-    override val presenter = SearchPresenter(initialQuery, manga!!, sources = sources)
+    override val presenter = SearchPresenter(initialQuery, manga, sources = sources)
+
+    override fun onViewCreated(view: android.view.View) {
+        if (manga == null) {
+            router.popCurrentController()
+            return
+        }
+        super.onViewCreated(view)
+    }
 
     override fun onMangaClick(manga: Manga) {
         if (targetController is MigrationListController) {

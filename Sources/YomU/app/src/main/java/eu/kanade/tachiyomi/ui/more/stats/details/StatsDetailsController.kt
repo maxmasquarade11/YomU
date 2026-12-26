@@ -79,8 +79,8 @@ class StatsDetailsController :
     private val concatAdapter: ConcatAdapter? get() = binding.statsRecyclerView.adapter as? ConcatAdapter
     private val statsAdapter: StatsDetailsAdapter?
         get() = concatAdapter?.adapters?.last() as? StatsDetailsAdapter
-    lateinit var searchView: SearchView
-    lateinit var searchItem: MenuItem
+    private var searchView: SearchView? = null
+    private var searchItem: MenuItem? = null
 
     private val defaultStat = Stats.SERIES_TYPE
     private val defaultSort = StatsSort.COUNT_DESC
@@ -123,14 +123,14 @@ class StatsDetailsController :
             statsClearButtonContainer.compatToolTipText = activity?.getString(MR.strings.clear_filters)
             statsClearButtonContainer.setOnClickListener {
                 resetFilters()
-                searchView.clearFocus()
-                searchItem.collapseActionView()
+                searchView?.clearFocus()
+                searchItem?.collapseActionView()
                 resetAndSetup(keepAdapter = true)
                 initializeChips()
             }
 
             chipStat.setOnClickListener {
-                searchView.clearFocus()
+                searchView?.clearFocus()
                 activity?.materialAlertDialog()
                     ?.setTitle(MR.strings.stat)
                     ?.setSingleChoiceItems(
@@ -144,7 +144,7 @@ class StatsDetailsController :
                         chipStat.setColors((presenter.selectedStat != defaultStat).toInt())
 
                         dialog.dismiss()
-                        searchItem.collapseActionView()
+                        searchItem?.collapseActionView()
                         resetAndSetup()
                         highlightedBar = null
                         highlightedDay = null
@@ -338,19 +338,21 @@ class StatsDetailsController :
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.stats_bar, menu)
-        searchItem = menu.findItem(R.id.action_search)
-        searchView = searchItem.actionView as SearchView
-        searchView.queryHint = activity?.getString(MR.strings.search_, activity?.getString(MR.strings.statistics)?.lowercase(Locale.ROOT) ?: "")
-        if (query.isNotBlank() && (!searchItem.isActionViewExpanded || searchView.query != query)) {
-            searchItem.expandActionView()
-            setSearchViewListener(searchView)
-            searchView.setQuery(query, true)
-            searchView.clearFocus()
+        val item = menu.findItem(R.id.action_search)
+        val view = item?.actionView as? SearchView
+        searchItem = item
+        searchView = view
+        view?.queryHint = activity?.getString(MR.strings.search_, activity?.getString(MR.strings.statistics)?.lowercase(Locale.ROOT) ?: "")
+        if (query.isNotBlank() && item != null && (!item.isActionViewExpanded || view?.query != query)) {
+            item.expandActionView()
+            setSearchViewListener(view)
+            view?.setQuery(query, true)
+            view?.clearFocus()
         } else {
-            setSearchViewListener(searchView)
+            setSearchViewListener(view)
         }
 
-        searchItem.fixExpand(onExpand = { invalidateMenuOnExpand() })
+        item?.fixExpand(onExpand = { invalidateMenuOnExpand() })
     }
 
     /**
@@ -388,9 +390,9 @@ class StatsDetailsController :
                 else -> it.toString()
             }
         }.toTypedArray()
-        searchView.clearFocus()
-        activity!!.materialAlertDialog()
-            .setTitle(resourceId)
+        searchView?.clearFocus()
+        activity?.materialAlertDialog()
+            ?.setTitle(resourceId)
             .setMultiChoiceItems(
                 items,
                 statsList.map { it in selectedValues }.toBooleanArray(),
@@ -780,9 +782,9 @@ class StatsDetailsController :
     }
 
     override fun onSortClicked(binding: StatsDetailsChartBinding?) {
-        searchView.clearFocus()
-        activity!!.materialAlertDialog()
-            .setTitle(MR.strings.sort_by)
+        searchView?.clearFocus()
+        activity?.materialAlertDialog()
+            ?.setTitle(MR.strings.sort_by)
             .setSingleChoiceItems(
                 presenter.getSortDataArray(),
                 StatsSort.entries.indexOf(presenter.selectedStatsSort),

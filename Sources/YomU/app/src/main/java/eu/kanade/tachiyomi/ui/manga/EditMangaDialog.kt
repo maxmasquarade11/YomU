@@ -50,7 +50,7 @@ import android.R as AR
 
 class EditMangaDialog : DialogController {
 
-    private val manga: Manga
+    private val manga: Manga?
 
     private var customCoverUri: Uri? = null
 
@@ -74,12 +74,18 @@ class EditMangaDialog : DialogController {
 
     @Suppress("unused")
     constructor(bundle: Bundle) : super(bundle) {
-        manga = runBlocking { Injekt.get<GetManga>().awaitById(bundle.getLong(KEY_MANGA))!! }
+        manga = runBlocking { Injekt.get<GetManga>().awaitById(bundle.getLong(KEY_MANGA)) }
     }
 
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
-        binding = EditMangaDialogBinding.inflate(activity!!.layoutInflater)
-        val dialog = activity!!.materialAlertDialog().apply {
+        val currentActivity = activity ?: return super.onCreateDialog(savedViewState)
+        if (manga == null) {
+            return currentActivity.materialAlertDialog().setNegativeButton(AR.string.cancel, null).create().also {
+                it.setOnShowListener { dialog -> dialog.dismiss() }
+            }
+        }
+        binding = EditMangaDialogBinding.inflate(currentActivity.layoutInflater)
+        val dialog = currentActivity.materialAlertDialog().apply {
             setView(binding.root)
             setNegativeButton(AR.string.cancel, null)
             setPositiveButton(MR.strings.save) { _, _ -> onPositiveButtonClick() }
@@ -98,6 +104,7 @@ class EditMangaDialog : DialogController {
     }
 
     fun onViewCreated() {
+        val manga = this.manga ?: return
         val context = binding.root.context
 
         binding.mangaCover.loadManga(manga)
@@ -233,6 +240,7 @@ class EditMangaDialog : DialogController {
     }
 
     private fun addTags(textCanBeBlank: Boolean = false) {
+        val manga = this.manga ?: return
         if ((textCanBeBlank || !binding.addTagEditText.text.isNullOrBlank()) &&
             binding.addTagEditText.isVisible
         ) {
@@ -275,6 +283,7 @@ class EditMangaDialog : DialogController {
     }
 
     private fun setGenreTags(genres: List<String>) {
+        val manga = this.manga ?: return
         with(binding.mangaGenresTags) {
             val addTagChip = binding.addTagChip
             val addTagEditText = binding.addTagEditText
@@ -349,6 +358,7 @@ class EditMangaDialog : DialogController {
             .toTypedArray()
 
     private fun resetTags() {
+        val manga = this.manga ?: return
         if (manga.genre.isNullOrBlank() || manga.isLocal()) {
             setGenreTags(emptyList())
         } else {
