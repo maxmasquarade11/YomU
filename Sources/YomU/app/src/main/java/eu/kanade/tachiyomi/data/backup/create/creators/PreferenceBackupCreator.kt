@@ -74,10 +74,12 @@ class PreferenceBackupCreator(
         }
 }
 
+private val CAMEL_CASE_BOUNDARY_REGEX = Regex("([a-z0-9])([A-Z])")
 private val SENSITIVE_SOURCE_PREF_REGEX = Regex(
     "(^|[^a-z])(password|passwd|token|cookie|secret|api_?key|auth|oauth|authorization|session|bearer|jwt|credential|private_?key|access_?key)([^a-z]|$)",
 )
 
 internal fun isSensitiveSourcePreferenceKey(key: String): Boolean {
-    return SENSITIVE_SOURCE_PREF_REGEX.containsMatchIn(key.lowercase(Locale.ROOT))
+    val normalized = CAMEL_CASE_BOUNDARY_REGEX.replace(key, "$1_$2").lowercase(Locale.ROOT)
+    return SENSITIVE_SOURCE_PREF_REGEX.containsMatchIn(normalized)
 }
