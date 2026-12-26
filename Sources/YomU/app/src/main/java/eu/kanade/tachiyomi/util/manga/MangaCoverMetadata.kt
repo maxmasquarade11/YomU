@@ -167,9 +167,11 @@ object MangaCoverMetadata {
         return coverColorMap[mangaId]
     }
 
-    fun getRatio(manga: Manga): Float? {
+    fun getRatio(manga: Manga): Float? = getRatio(manga.id)
+
+    fun getRatio(mangaId: Long?): Float? {
         ensureLoaded()
-        return coverRatioMap[manga.id]
+        return coverRatioMap[mangaId]
     }
 
     fun setVibrantColor(mangaId: Long?, @ColorInt color: Int?) {
