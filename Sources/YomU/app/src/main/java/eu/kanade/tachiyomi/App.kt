@@ -59,6 +59,7 @@ import eu.kanade.tachiyomi.util.system.notification
 import eu.kanade.tachiyomi.util.system.setToDefault
 import java.security.Security
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.conscrypt.Conscrypt
@@ -153,7 +154,9 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
         // Off the main thread: parses one preference entry per library manga. Every accessor
         // calls ensureLoaded() as its first step, so nothing can observe a partially filled map.
         MangaCoverMetadata.loadAsync()
+        AppCompatDelegate.setDefaultNightMode(preferences.nightMode().get())
         preferences.nightMode().changes()
+            .drop(1)
             .onEach { AppCompatDelegate.setDefaultNightMode(it) }
             .launchIn(scope)
 

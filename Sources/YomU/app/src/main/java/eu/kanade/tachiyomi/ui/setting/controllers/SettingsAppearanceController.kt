@@ -97,7 +97,7 @@ class SettingsAppearanceController : SettingsLegacyController() {
                     if (context.isInNightMode()) {
                         activity?.recreate()
                     } else {
-                        themePreference?.fastAdapterDark?.notifyDataSetChanged()
+                        view?.post { themePreference?.fastAdapterDark?.notifyDataSetChanged() }
                     }
                     true
                 }

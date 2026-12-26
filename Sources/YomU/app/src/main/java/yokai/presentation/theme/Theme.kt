@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.materialkolor.PaletteStyle
@@ -62,8 +63,44 @@ internal fun Context.buildYokaiColorScheme(
     )
     val onSurface = resolveThemeColor(com.google.android.material.R.attr.colorOnSurface, onBackground.toArgb())
     val onPrimary = resolveThemeColor(com.google.android.material.R.attr.colorOnPrimary, baseScheme.onPrimary.toArgb())
+    val primaryContainer = resolveThemeColor(
+        com.google.android.material.R.attr.colorPrimaryContainer,
+        baseScheme.primaryContainer.toArgb(),
+    )
+    val onPrimaryContainer = resolveThemeColor(
+        com.google.android.material.R.attr.colorOnPrimaryContainer,
+        baseScheme.onPrimaryContainer.toArgb(),
+    )
     val onSecondary = resolveThemeColor(com.google.android.material.R.attr.colorOnSecondary, baseScheme.onSecondary.toArgb())
+    val secondaryContainer = resolveThemeColor(
+        com.google.android.material.R.attr.colorSecondaryContainer,
+        baseScheme.secondaryContainer.toArgb(),
+    )
+    val onSecondaryContainer = resolveThemeColor(
+        com.google.android.material.R.attr.colorOnSecondaryContainer,
+        baseScheme.onSecondaryContainer.toArgb(),
+    )
     val onTertiary = resolveThemeColor(com.google.android.material.R.attr.colorOnTertiary, baseScheme.onTertiary.toArgb())
+    val tertiaryContainer = resolveThemeColor(
+        com.google.android.material.R.attr.colorTertiaryContainer,
+        baseScheme.tertiaryContainer.toArgb(),
+    )
+    val onTertiaryContainer = resolveThemeColor(
+        com.google.android.material.R.attr.colorOnTertiaryContainer,
+        baseScheme.onTertiaryContainer.toArgb(),
+    )
+    val surfaceVariant = resolveThemeColor(
+        com.google.android.material.R.attr.colorSurfaceVariant,
+        baseScheme.surfaceVariant.toArgb(),
+    )
+    val onSurfaceVariant = resolveThemeColor(
+        com.google.android.material.R.attr.colorOnSurfaceVariant,
+        baseScheme.onSurfaceVariant.toArgb(),
+    )
+    val outline = resolveThemeColor(
+        com.google.android.material.R.attr.colorOutline,
+        baseScheme.outline.toArgb(),
+    )
     val surfaceContainerLowest = resolveThemeColor(
         com.google.android.material.R.attr.colorSurfaceContainerLowest,
         baseScheme.surfaceContainerLowest.toArgb(),
@@ -92,14 +129,23 @@ internal fun Context.buildYokaiColorScheme(
     return baseScheme.copy(
         primary = primary,
         onPrimary = onPrimary,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
         secondary = secondary,
         onSecondary = onSecondary,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
         tertiary = tertiary,
         onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
         background = if (isAmoled) Color.Black else background,
         surface = if (isAmoled) Color.Black else surface,
         onBackground = onBackground,
         onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = onSurfaceVariant,
+        outline = outline,
         surfaceContainerLowest = surfaceContainerLowest,
         surfaceContainerLow = surfaceContainerLow,
         surfaceContainer = surfaceContainer,
@@ -112,10 +158,11 @@ internal fun Context.buildYokaiColorScheme(
 @Composable
 fun YokaiTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val isDark = context.isInNightMode()
-    val isAmoled = remember(context, isDark) { ThemeUtil.isPitchBlack(context) }
+    val isAmoled = remember(context, configuration, isDark) { ThemeUtil.isPitchBlack(context) }
 
-    val colorScheme = remember(context, isDark, isAmoled) {
+    val colorScheme = remember(context, configuration, isDark, isAmoled) {
         context.buildYokaiColorScheme(isDark = isDark, isAmoled = isAmoled)
     }
     MaterialExpressiveTheme(

@@ -124,6 +124,7 @@
         <item name="colorSurfaceContainer">#0D0D10</item>
         <item name="colorSurfaceContainerHigh">#121215</item>
         <item name="colorSurfaceContainerHighest">#18181C</item>
+        <item name="colorSurfaceVariant">#121215</item>
         <item name="colorOutlineVariant">#1EFFFFFF</item>
     </style>
 

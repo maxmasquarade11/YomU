@@ -244,6 +244,9 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                 configuration.uiMode = if (item.isDarkTheme) UI_MODE_NIGHT_YES else UI_MODE_NIGHT_NO
                 val themeContext = context.createConfigurationContext(configuration)
                 themeContext.setTheme(item.theme.styleRes)
+                if (item.isDarkTheme && preferences.themeDarkAmoled().get()) {
+                    themeContext.theme.applyStyle(R.style.ThemeOverlay_Tachiyomi_Amoled, true)
+                }
                 val primaryText = themeContext.getResourceColor(AR.attr.textColorPrimary)
                 val secondaryText = themeContext.getResourceColor(AR.attr.textColorSecondary)
                 val background = themeContext.getResourceColor(R.attr.background)
@@ -267,9 +270,6 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                 binding.themeItem3.imageTintList =
                     ColorStateList.valueOf(inactiveTab)
                 binding.themeLayout.setBackgroundColor(background)
-                if (item.isDarkTheme && preferences.themeDarkAmoled().get()) {
-                    binding.themeLayout.setBackgroundColor(Color.BLACK)
-                }
             }
 
             override fun unbindView(item: ThemeItem) {

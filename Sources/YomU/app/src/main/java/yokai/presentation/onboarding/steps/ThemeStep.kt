@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.appDelegateNightMode
+import eu.kanade.tachiyomi.util.system.isInNightMode
 import uy.kohesive.injekt.injectLazy
 import yokai.presentation.component.ThemeItem
 import yokai.presentation.theme.Size
@@ -192,6 +193,7 @@ internal class ThemeStep : OnboardingStep {
         followingSystemTheme: Boolean,
         isDarkTheme: Boolean
     ) {
+        val previousNightMode = preferences.nightMode().get()
         val nightMode =
             when (isDarkTheme) {
                 true -> {
@@ -204,12 +206,19 @@ internal class ThemeStep : OnboardingStep {
                 }
             }
 
-        if (followingSystemTheme && isSelected) {
+        val nightModeChanged = if (followingSystemTheme && isSelected) {
             preferences.nightMode().set(nightMode)
+            previousNightMode != nightMode
         } else if (!followingSystemTheme) {
             preferences.nightMode().set(nightMode)
+            previousNightMode != nightMode
+        } else {
+            false
         }
 
-        (context as? Activity)?.let { activity -> ActivityCompat.recreate(activity) }
+        val currentUiMatchesSelection = context.isInNightMode() == isDarkTheme
+        if (nightModeChanged || currentUiMatchesSelection) {
+            (context as? Activity)?.let { activity -> ActivityCompat.recreate(activity) }
+        }
     }
 }
