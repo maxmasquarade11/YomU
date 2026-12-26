@@ -71,6 +71,20 @@ class ExtensionManager(
     private val _installedExtensionsFlow = MutableStateFlow(emptyList<Extension.Installed>())
     val installedExtensionsFlow = _installedExtensionsFlow.asStateFlow()
 
+    @Volatile
+    private var installedBySourceId: Map<Long, Extension.Installed> = emptyMap()
+
+    private fun setInstalledExtensions(extensions: List<Extension.Installed>) {
+        val bySource = HashMap<Long, Extension.Installed>(extensions.size * 2)
+        for (extension in extensions) {
+            for (source in extension.sources) {
+                bySource[source.id] = extension
+            }
+        }
+        installedBySourceId = bySource
+        _installedExtensionsFlow.value = extensions
+    }
+
     private var subLanguagesEnabledOnFirstRun = preferences.enabledLanguages().isSet()
 
     fun getAppIconForSource(source: Source): Drawable? {
@@ -78,18 +92,16 @@ class ExtensionManager(
     }
 
     private fun getAppIconForSource(sourceId: Long): Drawable? {
-        val pkgName = _installedExtensionsFlow.value
-            .find { ext -> ext.sources.any { it.id == sourceId } }?.pkgName
-        return if (pkgName != null) {
-            try {
-                return iconMap.getOrPut(pkgName) {
-                    ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)!!.applicationInfo!!
-                        .loadIcon(context.packageManager)
-                }
-            } catch (e: Exception) {
-                null
+        val ext = installedBySourceId[sourceId] ?: return null
+        ext.icon?.let { return it }
+        return try {
+            iconMap.getOrPut(ext.pkgName) {
+                ExtensionLoader.getExtensionPackageInfoFromPkgName(context, ext.pkgName)
+                    ?.applicationInfo
+                    ?.loadIcon(context.packageManager)
+                    ?: return null
             }
-        } else {
+        } catch (e: Exception) {
             null
         }
     }
@@ -117,9 +129,11 @@ class ExtensionManager(
     private fun initExtensions() {
         val extensions = ExtensionLoader.loadExtensions(context)
 
-        _installedExtensionsFlow.value = extensions
-            .filterIsInstance<LoadResult.Success>()
-            .map { it.extension }
+        setInstalledExtensions(
+            extensions
+                .filterIsInstance<LoadResult.Success>()
+                .map { it.extension },
+        )
 
         _untrustedExtensionsFlow.value = extensions
             .filterIsInstance<LoadResult.Untrusted>()
@@ -241,7 +255,7 @@ class ExtensionManager(
             }
         }
         if (changed) {
-            _installedExtensionsFlow.value = mutInstalledExtensions
+            setInstalledExtensions(mutInstalledExtensions)
         }
         refreshUpdateCount()
     }
@@ -377,7 +391,7 @@ class ExtensionManager(
      * @param extension The extension to be registered.
      */
     private fun registerNewExtension(extension: Extension.Installed) {
-        _installedExtensionsFlow.value += extension
+        setInstalledExtensions(_installedExtensionsFlow.value + extension)
         emitToInstaller(
             "Finished/${extension.pkgName}",
             ExtensionIntallInfo(InstallStep.Installed, null),
@@ -391,13 +405,14 @@ class ExtensionManager(
      * @param extension The extension to be registered.
      */
     private fun registerUpdatedExtension(extension: Extension.Installed) {
+        iconMap.remove(extension.pkgName)
         val mutInstalledExtensions = _installedExtensionsFlow.value.toMutableList()
         val oldExtension = mutInstalledExtensions.find { it.pkgName == extension.pkgName }
         if (oldExtension != null) {
             mutInstalledExtensions -= oldExtension
         }
         mutInstalledExtensions += extension
-        _installedExtensionsFlow.value = mutInstalledExtensions
+        setInstalledExtensions(mutInstalledExtensions)
         emitToInstaller(
             "Finished/${extension.pkgName}",
             ExtensionIntallInfo(InstallStep.Installed, null),
@@ -414,9 +429,10 @@ class ExtensionManager(
      * @param pkgName The package name of the uninstalled application.
      */
     private fun unregisterExtension(pkgName: String) {
+        iconMap.remove(pkgName)
         val installedExtension = installedExtensionsFlow.value.find { it.pkgName == pkgName }
         if (installedExtension != null) {
-            _installedExtensionsFlow.value -= installedExtension
+            setInstalledExtensions(_installedExtensionsFlow.value - installedExtension)
         }
         val untrustedExtension = untrustedExtensionsFlow.value.find { it.pkgName == pkgName }
         if (untrustedExtension != null) {
@@ -451,7 +467,7 @@ class ExtensionManager(
                 .find { it.pkgName == extension.pkgName }
 
             if (installedExtension != null) {
-                _installedExtensionsFlow.value -= installedExtension
+                setInstalledExtensions(_installedExtensionsFlow.value - installedExtension)
                 refreshUpdateCount()
             } else {
                 _untrustedExtensionsFlow.value += extension
