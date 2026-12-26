@@ -256,7 +256,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     fun bigToolbarHeight(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean): Int {
         return if (!includeLargeToolbar || !binding.appBar.useLargeToolbar) {
-            toolbarHeight + if (includeTabs) 48.dpToPx else 0
+            toolbarHeight + if (includeTabs) binding.appBar.tabBarHeightPx else 0
         } else {
             binding.appBar.getEstimatedLayout(includeSearchToolbar, includeTabs, includeLargeToolbar)
         }
@@ -959,8 +959,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         window?.statusBarColor = if (show) {
             ColorUtils.setAlphaComponent(window?.statusBarColor ?: Color.TRANSPARENT, 0)
         } else {
-            val color = getResourceColor(AR.attr.statusBarColor)
-            ColorUtils.setAlphaComponent(window?.statusBarColor ?: color, Color.alpha(color))
+            getResourceColor(R.attr.colorSurface)
         }
     }
 

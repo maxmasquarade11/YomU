@@ -82,10 +82,13 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
      */
     var lockYPos = false
 
+    internal val tabBarHeightPx: Int
+        get() = tabsFrameLayout?.height?.takeIf { it > 0 } ?: 52.dpToPx
+
     /** A value used to determine the offset needed for a recycler to land just under the smaller toolbar */
     val toolbarDistanceToTop: Int
         get() {
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+            val tabHeight = if (tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
             return paddingTop - (mainToolbar?.height ?: 0) - tabHeight
         }
 
@@ -93,7 +96,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     val yNeededForSmallToolbar: Int
         get() {
             if (toolbarMode != ToolbarState.EXPANDED) return 0
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+            val tabHeight = if (tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
             return -preLayoutHeight + (mainToolbar?.height ?: 0) + tabHeight
         }
 
@@ -136,7 +139,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     /** Used to restrain how far up the app bar can go up. Tablets stop at the smaller toolbar */
     private val minTabletHeight: Int
         get() {
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+            val tabHeight = if (tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
             return if (context.isTablet() || (compactSearchMode && toolbarMode == ToolbarState.EXPANDED)) {
                 (mainToolbar?.height ?: 0) + paddingTop + tabHeight
             } else {
@@ -232,7 +235,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         } ?: 0
         val textHeight = titleHeight + (bigTitleView?.marginTop?.plus(bigView?.paddingBottom ?: 0) ?: 0)
         return appBarHeight + (if (hasLargeToolbar) textHeight else 0) +
-            if (includeTabs) 48.dpToPx else 0
+            if (includeTabs) tabBarHeightPx else 0
     }
 
     override fun onConfigurationChanged(newConfig: Configuration?) {
@@ -289,7 +292,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         val offset = scrollView?.computeVerticalScrollOffset() ?: 0
         val bigHeight = bigView?.height ?: 0
         val realHeight = preLayoutHeightWhileSearching + paddingTop
-        val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+        val tabHeight = if (tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
         val shortH = if (toolbarMode != ToolbarState.EXPANDED || compactSearchMode) 0f else compactAppBarHeight
         val smallHeight = -realHeight + shortH + tabHeight
         val newY = when {
@@ -407,10 +410,14 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         val atTop = !(scrollView as View).canScrollVertically(-1)
         val shortH =
             if (toolbarMode != ToolbarState.EXPANDED || compactSearchMode) 0f else compactAppBarHeight
+        val tabHeight = if (tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
+        val smallHeight = -realHeight + shortH + tabHeight
         val lastY = if (closerToTop && !atTop) {
             -height.toFloat()
+        } else if (toolbarMode == ToolbarState.EXPANDED && !compactSearchMode) {
+            smallHeight
         } else {
-            shortH
+            0f
         }
 
         val onFirstItem = scrollView.computeVerticalScrollOffset() < realHeight - shortH

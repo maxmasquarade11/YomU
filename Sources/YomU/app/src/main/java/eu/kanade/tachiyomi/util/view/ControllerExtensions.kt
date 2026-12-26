@@ -290,7 +290,6 @@ fun Controller.scrollViewWith(
 ): ((Boolean) -> Unit) {
     if (recycler !is View) return { _ -> }
     var statusBarHeight = -1
-    val tabBarHeight = 48.dpToPx
     activityBinding?.appBar?.lockYPos = false
     activityBinding?.appBar?.y = 0f
     val includeTabView = this is TabbedInterface
@@ -340,6 +339,7 @@ fun Controller.scrollViewWith(
             return@f !recycler.canScrollVertically(-1)
         }
         val activityBinding = activityBinding ?: return@f true
+        val tabBarHeight = activityBinding.appBar.tabBarHeightPx
         return@f recycler.computeVerticalScrollOffset() - recycler.paddingTop <=
             0 - activityBinding.appBar.paddingTop -
             activityBinding.toolbar.height - if (includeTabView) tabBarHeight else 0

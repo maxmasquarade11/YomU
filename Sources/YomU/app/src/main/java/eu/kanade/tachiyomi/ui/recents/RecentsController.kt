@@ -210,7 +210,7 @@ class RecentsController(bundle: Bundle? = null) :
             afterInsets = {
                 val appBarHeight = activityBinding?.appBar?.attrToolbarHeight ?: 0
                 val systemInsets = it.ignoredSystemInsets
-                headerHeight = systemInsets.top + appBarHeight + 48.dpToPx
+                headerHeight = systemInsets.top + appBarHeight + (activityBinding?.appBar?.tabBarHeightPx ?: 52.dpToPx)
                 binding.recycler.updatePaddingRelative(
                     bottom = activityBinding?.bottomNav?.height ?: systemInsets.bottom,
                 )
@@ -323,7 +323,7 @@ class RecentsController(bundle: Bundle? = null) :
                         }
                     }
                     if (isControllerVisible) {
-                        activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f
+                        activityBinding?.appBar?.alpha = ((1 - progress * 3) + 0.5f).coerceIn(0f, 1f)
                     }
                     binding.downloadBottomSheet.root.updateGradiantBGRadius(
                         ogRadius,
