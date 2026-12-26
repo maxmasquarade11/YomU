@@ -246,6 +246,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
     private var isReaderSliderDragging = false
     private var lastDraggedPage = 0
+    private var pendingLockedInit = false
+    private var pendingSavedInstanceState: Bundle? = null
     private val pageNumberFadeRunnable = Runnable { fadePageNumber() }
     private var hingeGapSize = 0
         set(value) {
@@ -314,19 +316,23 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
 
         super.onCreate(savedInstanceState)
+        splashScreen?.configure()
         if (SecureActivityDelegate.shouldBeLocked()) {
+            pendingLockedInit = true
+            pendingSavedInstanceState = savedInstanceState
             SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
-            finish()
             return
         }
+        initializeReader(savedInstanceState)
+    }
+
+    private fun initializeReader(savedInstanceState: Bundle?) {
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
         val lightGlyphs = ThemeUtil.readerContentColor(preferences.readerTheme().get()) == Color.BLACK
         wic.isAppearanceLightStatusBars = lightGlyphs
         wic.isAppearanceLightNavigationBars = lightGlyphs
         setCutoutMode()
-
-        splashScreen?.configure()
 
         binding.appBar.setBackgroundColor(contextCompatColor(R.color.surface_alpha))
 
@@ -490,15 +496,18 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     override fun onDestroy() {
         super.onDestroy()
         viewer?.destroy()
-        binding.chaptersSheet.chaptersBottomSheet.adapter = null
         viewer = null
         config = null
         bottomSheet?.dismiss()
         bottomSheet = null
         snackbar?.dismiss()
         snackbar = null
-        binding.pageNumber.removeCallbacks(pageNumberFadeRunnable)
-        binding.pageNumber.animate().cancel()
+        pendingSavedInstanceState = null
+        if (isBindingInitialized) {
+            binding.chaptersSheet.chaptersBottomSheet.adapter = null
+            binding.pageNumber.removeCallbacks(pageNumberFadeRunnable)
+            binding.pageNumber.animate().cancel()
+        }
     }
 
     /**
@@ -507,19 +516,21 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(::menuVisible.name, menuVisible)
-        (viewer as? PagerViewer)?.let { pViewer ->
-            val config = pViewer.config
-            if (config.doublePages) {
-                outState.putBoolean(SHIFT_DOUBLE_PAGES, config.shiftDoublePage)
-            }
-            if (config.shiftDoublePage && config.doublePages) {
-                pViewer.getShiftedPage()?.let {
-                    outState.putInt(SHIFTED_PAGE_INDEX, it.index)
-                    outState.putLong(SHIFTED_CHAP_INDEX, it.chapter.chapter.id ?: 0L)
+        if (!pendingLockedInit && isBindingInitialized) {
+            (viewer as? PagerViewer)?.let { pViewer ->
+                val config = pViewer.config
+                if (config.doublePages) {
+                    outState.putBoolean(SHIFT_DOUBLE_PAGES, config.shiftDoublePage)
+                }
+                if (config.shiftDoublePage && config.doublePages) {
+                    pViewer.getShiftedPage()?.let {
+                        outState.putInt(SHIFTED_PAGE_INDEX, it.index)
+                        outState.putLong(SHIFTED_CHAP_INDEX, it.chapter.chapter.id ?: 0L)
+                    }
                 }
             }
+            viewModel.onSaveInstanceState()
         }
-        viewModel.onSaveInstanceState()
         super.onSaveInstanceState(outState)
     }
 
@@ -532,6 +543,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        if (!isBindingInitialized) return false
         val splitItem = menu.findItem(R.id.action_shift_double_page)
         splitItem?.isVisible = ((viewer as? PagerViewer)?.config?.doublePages ?: false) && !canShowSplitAtBottom()
         binding.chaptersSheet.shiftPageButton.isVisible = ((viewer as? PagerViewer)?.config?.doublePages ?: false) && canShowSplitAtBottom()
@@ -712,6 +724,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (!isBindingInitialized) return super.onKeyUp(keyCode, event)
         when (keyCode) {
             KeyEvent.KEYCODE_N -> {
                 if (viewer is R2LPagerViewer) {
@@ -1339,12 +1352,25 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     override fun onPause() {
-        viewModel.saveCurrentChapterReadingProgress()
+        if (isBindingInitialized && !pendingLockedInit) {
+            viewModel.saveCurrentChapterReadingProgress()
+        }
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        if (pendingLockedInit) {
+            if (SecureActivityDelegate.shouldBeLocked()) {
+                SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
+                return
+            }
+            pendingLockedInit = false
+            val state = pendingSavedInstanceState
+            pendingSavedInstanceState = null
+            initializeReader(state)
+        }
+        if (!isBindingInitialized) return
         viewModel.setReadStartTime()
         showPageNumberHighlight()
     }
