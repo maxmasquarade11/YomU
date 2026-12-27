@@ -23,7 +23,7 @@ class ZipWriter(val context: Context, file: UniFile) : Closeable {
             Archive.writeSetFormatZip(archive)
             Archive.writeZipSetCompressionStore(archive)
             Archive.writeOpenFd(archive, pfd.fd)
-        } catch (e: ArchiveException) {
+        } catch (e: Exception) {
             close()
             throw e
         }
@@ -49,9 +49,27 @@ class ZipWriter(val context: Context, file: UniFile) : Closeable {
     }
 
     override fun close() {
-        ArchiveEntry.free(entry)
-        Archive.writeFree(archive)
-        pfd.close()
+        var firstError: Throwable? = null
+        try {
+            ArchiveEntry.free(entry)
+        } catch (e: Throwable) {
+            firstError = e
+        } finally {
+            try {
+                Archive.writeFree(archive)
+            } catch (e: Throwable) {
+                if (firstError == null) firstError = e
+            } finally {
+                try {
+                    pfd.close()
+                } catch (e: Throwable) {
+                    if (firstError == null) firstError = e
+                }
+            }
+        }
+        if (firstError != null) {
+            throw firstError
+        }
     }
 }
 

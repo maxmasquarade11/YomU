@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.util.system.writeText
 import java.io.FileInputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -52,7 +53,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
 
         private const val COVER_NAME = "cover.jpg"
         private val LATEST_THRESHOLD = TimeUnit.MILLISECONDS.convert(7, TimeUnit.DAYS)
-        private val langMap = hashMapOf<String, String>()
+        private val langMap = ConcurrentHashMap<String, String>()
 
         fun decodeComicInfo(stream: InputStream, xml: XML = Injekt.get()): ComicInfo {
             return AndroidXmlReader(stream, StandardCharsets.UTF_8.name()).use { reader ->
@@ -97,25 +98,21 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         }
 
         fun updateCover(manga: SManga, input: InputStream, context: Context = Injekt.get<Application>()): UniFile? {
-            if (!isSafeLocalSegment(manga.url)) return null
-            val dir = getBaseDirectories(context).asSequence()
-                .mapNotNull { it?.findFile(manga.url) }
-                .firstOrNull()
-            if (dir == null) {
-                input.close()
-                return null
-            }
+            return input.use { stream ->
+                if (!isSafeLocalSegment(manga.url)) return null
+                val dir = getBaseDirectories(context).asSequence()
+                    .mapNotNull { it?.findFile(manga.url) }
+                    .firstOrNull() ?: return null
 
-            val cover = getCoverFile(dir) ?: dir.createFile(COVER_NAME)!!
-            // It might not exist if using the external SD card
-            cover.parentFile?.parentFile?.createDirectory(cover.parentFile?.name)
-            input.use {
-                cover.openOutputStream().use {
-                    input.copyTo(it)
+                val cover = getCoverFile(dir) ?: dir.createFile(COVER_NAME) ?: return null
+                // It might not exist if using the external SD card
+                cover.parentFile?.parentFile?.createDirectory(cover.parentFile?.name)
+                cover.openOutputStream().use { output ->
+                    stream.copyTo(output)
                 }
+                manga.thumbnail_url = cover.uri.toString()
+                cover
             }
-            manga.thumbnail_url = cover.uri.toString()
-            return cover
         }
 
         private fun updateMetadata(chapter: SChapter, manga: SManga, stream: InputStream) {
@@ -286,7 +283,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
     }
 
     private fun setMangaDetailsFromLegacyJsonFile(stream: InputStream, manga: SManga) {
-        val obj = json.decodeFromStream<MangaJson>(stream)
+        val obj = stream.use { json.decodeFromStream<MangaJson>(it) }
 
         obj.lang?.let { langMap[manga.url] = it }
         manga.apply {
@@ -420,7 +417,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
                 is Format.Directory -> {
                     val entry = format.file.listFiles()
                         ?.sortedWith { f1, f2 -> f1.name.orEmpty().compareToCaseInsensitiveNaturalOrder(f2.name.orEmpty()) }
-                        ?.find { !it.isDirectory && ImageUtil.isImage(it.name) { FileInputStream(it.uri.toFile()) } }
+                        ?.find { !it.isDirectory && ImageUtil.isImage(it.name) { it.openInputStream() } }
 
                     entry?.let { updateCover(manga, it.openInputStream(), context) }
                 }

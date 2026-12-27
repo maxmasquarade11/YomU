@@ -107,7 +107,11 @@ object MangaCoverMetadata {
             } else {
                 options.inSampleSize = 4
             }
-            val bitmap = BitmapFactory.decodeFile(file.filePath, options)
+            val bitmap = if (file.filePath != null) {
+                BitmapFactory.decodeFile(file.filePath, options)
+            } else {
+                file.openInputStream().use { BitmapFactory.decodeStream(it, null, options) }
+            }
             if (bitmap != null) {
                 try {
                     val palette = Palette.from(bitmap).generate()

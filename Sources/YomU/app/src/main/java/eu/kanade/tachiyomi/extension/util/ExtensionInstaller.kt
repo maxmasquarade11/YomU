@@ -394,7 +394,9 @@ internal class ExtensionInstaller(private val context: Context) {
         }
 
         try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
+            val inputStream = context.contentResolver.openInputStream(uri)
+                ?: throw IOException("Unable to open APK stream for $uri")
+            inputStream.use { input ->
                 tempFile.outputStream().use { output ->
                     input.copyTo(output)
                 }

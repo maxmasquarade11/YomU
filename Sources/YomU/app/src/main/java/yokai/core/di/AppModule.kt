@@ -71,9 +71,9 @@ fun appModule(app: Application) = module {
                 }
 
                 private fun setPragma(db: SupportSQLiteDatabase, pragma: String) {
-                    val cursor = db.query("PRAGMA $pragma")
-                    cursor.moveToFirst()
-                    cursor.close()
+                    db.query("PRAGMA $pragma").use { cursor ->
+                        cursor.moveToFirst()
+                    }
                 }
 
                 // Not sure if this is still needed, but just in case

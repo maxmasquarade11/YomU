@@ -55,7 +55,7 @@ fun WebView.setDefaultSettings() {
 private fun WebView.getWebViewMajorVersion(): Int {
     val uaRegexMatch = """.*Chrome/(\d+)\..*""".toRegex().matchEntire(getDefaultUserAgentString())
     return if (uaRegexMatch != null && uaRegexMatch.groupValues.size > 1) {
-        uaRegexMatch.groupValues[1].toInt()
+        uaRegexMatch.groupValues[1].toIntOrNull() ?: 0
     } else {
         0
     }
@@ -76,5 +76,5 @@ private fun WebView.getDefaultUserAgentString(): String {
 }
 
 suspend fun WebView.getHtml(): String = suspendCancellableCoroutine {
-    evaluateJavascript("document.documentElement.outerHTML") { html -> it.resume(html) }
+    evaluateJavascript("document.documentElement.outerHTML") { html -> it.resume(html.orEmpty()) }
 }
