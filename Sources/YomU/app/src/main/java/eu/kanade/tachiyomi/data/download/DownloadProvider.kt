@@ -162,14 +162,9 @@ class DownloadProvider(private val context: Context) {
     ): List<UniFile> {
         val mangaDir = findMangaDir(manga, source) ?: return emptyList()
         val chapterNameHashSet = chapters.map { it.name }.toHashSet()
-        val scanlatorNameHashSet = chapters.map {
-            getChapterDirName(it)
-            getChapterDirName(it, includeId = downloadPreferences.downloadWithId().get())
-        }.toHashSet()
-        val scanlatorCbzNameHashSet = chapters.map {
-            "${getChapterDirName(it)}.cbz"
-            "${getChapterDirName(it, includeId = downloadPreferences.downloadWithId().get())}.cbz"
-        }.toHashSet()
+        val validDirNames = chapters.flatMap { getValidChapterDirNames(it) }.toHashSet()
+        val scanlatorNameHashSet = validDirNames
+        val scanlatorCbzNameHashSet = validDirNames.mapTo(HashSet(validDirNames.size)) { "$it.cbz" }
 
         return mangaDir.listFiles().orEmpty().asList().filter { file ->
             file.name?.let { fileName ->
