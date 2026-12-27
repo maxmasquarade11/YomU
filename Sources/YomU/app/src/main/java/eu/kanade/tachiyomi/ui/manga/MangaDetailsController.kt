@@ -966,13 +966,10 @@ class MangaDetailsController :
             } else {
                 val rangeMode = rangeMode ?: return false
                 val startingPosition = startingRangeChapterPos ?: return false
-                var chapterList = listOf<ChapterItem>()
-                when {
-                    startingPosition > position ->
-                        chapterList = presenter.chapters.subList(position - 1, startingPosition)
-                    startingPosition <= position ->
-                        chapterList = presenter.chapters.subList(startingPosition - 1, position)
-                }
+                val chaptersSnapshot = presenter.chapters
+                val fromIdx = (if (startingPosition > position) position - 1 else startingPosition - 1).coerceIn(0, chaptersSnapshot.size)
+                val toIdx = (if (startingPosition > position) startingPosition else position).coerceIn(fromIdx, chaptersSnapshot.size)
+                val chapterList = chaptersSnapshot.subList(fromIdx, toIdx).toList()
                 when (rangeMode) {
                     RangeMode.Download -> downloadChapters(chapterList)
                     RangeMode.RemoveDownload -> massDeleteChapters(
@@ -1693,10 +1690,14 @@ class MangaDetailsController :
         } else if (!manga.favorite) {
             toggleMangaFavorite()
         } else {
-            val categories = presenter.getCategories()
-            val favButton = getHeader()?.binding?.favoriteButton ?: return
-            val popup = makeFavPopup(favButton, categories)
-            popup?.show()
+            viewScope.launchIO {
+                val categories = presenter.getCategoriesSuspend()
+                withUIContext {
+                    val favButton = getHeader()?.binding?.favoriteButton ?: return@withUIContext
+                    val popup = makeFavPopup(favButton, categories)
+                    popup?.show()
+                }
+            }
         }
     }
 
@@ -1709,8 +1710,14 @@ class MangaDetailsController :
             popupView.setOnTouchListener(null)
             return
         }
-        val popup = makeFavPopup(popupView, presenter.getCategories())
-        popupView.setOnTouchListener(popup?.dragToOpenListener)
+        viewScope.launchIO {
+            val categories = presenter.getCategoriesSuspend()
+            withUIContext {
+                if (!presenter.manga.favorite) return@withUIContext
+                val popup = makeFavPopup(popupView, categories)
+                popupView.setOnTouchListener(popup?.dragToOpenListener)
+            }
+        }
     }
 
     private fun makeFavPopup(popupView: View, categories: List<Category>): PopupMenu? {

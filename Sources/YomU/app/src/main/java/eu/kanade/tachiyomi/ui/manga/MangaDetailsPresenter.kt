@@ -952,6 +952,10 @@ class MangaDetailsPresenter(
      *
      * @return List of categories, not including the default category
      */
+    suspend fun getCategoriesSuspend(): List<Category> {
+        return getCategories.await()
+    }
+
     fun getCategories(): List<Category> {
         return runBlocking { getCategories.await() }
     }
@@ -1187,11 +1191,13 @@ class MangaDetailsPresenter(
     fun refreshTracking(showOfflineSnack: Boolean = false, trackIndex: Int? = null) {
         if (view?.isNotOnline(showOfflineSnack) == false) {
             presenterScope.launch {
-                val asyncList = (trackIndex?.let { listOf(trackList[it]) } ?: trackList.filter { it.track != null })
+                val asyncList = (trackIndex?.let { listOfNotNull(trackList.getOrNull(it)) } ?: trackList)
+                    .filter { it.track != null }
                     .map { item ->
+                        val track = item.track ?: return@map null
                         async(Dispatchers.IO) {
                             val trackItem = try {
-                                item.service.refresh(item.track!!)
+                                item.service.refresh(track)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -1203,10 +1209,11 @@ class MangaDetailsPresenter(
                                 syncChaptersWithTrackServiceTwoWay(chapters, trackItem, item.service)
                                 trackItem
                             } else {
-                                item.track
+                                track
                             }
                         }
                     }
+                    .filterNotNull()
                 asyncList.awaitAll()
                 fetchTracks()
             }

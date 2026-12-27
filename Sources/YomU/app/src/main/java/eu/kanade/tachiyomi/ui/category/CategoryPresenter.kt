@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.category.interactor.DeleteCategories
@@ -82,14 +81,19 @@ class CategoryPresenter(
         // Set the new item in the last position.
         cat.order = (categories.maxOfOrNull { it.order } ?: 0) + 1
 
-        // Insert into database.
+        // Insert into database asynchronously.
         cat.mangaSort = LibrarySort.Title.categoryValue
-        // FIXME: Don't do blocking
-        runBlocking { insertCategories.awaitOne(cat) }
-        val cats = runBlocking { getCategories.await() }
-        val newCat = cats.find { it.name == name } ?: return false
-        categories.add(1, newCat)
-        reorderCategories(categories)
+        scope.launch(Dispatchers.IO) {
+            insertCategories.awaitOne(cat)
+            val cats = getCategories.await()
+            val newCat = cats.find { it.name == name } ?: return@launch
+            withContext(Dispatchers.Main) {
+                if (categories.none { it.id == newCat.id }) {
+                    categories.add(1.coerceAtMost(categories.size), newCat)
+                    reorderCategories(categories)
+                }
+            }
+        }
         return true
     }
 
@@ -157,16 +161,16 @@ class CategoryPresenter(
         }
 
         category.name = name
-        runBlocking {
+        categories.find { it.id == categoryId }?.name = name
+        controller.setCategories(categories.map(::CategoryItem))
+        scope.launch(Dispatchers.IO) {
             updateCategories.awaitOne(
                 CategoryUpdate(
                     id = categoryId.toLong(),
-                    name = category.name,
+                    name = name,
                 ),
             )
         }
-        categories.find { it.id == categoryId }?.name = name
-        controller.setCategories(categories.map(::CategoryItem))
         return true
     }
 
