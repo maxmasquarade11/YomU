@@ -6,15 +6,14 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -157,16 +156,15 @@ object SettingsDataScreen : ComposableSettings {
                 ) {
                     BasePreferenceWidget(
                         subcomponent = {
-                            MultiChoiceSegmentedButtonRow(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(intrinsicSize = IntrinsicSize.Min)
                                     .padding(horizontal = PrefsHorizontalPadding),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                SegmentedButton(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    checked = false,
-                                    onCheckedChange = {
+                                FilledTonalButton(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
                                         if (BackupCreatorJob.isManualJobRunning(context)) {
                                             context.toast(MR.strings.backup_in_progress)
                                         } else if (!BackupRestoreJob.isRunning(context)) {
@@ -177,7 +175,7 @@ object SettingsDataScreen : ComposableSettings {
                                             val dir = storageManager.getBackupsDirectory()
                                             if (dir == null) {
                                                 context.toast(MR.strings.invalid_location_generic)
-                                                return@SegmentedButton
+                                                return@FilledTonalButton
                                             }
 
                                             alertDialog.content = {
@@ -191,14 +189,15 @@ object SettingsDataScreen : ComposableSettings {
                                             context.toast(MR.strings.backup_in_progress)
                                         }
                                     },
-                                    shape = SegmentedButtonDefaults.itemShape(0, 2),
                                 ) {
-                                    Text(stringResource(MR.strings.create_backup))
+                                    Text(
+                                        text = stringResource(MR.strings.create_backup),
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
-                                SegmentedButton(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    checked = false,
-                                    onCheckedChange = {
+                                FilledTonalButton(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
                                         if (!BackupRestoreJob.isRunning(context)) {
                                             if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                                                 context.toast(MR.strings.restore_miui_warning, Toast.LENGTH_LONG)
@@ -210,9 +209,11 @@ object SettingsDataScreen : ComposableSettings {
                                             context.toast(MR.strings.restore_in_progress)
                                         }
                                     },
-                                    shape = SegmentedButtonDefaults.itemShape(1, 2),
                                 ) {
-                                    Text(stringResource(MR.strings.restore_backup))
+                                    Text(
+                                        text = stringResource(MR.strings.restore_backup),
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                             }
                         },

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExtensionOff
 import androidx.compose.material.icons.outlined.Refresh
@@ -140,6 +142,7 @@ fun ExtensionRepoScreen(
                         modifier = Modifier.fillParentMaxHeight(0.55f),
                         image = Icons.Filled.ExtensionOff,
                         message = stringResource(MR.strings.information_empty_repos),
+                        scrollable = false,
                     )
                 }
                 return@LazyColumn
@@ -245,17 +248,16 @@ fun ExtensionRepoDeletePrompt(repoToDelete: String, alertDialog: ComposableAlert
         title = {
             Text(
                 text = stringResource(MR.strings.confirm_delete_repo_title),
-                fontStyle = MaterialTheme.typography.titleMedium.fontStyle,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 24.sp,
+                style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Text(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 text = stringResource(MR.strings.confirm_delete_repo, repoToDelete),
-                fontStyle = MaterialTheme.typography.bodyMedium.fontStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
             )
         },
         onDismissRequest = { alertDialog.content = null },
@@ -296,14 +298,17 @@ fun ExtensionRepoAddConfirmPrompt(
             Text(
                 text = stringResource(MR.strings.confirm_add_repo_title),
                 color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Text(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 text = stringResource(MR.strings.confirm_add_repo_message, repoUrl) +
                     "\n\n" +
                     stringResource(MR.strings.confirm_add_repo_trust_warning),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
             )
         },
         onDismissRequest = onDismissRequest,

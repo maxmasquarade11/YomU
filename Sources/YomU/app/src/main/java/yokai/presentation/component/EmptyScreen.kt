@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.util.compose.textHint
@@ -34,6 +35,7 @@ fun EmptyScreen(
     modifier: Modifier = Modifier,
     image: ImageVector,
     message: String,
+    scrollable: Boolean = true,
     actions: @Composable () -> Unit = {},
 ) = EmptyScreen(
     modifier = modifier,
@@ -46,6 +48,7 @@ fun EmptyScreen(
         )
     },
     message = message,
+    scrollable = scrollable,
     actions = actions,
 )
 
@@ -54,6 +57,7 @@ fun EmptyScreen(
     modifier: Modifier = Modifier,
     image: ImageBitmap,
     message: String,
+    scrollable: Boolean = true,
     actions: @Composable () -> Unit = {},
 ) = EmptyScreen(
     modifier = modifier,
@@ -65,6 +69,7 @@ fun EmptyScreen(
         )
     },
     message = message,
+    scrollable = scrollable,
     actions = actions,
 )
 
@@ -76,12 +81,13 @@ private fun EmptyScreen(
         Image(modifier = defaultIconModifier, imageVector = Icons.Filled.Download, contentDescription = null)
     },
     message: String = "Something went wrong",
+    scrollable: Boolean = true,
     actions: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -91,6 +97,7 @@ private fun EmptyScreen(
             modifier = Modifier
                 .padding(top = 16.dp),
             text = message,
+            textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.textHint,
             style = MaterialTheme.typography.labelMedium,
         )

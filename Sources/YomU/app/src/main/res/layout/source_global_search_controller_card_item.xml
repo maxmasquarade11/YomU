@@ -95,7 +95,6 @@
             android:textColor="?attr/colorOnSecondary"
             style="?textAppearanceCaption"
             android:layout_height="wrap_content"
-            android:tint="@color/md_white_1000"
             android:text="@string/in_library"/>
 
     </com.google.android.material.card.MaterialCardView>

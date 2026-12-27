@@ -16,17 +16,24 @@ fun SliderPreferenceWidget(
     max: Int,
     onValueChange: (Float) -> Unit,
 ) {
-    TextPreferenceWidget(
+    BasePreferenceWidget(
         modifier = modifier,
         title = title,
-        subtitle = subtitle,
-        icon = icon,
-        widget = {
-            Slider(
-                value = value.toFloat(),
-                onValueChange = onValueChange,
-                valueRange = min.toFloat()..max.toFloat()
-            )
+        subcomponent = {
+            androidx.compose.foundation.layout.Column {
+                if (!subtitle.isNullOrBlank()) {
+                    androidx.compose.material3.Text(
+                        text = subtitle,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Slider(
+                    value = value.toFloat(),
+                    onValueChange = onValueChange,
+                    valueRange = min.toFloat()..max.toFloat(),
+                )
+            }
         },
     )
 }

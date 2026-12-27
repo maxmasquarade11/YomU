@@ -220,9 +220,10 @@
                     android:id="@+id/main_tabs"
                     style="@style/Theme.Widget.Tabs.Highlight"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     app:tabGravity="fill"
-                    app:tabMode="fixed" />
+                    app:tabMode="auto" />
             </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
     </eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout>

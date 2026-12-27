@@ -86,36 +86,46 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <LinearLayout
-                android:id="@+id/first_layout"
-                android:layout_width="wrap_content"
+            <HorizontalScrollView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:orientation="horizontal">
+                android:clipToPadding="false"
+                android:fadingEdgeLength="20dp"
+                android:requiresFadingEdge="horizontal"
+                android:scrollbars="none">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/group_by"
-                    style="@style/Theme.Widget.Button.TextButton"
+                <LinearLayout
+                    android:id="@+id/first_layout"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:maxLines="2"
-                    android:text="@string/group_library_by"
-                    android:textColor="?attr/colorOnBackground"
-                    app:icon="@drawable/ic_label_outline_24dp"
-                    app:iconTint="?attr/colorOnBackground" />
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/expand_categories"
-                    style="@style/Theme.Widget.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="2"
-                    android:text="@string/expand_all_categories"
-                    android:textColor="?attr/colorOnBackground"
-                    app:icon="@drawable/ic_expand_more_24dp"
-                    app:iconTint="?attr/colorOnBackground" />
-            </LinearLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/group_by"
+                        style="@style/Theme.Widget.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:maxLines="2"
+                        android:text="@string/group_library_by"
+                        android:textColor="?attr/colorOnBackground"
+                        app:icon="@drawable/ic_label_outline_24dp"
+                        app:iconTint="?attr/colorOnBackground" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/expand_categories"
+                        style="@style/Theme.Widget.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="2"
+                        android:text="@string/expand_all_categories"
+                        android:textColor="?attr/colorOnBackground"
+                        app:icon="@drawable/ic_expand_more_24dp"
+                        app:iconTint="?attr/colorOnBackground" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <LinearLayout
                 android:id="@+id/second_layout"

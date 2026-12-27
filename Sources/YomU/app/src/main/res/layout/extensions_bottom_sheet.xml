@@ -74,7 +74,8 @@
             android:id="@+id/tabs"
             style="@style/Theme.Widget.Tabs.Highlight"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:layout_marginStart="12dp"
             android:layout_marginTop="2dp"
             android:layout_marginEnd="12dp"
@@ -84,7 +85,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/pill"
             app:tabGravity="fill"
-            app:tabMode="fixed" />
+            app:tabMode="auto" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.viewpager.widget.ViewPager

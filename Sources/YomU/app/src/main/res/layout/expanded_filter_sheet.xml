@@ -97,7 +97,9 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/button_layout"
         android:layout_width="match_parent"
-        android:layout_height="?actionBarSize"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        android:paddingVertical="4dp"
         android:layout_gravity="top"
         android:background="?attr/colorSurfaceContainerLow"
         android:clickable="true"

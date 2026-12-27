@@ -76,7 +76,9 @@
 
         <TextView
             android:id="@+id/txt_color_filter_red_value"
-            android:layout_width="30dp"
+            android:layout_width="wrap_content"
+            android:minWidth="36dp"
+            android:gravity="end"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             style="?textAppearanceBodyLarge"
@@ -115,7 +117,9 @@
 
         <TextView
             android:id="@+id/txt_color_filter_green_value"
-            android:layout_width="30dp"
+            android:layout_width="wrap_content"
+            android:minWidth="36dp"
+            android:gravity="end"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             style="?textAppearanceBodyLarge"
@@ -154,7 +158,9 @@
 
         <TextView
             android:id="@+id/txt_color_filter_blue_value"
-            android:layout_width="30dp"
+            android:layout_width="wrap_content"
+            android:minWidth="36dp"
+            android:gravity="end"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             style="?textAppearanceBodyLarge"
@@ -193,7 +199,9 @@
 
         <TextView
             android:id="@+id/txt_color_filter_alpha_value"
-            android:layout_width="30dp"
+            android:layout_width="wrap_content"
+            android:minWidth="36dp"
+            android:gravity="end"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             style="?textAppearanceBodyLarge"
@@ -256,7 +264,9 @@
 
         <TextView
             android:id="@+id/txt_brightness_slider_value"
-            android:layout_width="30dp"
+            android:layout_width="wrap_content"
+            android:minWidth="36dp"
+            android:gravity="end"
             android:layout_height="wrap_content"
             style="?textAppearanceBodyLarge"
             android:textColor="?android:textColorSecondary"

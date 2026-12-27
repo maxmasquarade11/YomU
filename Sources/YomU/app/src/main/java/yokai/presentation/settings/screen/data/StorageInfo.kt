@@ -69,7 +69,12 @@ private fun StorageInfo(
             modifier = Modifier
                 .clip(MaterialTheme.shapes.small)
                 .fillMaxWidth(),
-            progress = { (1 - (available / total.toFloat())) },
+            progress = { computeStorageUsedProgress(available = available, total = total) },
         )
     }
+}
+
+internal fun computeStorageUsedProgress(available: Long, total: Long): Float {
+    if (total <= 0L) return 0f
+    return (1f - available.toFloat() / total.toFloat()).coerceIn(0f, 1f)
 }
