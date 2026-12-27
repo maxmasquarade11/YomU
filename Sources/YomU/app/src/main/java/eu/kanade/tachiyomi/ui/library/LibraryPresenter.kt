@@ -1330,6 +1330,12 @@ class LibraryPresenter(
     }
 
     /** Returns first unread chapter of a manga */
+    suspend fun getFirstUnreadSuspend(manga: Manga): Chapter? {
+        val chapters = getChapter.awaitAll(manga)
+        return ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)
+    }
+
+    /** Returns first unread chapter of a manga */
     fun getFirstUnread(manga: Manga): Chapter? {
         val chapters = runBlocking { getChapter.awaitAll(manga) }
         return ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)

@@ -1558,18 +1558,21 @@ open class LibraryController(
             return
         }
         val manga = (adapter.getItem(position) as? LibraryItem)?.manga ?: return
-        val activity = activity ?: return
-        val chapter = presenter.getFirstUnread(manga) ?: return
-        activity.apply {
-            if (view != null) {
-                val (intent, bundle) = ReaderActivity
-                    .newIntentWithTransitionOptions(activity, manga, chapter, view)
-                startActivity(intent, bundle)
-            } else {
-                startActivity(ReaderActivity.newIntent(activity, manga, chapter))
+        val currentActivity = activity ?: return
+        viewScope.launchIO {
+            val chapter = presenter.getFirstUnreadSuspend(manga) ?: return@launchIO
+            withUIContext {
+                val activeActivity = activity ?: return@withUIContext
+                if (view != null && activeActivity == currentActivity) {
+                    val (intent, bundle) = ReaderActivity
+                        .newIntentWithTransitionOptions(activeActivity, manga, chapter, view)
+                    activeActivity.startActivity(intent, bundle)
+                } else {
+                    activeActivity.startActivity(ReaderActivity.newIntent(activeActivity, manga, chapter))
+                }
+                destroyActionModeIfNeeded()
             }
         }
-        destroyActionModeIfNeeded()
     }
 
     private fun toggleSelection(position: Int) {
@@ -1792,7 +1795,7 @@ open class LibraryController(
             view!!.context!!.getString(
                 when {
                     inQueue -> MR.strings._already_in_queue
-                    LibraryUpdateJob.isRunning(view!!.context) -> MR.strings.adding_category_to_queue
+                    LibraryUpdateJob.isRunningNow() -> MR.strings.adding_category_to_queue
                     else -> MR.strings.updating_
                 },
                 category.name,

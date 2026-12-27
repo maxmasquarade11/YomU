@@ -35,9 +35,9 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
+import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import android.R as AR
-import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -99,51 +99,49 @@ class SettingsLibraryController : SettingsLegacyController() {
             }
         }
 
-        // FIXME: Don't do blocking
-        val dbCategories = runBlocking { getCategories.await() }
+        var editCategoriesPref: androidx.preference.Preference? = null
+        var hiddenCategoriesPref: eu.kanade.tachiyomi.widget.preference.MultiListMatPreference? = null
+        var defaultCategoryPref: eu.kanade.tachiyomi.widget.preference.IntListMatPreference? = null
+        var updateCategoriesPref: eu.kanade.tachiyomi.widget.preference.TriStateListPreference? = null
+
+        val defaultCategories = listOf(Category.createDefault(context))
+        var loadedCategories: List<Category> = defaultCategories
+        val categoryName: (Int) -> String = { catId ->
+            when (catId) {
+                -2 -> context.getString(MR.strings.last_used)
+                -1 -> context.getString(MR.strings.always_ask)
+                else -> loadedCategories.find { it.id == catId }?.name
+                    ?: context.getString(MR.strings.last_used)
+            }
+        }
 
         preferenceCategory {
             titleRes = MR.strings.categories
-            preference {
+            editCategoriesPref = preference {
                 key = "edit_categories"
                 isPersistent = false
-                val catCount = dbCategories.size
-                titleRes = if (catCount > 0) MR.strings.edit_categories else MR.strings.add_categories
-                if (catCount > 0) summary = context.getString(MR.plurals.category_plural, catCount, catCount)
+                titleRes = MR.strings.add_categories
                 onClick { router.pushController(CategoryController().withFadeTransaction()) }
             }
-            val validCategories = dbCategories.mapNotNull { category ->
-                category.id?.let { category.name to it.toString() }
+            hiddenCategoriesPref = multiSelectListPreferenceMat(activity) {
+                key = "hidden_categories"
+                titleRes = MR.strings.hidden_categories
+                summaryRes = MR.strings.hidden_categories_summary
+                entries = emptyList()
+                entryValues = emptyList()
+                allSelectionRes = MR.strings.none
+                isVisible = false
             }
-            if (validCategories.isNotEmpty()) {
-                multiSelectListPreferenceMat(activity) {
-                    key = "hidden_categories"
-                    titleRes = MR.strings.hidden_categories
-                    summaryRes = MR.strings.hidden_categories_summary
-                    entries = validCategories.map { it.first }
-                    entryValues = validCategories.map { it.second }
-                    allSelectionRes = MR.strings.none
-                }
-            }
-            intListPreference(activity) {
+            defaultCategoryPref = intListPreference(activity) {
                 key = Keys.defaultCategory
                 titleRes = MR.strings.default_category
 
-                val categories = listOf(Category.createDefault(context)) + dbCategories
                 entries =
                     listOf(context.getString(MR.strings.last_used), context.getString(MR.strings.always_ask)) +
-                        categories.map { it.name }.toTypedArray()
-                entryValues = listOf(-2, -1) + categories.mapNotNull { it.id }.toList()
+                        defaultCategories.map { it.name }
+                entryValues = listOf(-2, -1) + defaultCategories.mapNotNull { it.id }
                 defaultValue = "-2"
 
-                val categoryName: (Int) -> String = { catId ->
-                    when (catId) {
-                        -2 -> context.getString(MR.strings.last_used)
-                        -1 -> context.getString(MR.strings.always_ask)
-                        else -> categories.find { it.id == preferences.defaultCategory().get() }?.name
-                            ?: context.getString(MR.strings.last_used)
-                    }
-                }
                 summary = categoryName(preferences.defaultCategory().get())
                 onChange { newValue ->
                     summary = categoryName(newValue as Int)
@@ -274,15 +272,14 @@ class SettingsLibraryController : SettingsLegacyController() {
                 noSelectionRes = MR.strings.none
             }
 
-            triStateListPreference(activity) {
+            updateCategoriesPref = triStateListPreference(activity) {
                 preferences.apply {
                     bindTo(libraryUpdateCategories(), libraryUpdateCategoriesExclude())
                 }
                 titleRes = MR.strings.categories
 
-                val categories = listOf(Category.createDefault(context)) + dbCategories
-                entries = categories.map { it.name }
-                entryValues = categories.map { it.id.toString() }
+                entries = defaultCategories.map { it.name }
+                entryValues = defaultCategories.map { it.id.toString() }
 
                 allSelectionRes = MR.strings.all
             }
@@ -301,6 +298,43 @@ class SettingsLibraryController : SettingsLegacyController() {
             switchPreference {
                 bindTo(uiPreferences.enableChapterSwipeAction())
                 titleRes = MR.strings.enable_chapter_swipe_action
+            }
+        }
+
+        viewScope.launchIO {
+            val dbCategories = getCategories.await()
+            val categories = listOf(Category.createDefault(context)) + dbCategories
+            val validCategories = dbCategories.mapNotNull { category ->
+                category.id?.let { category.name to it.toString() }
+            }
+            withUIContext {
+                loadedCategories = categories
+                val catCount = dbCategories.size
+                editCategoriesPref?.title = context.getString(
+                    if (catCount > 0) MR.strings.edit_categories else MR.strings.add_categories,
+                )
+                editCategoriesPref?.summary = if (catCount > 0) {
+                    context.getString(MR.plurals.category_plural, catCount, catCount)
+                } else {
+                    null
+                }
+                hiddenCategoriesPref?.let { pref ->
+                    pref.entries = validCategories.map { it.first }
+                    pref.entryValues = validCategories.map { it.second }
+                    pref.isVisible = validCategories.isNotEmpty()
+                }
+                defaultCategoryPref?.let { pref ->
+                    pref.entries = listOf(
+                        context.getString(MR.strings.last_used),
+                        context.getString(MR.strings.always_ask),
+                    ) + categories.map { it.name }
+                    pref.entryValues = listOf(-2, -1) + categories.mapNotNull { it.id }
+                    pref.summary = categoryName(preferences.defaultCategory().get())
+                }
+                updateCategoriesPref?.let { pref ->
+                    pref.entries = categories.map { it.name }
+                    pref.entryValues = categories.map { it.id.toString() }
+                }
             }
         }
     }

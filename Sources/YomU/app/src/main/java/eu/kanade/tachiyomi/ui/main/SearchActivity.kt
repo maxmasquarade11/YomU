@@ -24,8 +24,11 @@ import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.extensionIntentForText
+import androidx.lifecycle.lifecycleScope
+import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.manga.interactor.GetManga
@@ -177,17 +180,27 @@ class SearchActivity : MainActivity() {
                 ) {
                     val mangaId = extras.getLong(Constants.MANGA_EXTRA)
                     if (mangaId != 0L) {
-                        runBlocking { getManga.awaitById(mangaId) }?.let { manga ->
-                            val chapters = runBlocking { getChapter.awaitAll(manga) }
-                            val nextUnreadChapter = ChapterSort(manga).getNextUnreadChapter(chapters, false)
-                            if (nextUnreadChapter != null) {
-                                val activity =
-                                    ReaderActivity.newIntent(this, manga, nextUnreadChapter)
-                                startActivity(activity)
-                                finish()
-                                return true
+                        lifecycleScope.launchIO {
+                            val manga = getManga.awaitById(mangaId)
+                            val nextUnreadChapter = manga?.let {
+                                val chapters = getChapter.awaitAll(it)
+                                ChapterSort(it).getNextUnreadChapter(chapters, false)
+                            }
+                            withContext(Dispatchers.Main) {
+                                if (manga != null && nextUnreadChapter != null) {
+                                    val activity = ReaderActivity.newIntent(this@SearchActivity, manga, nextUnreadChapter)
+                                    startActivity(activity)
+                                    finish()
+                                } else {
+                                    router.replaceTopController(
+                                        RouterTransaction.with(MangaDetailsController(extras))
+                                            .pushChangeHandler(SimpleSwapChangeHandler())
+                                            .popChangeHandler(FadeChangeHandler()),
+                                    )
+                                }
                             }
                         }
+                        return true
                     }
                 }
                 router.replaceTopController(

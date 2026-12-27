@@ -46,6 +46,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import yokai.domain.track.interactor.GetTrack
 import yokai.domain.category.interactor.GetCategories
 import yokai.domain.category.interactor.SetMangaCategories
 import yokai.domain.chapter.interactor.GetChapter
@@ -382,11 +383,14 @@ private suspend fun showAddDuplicateDialog(
 ) = withUIContext {
     val source = sourceManager.getOrStub(libraryManga.source)
 
-    val titles by lazy { MigrationFlags.titles(activity, libraryManga) }
+    val hasTracks = withIOContext { Injekt.get<GetTrack>().awaitAllByMangaId(libraryManga.id).isNotEmpty() }
+    val titles = MigrationFlags.flags(libraryManga, hasTracks)
+        .map { activity.getString(MigrationFlags.titleForFlagPublic(it)) }
+        .toTypedArray()
     fun migrateManga(mDialog: DialogInterface, replace: Boolean) {
         val listView = (mDialog as AlertDialog).listView
         val enabled = titles.indices.map { listView.isItemChecked(it) }.toTypedArray()
-        val flags = MigrationFlags.getFlagsFromPositions(enabled, libraryManga)
+        val flags = MigrationFlags.getFlagsFromPositions(enabled, libraryManga, hasTracks)
         val enhancedServices by lazy { Injekt.get<TrackManager>().services.filterIsInstance<EnhancedTrackService>() }
         scope.launchUI {
             MigrationProcessAdapter.migrateMangaInternal(

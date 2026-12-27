@@ -46,6 +46,13 @@ object MigrationFlags {
         return flags.map { flag -> value and flag != 0 }
     }
 
+    fun getFlagsFromPositions(positions: Array<Boolean>, manga: Manga?, hasTracks: Boolean): Int {
+        val flags = flags(manga, hasTracks)
+        return positions.foldIndexed(0) { index, accumulated, enabled ->
+            accumulated or (if (enabled) flags[index] else 0)
+        }
+    }
+
     fun getFlagsFromPositions(positions: Array<Boolean>, manga: Manga?): Int {
         val flags = flags(manga)
         return positions.foldIndexed(0) { index, accumulated, enabled ->
@@ -59,10 +66,10 @@ object MigrationFlags {
         }
     }
 
-    fun flags(manga: Manga?): Array<Int> {
+    fun flags(manga: Manga?, hasTracks: Boolean): Array<Int> {
         val flags = arrayOf(CHAPTERS, CATEGORIES).toMutableList()
         if (manga != null) {
-            if (runBlocking { getTrack.awaitAllByMangaId(manga.id) }.isNotEmpty()) {
+            if (hasTracks) {
                 flags.add(TRACK)
             }
 
@@ -72,6 +79,18 @@ object MigrationFlags {
         }
         return flags.toTypedArray()
     }
+
+    fun flags(manga: Manga?): Array<Int> {
+        val hasTracks = manga != null && runBlocking { getTrack.awaitAllByMangaId(manga.id) }.isNotEmpty()
+        return flags(manga, hasTracks)
+    }
+
+    suspend fun titlesSuspend(context: Context, manga: Manga?): Array<String> {
+        val hasTracks = manga != null && getTrack.awaitAllByMangaId(manga.id).isNotEmpty()
+        return flags(manga, hasTracks).map { context.getString(titleForFlag(it)) }.toTypedArray()
+    }
+
+    fun titleForFlagPublic(flag: Int): StringResource = titleForFlag(flag)
 
     private fun titleForFlag(flag: Int): StringResource {
         return when (flag) {

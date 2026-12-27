@@ -18,8 +18,9 @@ import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 import eu.kanade.tachiyomi.ui.setting.triStateListPreference
+import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
-import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.category.interactor.GetCategories
 import yokai.domain.download.DownloadPreferences
@@ -54,9 +55,10 @@ class SettingsDownloadController : SettingsLegacyController() {
             summaryRes = MR.strings.download_with_id_details
         }
 
-        // FIXME: Don't do blocking
-        val dbCategories = runBlocking { getCategories.await() }
-        val categories = listOf(Category.createDefault(context)) + dbCategories
+        val defaultCategories = listOf(Category.createDefault(context))
+        val initialEntries = defaultCategories.mapNotNull { c -> c.id?.let { c.name to it.toString() } }
+        var removeExcludePref: eu.kanade.tachiyomi.widget.preference.MultiListMatPreference? = null
+        var downloadNewCategoriesPref: eu.kanade.tachiyomi.widget.preference.TriStateListPreference? = null
 
         preferenceCategory {
             titleRes = MR.strings.remove_after_read
@@ -80,12 +82,11 @@ class SettingsDownloadController : SettingsLegacyController() {
                 entryRange = -1..4
                 defaultValue = -1
             }
-            multiSelectListPreferenceMat(activity) {
+            removeExcludePref = multiSelectListPreferenceMat(activity) {
                 bindTo(preferences.removeExcludeCategories())
                 titleRes = MR.strings.pref_remove_exclude_categories
-                val validCategories = categories.mapNotNull { c -> c.id?.let { c.name to it.toString() } }
-                entries = validCategories.map { it.first }
-                entryValues = validCategories.map { it.second }
+                entries = initialEntries.map { it.first }
+                entryValues = initialEntries.map { it.second }
                 noSelectionRes = MR.strings.none
                 preferences.removeAfterReadSlots().changesIn(viewScope) { isVisible = it != -1 }
             }
@@ -102,17 +103,29 @@ class SettingsDownloadController : SettingsLegacyController() {
                 bindTo(preferences.downloadNewChapters())
                 titleRes = MR.strings.download_new_chapters
             }
-            triStateListPreference(activity) {
+            downloadNewCategoriesPref = triStateListPreference(activity) {
                 preferences.apply {
                     bindTo(downloadNewChaptersInCategories(), excludeCategoriesInDownloadNew())
                 }
                 titleRes = MR.strings.categories
-                val validCategories = categories.mapNotNull { c -> c.id?.let { c.name to it.toString() } }
-                entries = validCategories.map { it.first }
-                entryValues = validCategories.map { it.second }
+                entries = initialEntries.map { it.first }
+                entryValues = initialEntries.map { it.second }
                 allSelectionRes = MR.strings.all
 
                 preferences.downloadNewChapters().changesIn(viewScope) { isVisible = it }
+            }
+        }
+
+        viewScope.launchIO {
+            val categories = listOf(Category.createDefault(context)) + getCategories.await()
+            val validCategories = categories.mapNotNull { c -> c.id?.let { c.name to it.toString() } }
+            val names = validCategories.map { it.first }
+            val values = validCategories.map { it.second }
+            withUIContext {
+                removeExcludePref?.entries = names
+                removeExcludePref?.entryValues = values
+                downloadNewCategoriesPref?.entries = names
+                downloadNewCategoriesPref?.entryValues = values
             }
         }
 

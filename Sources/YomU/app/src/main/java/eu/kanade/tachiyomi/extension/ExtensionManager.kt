@@ -377,14 +377,17 @@ class ExtensionManager(
     }
 
     private suspend fun registerNewTrusted(nowTrustedExtensions: List<Extension.Untrusted>) {
-        launchNow {
+        if (nowTrustedExtensions.isEmpty()) return
+        val loaded = withIOContext {
             nowTrustedExtensions
                 .map { extension ->
-                    async { ExtensionLoader.loadExtensionFromPkgName(context, extension.pkgName) }.await()
+                    async { ExtensionLoader.loadExtensionFromPkgName(context, extension.pkgName) }
                 }
-                .filterIsInstance<LoadResult.Success>()
-                .forEach { registerNewExtension(it.extension) }
+                .awaitAll()
         }
+        loaded
+            .filterIsInstance<LoadResult.Success>()
+            .forEach { registerNewExtension(it.extension) }
     }
 
     /**
