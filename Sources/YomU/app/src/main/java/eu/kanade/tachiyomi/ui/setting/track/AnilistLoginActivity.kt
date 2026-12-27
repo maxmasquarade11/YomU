@@ -38,13 +38,13 @@ class AnilistLoginActivity : BaseOAuthLoginActivity() {
                             returnToSettings()
                         }
                         materialAlertDialog()
-                            .setTitle(MR.strings.anilist_confirm_link_title)
+                            .setTitle(getString(MR.strings.anilist_confirm_link_title))
                             .setMessage(getString(MR.strings.anilist_confirm_link_message, accountLabel))
                             .setCancelable(false)
                             .setNegativeButton(AR.string.cancel) { _, _ ->
                                 returnToSettings()
                             }
-                            .setPositiveButton(MR.strings.anilist_confirm_link_action) { _, _ ->
+                            .setPositiveButton(getString(MR.strings.anilist_confirm_link_action)) { _, _ ->
                                 lifecycleScope.launchIO {
                                     trackManager.aniList.login(token)
                                     returnToSettings()
