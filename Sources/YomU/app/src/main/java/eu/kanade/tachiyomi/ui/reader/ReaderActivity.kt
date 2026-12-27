@@ -329,7 +329,14 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun initializeReader(savedInstanceState: Bundle?) {
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        val lightGlyphs = ThemeUtil.readerContentColor(preferences.readerTheme().get()) == Color.BLACK
+        val initialTheme = preferences.readerTheme().get()
+        val fallbackContentColor = getResourceColor(R.attr.colorOnBackground)
+        val initialReaderBg = ThemeUtil.readerBackgroundColor(initialTheme, getResourceColor(R.attr.background))
+        val lightGlyphs = if (ReaderBackgroundColor.fromPreference(initialTheme).isSmartColor) {
+            ColorUtils.calculateLuminance(initialReaderBg) > 0.5
+        } else {
+            ThemeUtil.readerContentColor(initialTheme, fallbackContentColor) == Color.BLACK
+        }
         wic.isAppearanceLightStatusBars = lightGlyphs
         wic.isAppearanceLightNavigationBars = lightGlyphs
         setCutoutMode()
@@ -2061,7 +2068,12 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     getResourceColor(R.attr.background),
                 )
                 binding.viewerContainer.setBackgroundColor(background)
-                val lightGlyphs = ThemeUtil.readerContentColor(theme) == Color.BLACK
+                val fallbackContentColor = getResourceColor(R.attr.colorOnBackground)
+                val lightGlyphs = if (ReaderBackgroundColor.fromPreference(theme).isSmartColor) {
+                    ColorUtils.calculateLuminance(background) > 0.5
+                } else {
+                    ThemeUtil.readerContentColor(theme, fallbackContentColor) == Color.BLACK
+                }
                 wic.isAppearanceLightStatusBars = lightGlyphs
                 wic.isAppearanceLightNavigationBars = lightGlyphs
             }

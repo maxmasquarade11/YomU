@@ -322,6 +322,12 @@ class WebtoonPageHolder(
         } else {
             viewer.activity.viewModel.getChapterUrl(page?.chapter?.chapter)
         }
+        errorLayout?.setTextColor(
+            ThemeUtil.readerContentColor(
+                viewer.config.readerTheme,
+                context.getResourceColor(eu.kanade.tachiyomi.R.attr.colorOnBackground),
+            ),
+        )
         return errorLayout!!.configureView(imageUrl)
     }
 
