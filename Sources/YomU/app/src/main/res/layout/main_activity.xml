@@ -223,7 +223,7 @@
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
                     app:tabGravity="fill"
-                    app:tabMode="auto" />
+                    app:tabMode="fixed" />
             </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
     </eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout>
