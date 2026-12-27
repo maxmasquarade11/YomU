@@ -23,7 +23,7 @@
             android:id="@+id/end_refresh"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            app:tint="@color/md_white_1000"
+            app:tint="?attr/colorOnSecondary"
             android:contentDescription="@string/update"
             android:layout_gravity="end|center"
             android:layout_marginEnd="6dp"
@@ -89,7 +89,7 @@
             android:id="@+id/start_barrier"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:barrierDirection="right"
+            app:barrierDirection="end"
             app:constraint_referenced_ids="start_space,collapse_arrow,checkbox" />
 
         <Space

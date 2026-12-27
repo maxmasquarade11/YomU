@@ -1027,7 +1027,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     .titleTextColorInt(getResourceColor(R.attr.colorOnSecondary)).descriptionTextSize(16)
                     .descriptionTextColorInt(getResourceColor(R.attr.colorOnSecondary))
                     .icon(contextCompatDrawable(R.drawable.ic_recent_read_32dp))
-                    .targetCircleColor(AR.color.white)
+                    .targetCircleColorInt(getResourceColor(R.attr.colorSurface))
                     .targetRadius(45),
                 object : TapTargetView.Listener() {
                     override fun onTargetClick(view: TapTargetView) {

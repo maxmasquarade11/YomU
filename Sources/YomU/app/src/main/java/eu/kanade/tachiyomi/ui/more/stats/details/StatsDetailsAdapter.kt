@@ -95,7 +95,7 @@ class StatsDetailsAdapter(
             statsLabelText.text = label.uppercase()
             if (item.iconRes != null) {
                 logoContainer.isVisible = true
-                item.iconBGColor?.let { logoContainer.setCardBackgroundColor(it) }
+                logoContainer.setCardBackgroundColor(item.iconBGColor ?: Color.TRANSPARENT)
                 val padding =
                     if (Color.alpha(item.iconBGColor ?: Color.TRANSPARENT) == 0) 0 else 2.dpToPx
                 logoIcon.setPadding(padding)

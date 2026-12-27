@@ -242,7 +242,6 @@ fun ExtensionRepoReplacePrompt(
 @Composable
 fun ExtensionRepoDeletePrompt(repoToDelete: String, alertDialog: ComposableAlertDialog, viewModel: ExtensionRepoViewModel) {
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = stringResource(MR.strings.confirm_delete_repo_title),
@@ -293,7 +292,6 @@ fun ExtensionRepoAddConfirmPrompt(
     onConfirm: () -> Unit,
 ) {
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = stringResource(MR.strings.confirm_add_repo_title),

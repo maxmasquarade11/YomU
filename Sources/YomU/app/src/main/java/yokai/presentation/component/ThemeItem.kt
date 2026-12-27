@@ -68,7 +68,7 @@ private fun Context.colorSchemeFromTheme(theme: Themes, isDarkTheme: Boolean): C
 
     val colorScheme = themeContext.buildYokaiColorScheme(
         isDark = isDarkTheme,
-        isAmoled = false,
+        isAmoled = isDarkTheme && uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>().themeDarkAmoled().get(),
     )
 
     val themeMatchesApp =

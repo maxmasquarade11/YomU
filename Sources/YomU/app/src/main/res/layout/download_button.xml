@@ -38,10 +38,9 @@
         android:layout_height="30dp"
         android:visibility="gone"
         android:layout_gravity="center"
-        android:progressTint="@color/download"
         android:paddingBottom="0.5dp"
-        android:progressBackgroundTint="@color/material_on_surface_disabled"
-        app:indicatorColor="@color/download"
+        app:indicatorColor="?attr/colorSecondary"
+        app:trackColor="?attr/colorOutlineVariant"
         app:indicatorSize="24dp"
         app:trackThickness="2dp"
         tools:visibility="visible" />

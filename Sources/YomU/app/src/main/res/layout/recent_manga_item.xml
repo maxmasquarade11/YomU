@@ -177,14 +177,14 @@
                     android:layout_gravity="bottom"
                     android:layout_marginTop="4dp"
                     android:layout_marginEnd="6dp"
-                    android:background="#66000000"
                     android:indeterminate="false"
                     android:progress="10"
-                    android:progressTint="?attr/colorSecondary"
                     android:visibility="gone"
+                    app:indicatorColor="?attr/colorSecondary"
                     app:layout_constraintEnd_toStartOf="@id/button_layout"
                     app:layout_constraintStart_toStartOf="@id/title"
                     app:layout_constraintTop_toBottomOf="@id/subtitle"
+                    app:trackColor="?attr/colorSurfaceContainerHigh"
                     app:trackCornerRadius="4dp" />
 
                 <LinearLayout

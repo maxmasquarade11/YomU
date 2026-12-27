@@ -71,7 +71,7 @@
                     android:layout_marginEnd="6dp"
                     android:visibility="gone"
                     tools:visibility="visible"
-                    app:cardBackgroundColor="#2E51A2"
+                    tools:cardBackgroundColor="#2E51A2"
                     app:cardCornerRadius="4dp"
                     app:cardElevation="0dp"
                     app:layout_constraintEnd_toStartOf="@id/stats_label_text"

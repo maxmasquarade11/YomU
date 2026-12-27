@@ -84,26 +84,20 @@ fun InfoScreen(
 ) {
     Scaffold(
         bottomBar = {
-            val strokeWidth = Dp.Hairline
-            val borderColor = MaterialTheme.colorScheme.outline
             Column(
                 modifier =
                 Modifier
                     .background(MaterialTheme.colorScheme.background)
-                    .drawBehind {
-                        drawLine(
-                            borderColor,
-                            Offset(0f, 0f),
-                            Offset(size.width, 0f),
-                            strokeWidth.value,
-                        )
-                    }
                     .windowInsetsPadding(NavigationBarDefaults.windowInsets)
                     .padding(
                         horizontal = Size.medium,
                         vertical = Size.small,
                     ),
             ) {
+                androidx.compose.material3.HorizontalDivider(
+                    modifier = Modifier.padding(bottom = Size.small),
+                    color = MaterialTheme.colorScheme.outline,
+                )
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = canAccept,

@@ -6,8 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bottom_sheet_rounded_background"
-    app:layout_constraintVertical_chainStyle="packed"
-    android:backgroundTint="?attr/background">
+    app:layout_constraintVertical_chainStyle="packed">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/category_recycler_view"
@@ -26,8 +25,7 @@
         android:layout_width="match_parent"
         android:layout_height="?actionBarSize"
         android:layout_gravity="top"
-        android:background="@drawable/bottom_sheet_rounded_background"
-        android:backgroundTint="?attr/colorSurface"
+        android:background="?attr/colorSurfaceContainerLow"
         android:elevation="0dp"
         android:orientation="horizontal"
         app:layout_constraintBottom_toTopOf="@id/category_recycler_view"
@@ -101,8 +99,7 @@
         android:layout_width="match_parent"
         android:layout_height="?actionBarSize"
         android:layout_gravity="top"
-        android:background="@drawable/bottom_sheet_rounded_background"
-        android:backgroundTint="?attr/colorSurface"
+        android:background="?attr/colorSurfaceContainerLow"
         android:clickable="true"
         android:elevation="0dp"
         android:focusable="true"

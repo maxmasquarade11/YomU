@@ -6,8 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bottom_sheet_rounded_background"
-    app:layout_constraintVertical_chainStyle="packed"
-    android:backgroundTint="?attr/background">
+    app:layout_constraintVertical_chainStyle="packed">
 
     <androidx.cardview.widget.CardView
         android:id="@+id/card_view"
@@ -28,8 +27,7 @@
             android:paddingBottom="12dp"
             android:layout_marginBottom="12dp"
             android:clipToPadding="false"
-            android:background="@drawable/bottom_sheet_rounded_background"
-            android:backgroundTint="?attr/colorSurface"
+            android:background="?attr/colorSurfaceContainerLow"
             app:layout_constraintBottom_toTopOf="@id/title_layout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.0"

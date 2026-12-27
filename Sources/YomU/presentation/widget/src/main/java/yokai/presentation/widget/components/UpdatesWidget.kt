@@ -3,7 +3,9 @@ package yokai.presentation.widget.components
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
@@ -17,10 +19,14 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import yokai.i18n.*
 import yokai.presentation.core.Constants
 import yokai.presentation.core.util.IntentCommon
 import yokai.presentation.widget.ContainerModifier
+import yokai.presentation.widget.R
 import yokai.presentation.widget.util.calculateRowAndColumnCount
 import yokai.presentation.widget.util.stringResource
 
@@ -38,7 +44,15 @@ fun UpdatesWidget(data: List<Pair<Long, Bitmap?>>?) {
         if (data == null) {
             CircularProgressIndicator()
         } else if (data.isEmpty()) {
-            Text(text = stringResource(MR.strings.no_recent_read_updated_manga))
+            val context = LocalContext.current
+            Text(
+                text = stringResource(MR.strings.no_recent_read_updated_manga),
+                style = TextStyle(
+                    color = ColorProvider(Color(context.getColor(R.color.appwidget_on_secondary_container))),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                ),
+            )
         } else {
             (0 until rowCount).forEach { i ->
                 val coverRow = (0 until columnCount).mapNotNull { j ->

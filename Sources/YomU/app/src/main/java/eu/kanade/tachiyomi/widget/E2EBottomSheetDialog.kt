@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import eu.kanade.tachiyomi.util.system.getResourceColor
 
 /**
  * Edge to Edge BottomSheetDialog that uses a custom theme and settings to extend pass the nav bar
@@ -29,8 +30,9 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(activity: Activity) :
 
         val contentView = binding.root
 
-        val aWic = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
-        isLight = aWic.isAppearanceLightStatusBars
+        isLight = androidx.core.graphics.ColorUtils.calculateLuminance(
+            activity.getResourceColor(com.google.android.material.R.attr.colorSurfaceContainerLow),
+        ) > 0.5
         window?.let { window ->
             val wic = WindowInsetsControllerCompat(window, binding.root)
             window.navigationBarColor = activity.window.navigationBarColor

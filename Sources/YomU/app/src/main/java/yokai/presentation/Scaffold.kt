@@ -47,7 +47,11 @@ fun YokaiScaffold(
     val color = getTopAppBarColor(title)
 
     SideEffect {
-        val activity  = view.context as Activity
+        var ctx = view.context
+        while (ctx is android.content.ContextWrapper && ctx !is Activity) {
+            ctx = ctx.baseContext
+        }
+        val activity = ctx as? Activity ?: return@SideEffect
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val statusColor = color.toArgb()
             (activity as? eu.kanade.tachiyomi.ui.main.MainActivity)?.updateStatusBarColor(statusColor)
@@ -55,7 +59,9 @@ fun YokaiScaffold(
                     @Suppress("DEPRECATION")
                     activity.window.statusBarColor = statusColor
                 }
-            WindowInsetsControllerCompat(activity.window, view).isAppearanceLightStatusBars = useDarkIcons
+            val wic = WindowInsetsControllerCompat(activity.window, view)
+            wic.isAppearanceLightStatusBars = useDarkIcons
+            wic.isAppearanceLightNavigationBars = useDarkIcons
         }
     }
 
@@ -71,7 +77,7 @@ fun YokaiScaffold(
                     // modifier = Modifier.statusBarsPadding(),
                     colors = topAppBarColors(
                         containerColor = color,
-                        scrolledContainerColor = color,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                     navigationIcon = {
                         ToolTipButton(
@@ -90,7 +96,7 @@ fun YokaiScaffold(
                     // modifier = Modifier.statusBarsPadding(),
                     colors = topAppBarColors(
                         containerColor = color,
-                        scrolledContainerColor = color,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                     navigationIcon = {
                         ToolTipButton(
