@@ -2,12 +2,12 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
-## 1.0.10 (в разработке)
+## 1.0.10 — 2026-12-27
 
 ### Исправления и улучшения
 - Исправлено обрезание верхней части карточек миграции под тулбаром (`liftAppbarWith`), ограничена ширина обложек в альбомной ориентации и переведена строка `alt_source_migrate_all_confirm_title` в `plurals.xml` (EN/RU/UK).
 - Флажок **Восстановить репозитории расширений** закреплён за пределами области прокрутки в диалогах восстановления резервной копии; добавлена прокрутка в диалог некорректного файла резервной копии.
-- Исправлены яркость иконок системных панелей в читалке для режимов Smart Page/Theme, контрастность текста в `ReaderErrorView`, цикл ограничений в планшетном заголовке манги, рамки AMOLED, индикаторы прогресса M3, фиксированные высоты и обрезка текста, подписи доступности, семантика `toggleable`/`Role.RadioButton`, области нажатия `48 dp` и локализация тоста очистки cookie в WebView (`cookies_cleared_for_url`).
+- Исправлены яркость иконок системных панелей в читалке для режимов Smart Page/Theme, контрастность текста в `ReaderErrorView`, цикл ограничений в планшетном заголовке манги, рамки AMOLED, индикаторы прогресса M3, фиксированные высоты и обрезка текста, подписи доступности, семантика `toggleable`/`Role.RadioButton`, области нажатия `48 dp`, заполнение `50/50` в двухвкладочных капсулах (`tabMode="fixed"`), прозрачный фон заголовков в шторках (сохранение скруглений `24 dp` и обводки) и локализация тоста очистки cookie в WebView (`cookies_cleared_for_url`).
 - Исправлены `DownloadProvider.findUnmatchedChapterDirs`, фоновые `Toast` и гонки флагов WebView, время жизни ссылки главы в `ReaderViewModel.setAsCover`, обработка состояний в `ExtensionInstallerJob` и `ShizukuInstaller`, `DelayedTrackingUpdateJob`, `LibraryUpdateJob.startNow` и `finishUpdates`, `UniFile.toTempFile` и `extension`, `DownloadCache`, `LocalSource`, освобождение битмапов в `CoverCache`, транзакция в `CategoryRepositoryImpl.insert`, `MangaImpl.copyFrom`, проброс `CancellationException`, `RollingUniFileLogWriter`, `ChapterTrackSync`, `CustomMangaManager`, `ShikimoriApi`/`KavitaApi`, `UpdatesGridGlanceWidget`, защита от `NaN` в `StorageInfo` и блокирующие вызовы в главном потоке.
 - Удалена неиспользуемая заглушка `ExtensionDetailsController` из пакета `presentation/extension`.
 
@@ -19,6 +19,12 @@ English version: [CHANGELOG.md](CHANGELOG.md)
 ### Зависимости
 - Обновлены Gradle Wrapper (`9.9.4`), `conscrypt-android` (`2.10.0`), `libarchive` (`1.1.7`), `androidx.biometric` (`1.4.0`), `activity` (`1.13.1`), `annotation` (`1.11.0`), `constraintlayout` (`2.2.2`), `core-ktx` (`1.20.0`), `palette` (`1.1.0`), `kermit` (`2.2.1`), `okio` (`3.19.0`), `mockk` (`1.14.13`), `taptargetview` (`1.15.0`), `compose-bom` (`2026.12.00`) и `coil-bom` (`3.7.0`).
 - Удалён дубликат `androidx.sqlite` (единая версия `2.7.1`), а `kotlinx-coroutines-test` в модуле `:domain` выровнен через `coroutines-bom`.
+
+### Артефакты и проверка
+- `versionCode`: `11` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.10-arm64-v8a.apk`: `26 108 332` байт · SHA-256: `4bf3d7d107044fda8a4657b189a41c66ba952d46133fdcd634b00ec5360b7ab9`
+- `YomU-1.0.10-universal.apk`: `68 645 552` байт · SHA-256: `377b4f20e1765a4d7c4234a09601f5ef99ed8fc549d49dcc2845543511f3d017`
+- SHA-256 сертификата подписи V2: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.9 — 2026-12-26
 

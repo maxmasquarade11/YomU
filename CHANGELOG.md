@@ -2,12 +2,12 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
-## 1.0.10 (Unreleased)
+## 1.0.10 — 2026-12-27
 
 ### Fixed & Improved
 - Fixed Migration screen top clipping under the toolbar (`liftAppbarWith`), capped landscape cover widths, and converted `alt_source_migrate_all_confirm_title` to proper plurals (EN/RU/UK).
 - Pinned the **Restore extension repositories** checkbox outside the scroll area in backup restore dialogs and made the invalid backup dialog scrollable.
-- Fixed Reader Smart Page/Theme bar icon luminance, `ReaderErrorView` text contrast, tablet header constraint cycle, AMOLED borders, M3 progress indicators, fixed heights/text clipping, accessibility labels, `toggleable`/`Role.RadioButton` semantics, `48 dp` touch targets, and localized the WebView cookie-cleared toast (`cookies_cleared_for_url`).
+- Fixed Reader Smart Page/Theme bar icon luminance, `ReaderErrorView` text contrast, tablet header constraint cycle, AMOLED borders, M3 progress indicators, fixed heights/text clipping, accessibility labels, `toggleable`/`Role.RadioButton` semantics, `48 dp` touch targets, `50/50` fill on 2-tab pill bars (`tabMode="fixed"`), transparent bottom-sheet headers preserving `24 dp` rounded corners and outline, and localized the WebView cookie-cleared toast (`cookies_cleared_for_url`).
 - Fixed `DownloadProvider.findUnmatchedChapterDirs`, background `Toast` / WebView flag races, `ReaderViewModel.setAsCover` chapter ref lifetime, `ExtensionInstallerJob` / `ShizukuInstaller` state handling, `DelayedTrackingUpdateJob`, `LibraryUpdateJob.startNow` & `finishUpdates`, `UniFile.toTempFile` & `extension`, `DownloadCache`, `LocalSource`, `CoverCache` bitmap cleanup, `CategoryRepositoryImpl.insert` transaction, `MangaImpl.copyFrom`, `CancellationException` propagation, `RollingUniFileLogWriter`, `ChapterTrackSync`, `CustomMangaManager`, `ShikimoriApi`/`KavitaApi`, `UpdatesGridGlanceWidget`, `StorageInfo` zero-total `NaN` guard, and main-thread blocking calls.
 - Deleted the unused `ExtensionDetailsController` stub in `presentation/extension`.
 
@@ -19,6 +19,12 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 ### Dependencies
 - Updated Gradle Wrapper to `9.9.4`, `conscrypt-android` (`2.10.0`), `libarchive` (`1.1.7`), `androidx.biometric` (`1.4.0`), `activity` (`1.13.1`), `annotation` (`1.11.0`), `constraintlayout` (`2.2.2`), `core-ktx` (`1.20.0`), `palette` (`1.1.0`), `kermit` (`2.2.1`), `okio` (`3.19.0`), `mockk` (`1.14.13`), `taptargetview` (`1.15.0`), `compose-bom` (`2026.12.00`), and `coil-bom` (`3.7.0`).
 - Deduplicated `androidx.sqlite` to `2.7.1` and aligned `kotlinx-coroutines-test` in `:domain` with `coroutines-bom`.
+
+### Artifacts & Verification
+- `versionCode`: `11` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.10-arm64-v8a.apk`: `26108332` bytes · SHA-256: `4bf3d7d107044fda8a4657b189a41c66ba952d46133fdcd634b00ec5360b7ab9`
+- `YomU-1.0.10-universal.apk`: `68645552` bytes · SHA-256: `377b4f20e1765a4d7c4234a09601f5ef99ed8fc549d49dcc2845543511f3d017`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.9 — 2026-12-26
 
