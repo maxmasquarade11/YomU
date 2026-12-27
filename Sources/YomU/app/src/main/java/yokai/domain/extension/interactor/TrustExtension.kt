@@ -3,6 +3,7 @@ package yokai.domain.extension.interactor
 import android.content.pm.PackageInfo
 import androidx.core.content.pm.PackageInfoCompat
 import eu.kanade.tachiyomi.core.preference.getAndSet
+import java.util.Locale
 import yokai.domain.extension.repo.ExtensionRepoRepository
 import yokai.domain.source.SourcePreferences
 
@@ -12,14 +13,15 @@ class TrustExtension(
 ) {
     suspend fun isTrustedByRepo(fingerprints: List<String>): Boolean {
         val trustedFingerprints = extensionRepoRepository.getAll()
-            .map { it.signingKeyFingerprint }.toHashSet()
+            .map { it.signingKeyFingerprint.trim().lowercase(Locale.ROOT) }
+            .toHashSet()
         // Keiyoushi extensions are signed with the repository's published key. Keep that key
         // trusted even when the repo list is empty (fresh install / restored backup without
         // extension_repos), so Keiyoushi-signed APKs never require manual trust.
         if (sourcePreferences.trustBuiltInKeiyoushi().get()) {
             trustedFingerprints += BUILT_IN_TRUSTED_FINGERPRINTS
         }
-        return fingerprints.any { it in trustedFingerprints }
+        return fingerprints.any { it.trim().lowercase(Locale.ROOT) in trustedFingerprints }
     }
 
     suspend fun isTrusted(pkgInfo: PackageInfo, fingerprints: List<String>): Boolean {
