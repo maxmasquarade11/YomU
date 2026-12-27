@@ -52,6 +52,7 @@ import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
+import java.io.IOException
 import java.util.Date
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
