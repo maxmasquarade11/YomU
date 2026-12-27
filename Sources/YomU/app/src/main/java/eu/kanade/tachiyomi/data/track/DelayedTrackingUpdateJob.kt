@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
@@ -42,12 +43,13 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                 mangaId to (trackId to chapterNumber)
             }
         }.groupBy { it.first }
+        val remaining = mutableSetOf<String>()
         withContext(Dispatchers.IO) {
             trackings.forEach {
                 val mangaId = it.key
-                val manga = getManga.awaitById(mangaId) ?: return@withContext
+                val manga = getManga.awaitById(mangaId) ?: return@forEach
                 val trackList = getTrack.awaitAllByMangaId(manga.id)
-                it.value.map { tC ->
+                it.value.forEach { tC ->
                     val trackChapter = tC.second
                     val service = trackManager.getService(trackChapter.first)
                     val track = trackList.find { track -> track.sync_id == trackChapter.first }
@@ -56,13 +58,16 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                             track.last_chapter_read = trackChapter.second
                             service.update(track, true)
                             insertTrack.await(track)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             Logger.e(e) { "Unable to update tracker [tracker id ${track.sync_id}]" }
+                            remaining.add("$mangaId:${trackChapter.first}:${trackChapter.second}")
                         }
                     }
                 }
             }
-            preferences.trackingsToAddOnline().set(emptySet())
+            preferences.trackingsToAddOnline().set(remaining)
         }
         return Result.success()
     }

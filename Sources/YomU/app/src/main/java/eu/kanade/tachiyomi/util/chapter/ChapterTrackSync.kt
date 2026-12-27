@@ -14,8 +14,13 @@ import eu.kanade.tachiyomi.util.system.w
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.chapter.interactor.UpdateChapter
@@ -62,6 +67,7 @@ suspend fun syncChaptersWithTrackServiceTwoWay(
 }
 
 private val trackingJobs = ConcurrentHashMap<Long, Pair<Job, Float>>()
+private val trackingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 /**
  * Starts the service that updates the last chapter read in sync services. This operation
@@ -85,7 +91,7 @@ fun updateTrackChapterMarkedAsRead(
 
         // We want these to execute even if the presenter is destroyed
         lateinit var entry: Pair<Job, Float>
-        val job = launchIO {
+        val job = trackingScope.launch(start = CoroutineStart.LAZY) {
             try {
                 delay(delay)
                 updateTrackChapterRead(preferences, mangaId, newChapterRead)
@@ -96,6 +102,7 @@ fun updateTrackChapterMarkedAsRead(
         }
         entry = job to newChapterRead
         trackingJobs[mangaId] = entry
+        job.start()
     }
 }
 
