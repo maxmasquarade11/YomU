@@ -18,6 +18,7 @@ import okhttp3.Credentials
 import okhttp3.Dns
 import okhttp3.FormBody
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -29,6 +30,8 @@ class TachideskApi {
     val client: OkHttpClient =
         network.client.newBuilder()
             .dns(Dns.SYSTEM) // don't use DNS over HTTPS as it breaks IP addressing
+            .cache(null)
+            .followRedirects(false)
             .build()
     fun headersBuilder(): Headers.Builder = Headers.Builder().apply {
         if (basePassword.isNotEmpty() && baseLogin.isNotEmpty()) {
@@ -44,13 +47,14 @@ class TachideskApi {
     private val basePassword by lazy { getPrefBasePassword() }
 
     suspend fun getTrackSearch(trackUrl: String): TrackSearch = withIOContext {
-        val url = try {
+        val rawUrl = try {
             // test if getting api url or manga id
             val mangaId = trackUrl.toLong()
             "$baseUrl/api/v1/manga/$mangaId"
         } catch (e: NumberFormatException) {
             trackUrl
         }
+        val url = requireConfiguredOrigin(baseUrl, rawUrl, "Suwayomi")
 
         val manga = with(json) {
             client.newCall(GET("$url/full", headers)).awaitSuccess().parseAs<MangaDataClass>(json)
@@ -73,7 +77,7 @@ class TachideskApi {
     }
 
     suspend fun updateProgress(track: Track): Track {
-        val url = track.tracking_url
+        val url = requireConfiguredOrigin(baseUrl, track.tracking_url, "Suwayomi")
         val chapters = with(json) {
             client.newCall(GET("$url/chapters", headers)).awaitSuccess().parseAs<List<ChapterDataClass>>(json)
         }
@@ -108,6 +112,28 @@ class TachideskApi {
         private const val ADDRESS_TITLE = "Server URL Address"
         private const val ADDRESS_DEFAULT = ""
         private const val LOGIN_TITLE = "Login (Basic Auth)"
+
+        internal fun isSameOrigin(baseUrl: String, targetUrl: String): Boolean {
+            val base = baseUrl.trim().toHttpUrlOrNull() ?: return false
+            val target = targetUrl.trim().toHttpUrlOrNull() ?: return false
+            return target.scheme.equals(base.scheme, ignoreCase = true) &&
+                target.host.equals(base.host, ignoreCase = true) &&
+                target.port == base.port
+        }
+
+        internal fun requireConfiguredOrigin(baseUrl: String, targetUrl: String, label: String): String {
+            val base = baseUrl.trim().toHttpUrlOrNull()
+                ?: throw SecurityException("$label server URL is not configured")
+            val target = targetUrl.trim().toHttpUrlOrNull()
+                ?: throw SecurityException("Invalid $label tracking URL")
+            if (!target.scheme.equals(base.scheme, ignoreCase = true) ||
+                !target.host.equals(base.host, ignoreCase = true) ||
+                target.port != base.port
+            ) {
+                throw SecurityException("Tracking URL origin does not match configured $label server")
+            }
+            return target.toString().trimEnd('/')
+        }
         private const val LOGIN_DEFAULT = ""
         private const val PASSWORD_TITLE = "Password (Basic Auth)"
         private const val PASSWORD_DEFAULT = ""

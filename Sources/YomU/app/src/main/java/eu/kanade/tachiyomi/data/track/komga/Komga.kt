@@ -27,6 +27,7 @@ class Komga(private val context: Context, id: Long) : TrackService(id), Enhanced
     override val client: OkHttpClient =
         networkService.client.newBuilder()
             .dns(Dns.SYSTEM) // don't use DNS over HTTPS as it breaks IP addressing
+            .cache(null)
             .build()
 
     val api by lazy { KomgaApi(client) }

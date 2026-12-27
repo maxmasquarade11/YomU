@@ -23,6 +23,7 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
 
     private val authClient = client.newBuilder()
         .dns(Dns.SYSTEM)
+        .cache(null)
         .addInterceptor(interceptor)
         .build()
 
