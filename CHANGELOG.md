@@ -2,6 +2,24 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.10 (Unreleased)
+
+### Fixed & Improved
+- Fixed Migration screen top clipping under the toolbar (`liftAppbarWith`), capped landscape cover widths, and converted `alt_source_migrate_all_confirm_title` to proper plurals (EN/RU/UK).
+- Pinned the **Restore extension repositories** checkbox outside the scroll area in backup restore dialogs and made the invalid backup dialog scrollable.
+- Fixed Reader Smart Page/Theme bar icon luminance, `ReaderErrorView` text contrast, tablet header constraint cycle, AMOLED borders, M3 progress indicators, fixed heights/text clipping, accessibility labels, `toggleable`/`Role.RadioButton` semantics, `48 dp` touch targets, and localized the WebView cookie-cleared toast (`cookies_cleared_for_url`).
+- Fixed `DownloadProvider.findUnmatchedChapterDirs`, background `Toast` / WebView flag races, `ReaderViewModel.setAsCover` chapter ref lifetime, `ExtensionInstallerJob` / `ShizukuInstaller` state handling, `DelayedTrackingUpdateJob`, `LibraryUpdateJob.startNow` & `finishUpdates`, `UniFile.toTempFile` & `extension`, `DownloadCache`, `LocalSource`, `CoverCache` bitmap cleanup, `CategoryRepositoryImpl.insert` transaction, `MangaImpl.copyFrom`, `CancellationException` propagation, `RollingUniFileLogWriter`, `ChapterTrackSync`, `CustomMangaManager`, `ShikimoriApi`/`KavitaApi`, `UpdatesGridGlanceWidget`, `StorageInfo` zero-total `NaN` guard, and main-thread blocking calls.
+- Deleted the unused `ExtensionDetailsController` stub in `presentation/extension`.
+
+### Security
+- Enforced HTTPS-only no-redirect fetches and normalized 64-hex SHA-256 validation in `ExtensionRepoService` and `TrustExtension`.
+- Enforced origin matching on `TachideskApi`, disabled redirects/caching on tracker clients, switched `BangumiInterceptor` to synchronized refresh with `Authorization: Bearer`, tightened `OAuthStateManager` state-less TTL to 2 minutes with an explicit AniList account confirmation dialog, and fixed `openInBrowser` scheme checks and inverted `processName` logic.
+- Added `RedactingLogWriter` for platform logging, expanded `LogRedactor`, redacted sensitive Chucker headers, stripped `\r`/`\n` in `NetworkHelper.defaultUserAgent`, added `FLAG_SECURE` to `BaseOAuthLoginActivity`, guarded assist content in incognito, restricted WebView schemes, protected additional backup keys and `__PRIVATE_*` entries, and added explicit `android:exported="false"` on internal activities.
+
+### Dependencies
+- Updated Gradle Wrapper to `9.9.4`, `conscrypt-android` (`2.10.0`), `libarchive` (`1.1.7`), `androidx.biometric` (`1.4.0`), `activity` (`1.13.1`), `annotation` (`1.11.0`), `constraintlayout` (`2.2.2`), `core-ktx` (`1.20.0`), `palette` (`1.1.0`), `kermit` (`2.2.1`), `okio` (`3.19.0`), `mockk` (`1.14.13`), `taptargetview` (`1.15.0`), `compose-bom` (`2026.12.00`), and `coil-bom` (`3.7.0`).
+- Deduplicated `androidx.sqlite` to `2.7.1` and aligned `kotlinx-coroutines-test` in `:domain` with `coroutines-bom`.
+
 ## 1.0.9 — 2026-12-26
 
 ### Added & Fixed

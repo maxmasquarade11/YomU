@@ -2,6 +2,24 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.0.10 (в разработке)
+
+### Исправления и улучшения
+- Исправлено обрезание верхней части карточек миграции под тулбаром (`liftAppbarWith`), ограничена ширина обложек в альбомной ориентации и переведена строка `alt_source_migrate_all_confirm_title` в `plurals.xml` (EN/RU/UK).
+- Флажок **Восстановить репозитории расширений** закреплён за пределами области прокрутки в диалогах восстановления резервной копии; добавлена прокрутка в диалог некорректного файла резервной копии.
+- Исправлены яркость иконок системных панелей в читалке для режимов Smart Page/Theme, контрастность текста в `ReaderErrorView`, цикл ограничений в планшетном заголовке манги, рамки AMOLED, индикаторы прогресса M3, фиксированные высоты и обрезка текста, подписи доступности, семантика `toggleable`/`Role.RadioButton`, области нажатия `48 dp` и локализация тоста очистки cookie в WebView (`cookies_cleared_for_url`).
+- Исправлены `DownloadProvider.findUnmatchedChapterDirs`, фоновые `Toast` и гонки флагов WebView, время жизни ссылки главы в `ReaderViewModel.setAsCover`, обработка состояний в `ExtensionInstallerJob` и `ShizukuInstaller`, `DelayedTrackingUpdateJob`, `LibraryUpdateJob.startNow` и `finishUpdates`, `UniFile.toTempFile` и `extension`, `DownloadCache`, `LocalSource`, освобождение битмапов в `CoverCache`, транзакция в `CategoryRepositoryImpl.insert`, `MangaImpl.copyFrom`, проброс `CancellationException`, `RollingUniFileLogWriter`, `ChapterTrackSync`, `CustomMangaManager`, `ShikimoriApi`/`KavitaApi`, `UpdatesGridGlanceWidget`, защита от `NaN` в `StorageInfo` и блокирующие вызовы в главном потоке.
+- Удалена неиспользуемая заглушка `ExtensionDetailsController` из пакета `presentation/extension`.
+
+### Безопасность
+- Для `ExtensionRepoService` и `TrustExtension` включён HTTPS-only клиент без редиректов и нормализованная проверка SHA-256 (`^[0-9a-f]{64}$`).
+- Добавлена проверка совпадения origin в `TachideskApi`, отключены кэш/редиректы у клиентов трекеров, `BangumiInterceptor` переведён на синхронизированное обновление токена с заголовком `Authorization: Bearer`, окно state-less OAuth в `OAuthStateManager` сокращено до 2 минут с подтверждением аккаунта AniList, исправлены проверка схемы и инвертированное условие `processName` в `openInBrowser`.
+- Добавлен `RedactingLogWriter` для платформенного логирования, расширен `LogRedactor`, включено маскирование заголовков в Chucker, очистка `\r`/`\n` в `NetworkHelper.defaultUserAgent`, `FLAG_SECURE` в `BaseOAuthLoginActivity`, запрет передачи контекста ассистенту в режиме инкогнито, ограничение схем WebView, защита дополнительных ключей и `__PRIVATE_*` при восстановлении бэкапа и явный `android:exported="false"` для внутренних Activity.
+
+### Зависимости
+- Обновлены Gradle Wrapper (`9.9.4`), `conscrypt-android` (`2.10.0`), `libarchive` (`1.1.7`), `androidx.biometric` (`1.4.0`), `activity` (`1.13.1`), `annotation` (`1.11.0`), `constraintlayout` (`2.2.2`), `core-ktx` (`1.20.0`), `palette` (`1.1.0`), `kermit` (`2.2.1`), `okio` (`3.19.0`), `mockk` (`1.14.13`), `taptargetview` (`1.15.0`), `compose-bom` (`2026.12.00`) и `coil-bom` (`3.7.0`).
+- Удалён дубликат `androidx.sqlite` (единая версия `2.7.1`), а `kotlinx-coroutines-test` в модуле `:domain` выровнен через `coroutines-bom`.
+
 ## 1.0.9 — 2026-12-26
 
 ### Добавлено и исправлено
