@@ -55,7 +55,8 @@ class PreferenceBackupRestorer(
     ) {
         val prefs = preferenceStore.getAll()
         toRestore.forEach { (key, value) ->
-            if (isProtectedBackupPreferenceKey(key)) return@forEach
+            // Protect private tracker/source keys and security-relevant preferences from silent restore
+        if (Preference.isPrivate(key) || isProtectedBackupPreferenceKey(key)) return@forEach
 
             // j2k fork differences
             if (key == "library_sorting_mode" && value is StringPreferenceValue &&
@@ -134,6 +135,10 @@ internal fun isProtectedBackupPreferenceKey(key: String): Boolean {
         key == "trusted_signatures" ||
         key == "trust_builtin_keiyoushi" ||
         key == "use_biometrics" ||
+        key == "use_shizuku" ||
+        key == "auto_update_extensions" ||
+        key == "automatic_ext_updates" ||
+        key == "verbose_logging" ||
         key == "last_app_check" ||
         key == "pending_update_json" ||
         key == "last_prompted_update_version" ||

@@ -106,9 +106,11 @@
         </activity>
         <activity
             android:name=".ui.webview.WebViewActivity"
-            android:configChanges="uiMode|orientation|screenSize"/>
+            android:configChanges="uiMode|orientation|screenSize"
+            android:exported="false" />
         <activity
-            android:name=".ui.security.BiometricActivity" />
+            android:name=".ui.security.BiometricActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.setting.track.MyAnimeListLoginActivity"
             android:label="MyAnimeList"
@@ -173,7 +175,8 @@
         <activity
             android:name=".extension.util.ExtensionInstallActivity"
             android:icon="@mipmap/ic_launcher"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

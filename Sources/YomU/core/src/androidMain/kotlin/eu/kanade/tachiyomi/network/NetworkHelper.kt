@@ -65,5 +65,5 @@ class NetworkHelper(
     val cloudflareClient: OkHttpClient = client
 
     val defaultUserAgent
-        get() = preferences.defaultUserAgent().get().replace("\n", " ").trim()
+        get() = preferences.defaultUserAgent().get().replace(Regex("[\\r\\n]+"), " ").trim()
 }

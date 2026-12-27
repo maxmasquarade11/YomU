@@ -1233,6 +1233,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     override fun onProvideAssistContent(outContent: AssistContent) {
         super.onProvideAssistContent(outContent)
+        if (preferences.incognitoMode().get()) return
         when (val controller = router.backstack.lastOrNull()?.controller) {
             is MangaDetailsController -> {
                 val source = controller.presenter.source as? HttpSource ?: return

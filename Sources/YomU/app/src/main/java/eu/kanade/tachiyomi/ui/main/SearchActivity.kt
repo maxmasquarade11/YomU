@@ -128,6 +128,11 @@ class SearchActivity : MainActivity() {
     }
 
     override fun handleIntentAction(intent: Intent): Boolean {
+        if (SecureActivityDelegate.shouldBeLocked()) {
+            pendingLockedIntent = intent
+            SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
+            return true
+        }
         val notificationId = intent.getIntExtra("notificationId", -1)
         if (notificationId > -1) {
             NotificationReceiver.dismissNotification(
@@ -135,11 +140,6 @@ class SearchActivity : MainActivity() {
                 notificationId,
                 intent.getIntExtra("groupId", 0),
             )
-        }
-        if (SecureActivityDelegate.shouldBeLocked()) {
-            pendingLockedIntent = intent
-            SecureActivityDelegate.promptLockIfNeeded(this, requireSuccess = true)
-            return true
         }
         when (intent.action) {
             Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {

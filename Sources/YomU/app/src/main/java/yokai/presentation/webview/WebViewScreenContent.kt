@@ -112,13 +112,15 @@ fun WebViewScreenContent(
             ): Boolean {
                 request?.let {
                     val requestUrl = it.url.toString()
+                    val normalizedUrl = requestUrl.lowercase(java.util.Locale.ROOT)
                     // Don't attempt to open HTTPS blobs as webpages
-                    if (requestUrl.startsWith("blob:https:")) {
+                    if (normalizedUrl.startsWith("blob:https:")) {
                         return false
                     }
 
-                    // Ignore intents urls
-                    if (requestUrl.startsWith("intent://")) {
+                    // Block non-http(s) schemes (intent:, javascript:, file:, content:, etc.)
+                    val scheme = it.url.scheme?.lowercase(java.util.Locale.ROOT)
+                    if (scheme != "http" && scheme != "https") {
                         return true
                     }
 

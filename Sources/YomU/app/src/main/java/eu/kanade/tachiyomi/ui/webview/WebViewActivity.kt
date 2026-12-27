@@ -67,6 +67,7 @@ open class WebViewActivity : BaseWebViewActivity() {
 
     override fun onProvideAssistContent(outContent: AssistContent) {
         super.onProvideAssistContent(outContent)
+        if (preferences.incognitoMode().get()) return
         assistUrl?.let { outContent.webUri = it.toUri() }
     }
 
