@@ -180,36 +180,46 @@ class CoverCache(val context: Context) {
         // handle that's only released in close() — never by the garbage collector — so leaving it
         // open here leaks it permanently every time a page from a CBZ/CBR/epub is set as cover.
         var bitmap = inputStream.use { BitmapFactory.decodeStream(it) }
-        if (maxOf(bitmap.width, bitmap.height) > maxTextureSize) {
-            val widthRatio = bitmap.width / maxTextureSize
-            val heightRatio = bitmap.height / maxTextureSize
+            ?: throw IOException("Failed to decode cover image")
+        try {
+            if (maxOf(bitmap.width, bitmap.height) > maxTextureSize) {
+                val widthRatio = bitmap.width / maxTextureSize
+                val heightRatio = bitmap.height / maxTextureSize
 
-            val targetWidth: Float
-            val targetHeight: Float
+                val targetWidth: Float
+                val targetHeight: Float
 
-            if (widthRatio >= heightRatio) {
-                targetWidth = maxTextureSize
-                targetHeight = (targetWidth / bitmap.width) * bitmap.height
-            } else {
-                targetHeight = maxTextureSize
-                targetWidth = (targetHeight / bitmap.height) * bitmap.width
+                if (widthRatio >= heightRatio) {
+                    targetWidth = maxTextureSize
+                    targetHeight = (targetWidth / bitmap.width) * bitmap.height
+                } else {
+                    targetHeight = maxTextureSize
+                    targetWidth = (targetHeight / bitmap.height) * bitmap.width
+                }
+
+                val scaledWidth = targetWidth.toInt().coerceAtLeast(1)
+                val scaledHeight = targetHeight.toInt().coerceAtLeast(1)
+                val scaledBitmap = Bitmap.createScaledBitmap(bitmap, scaledWidth, scaledHeight, true)
+                if (scaledBitmap !== bitmap) {
+                    bitmap.recycle()
+                    bitmap = scaledBitmap
+                }
             }
-
-            val scaledBitmap = Bitmap.createScaledBitmap(bitmap, targetWidth.toInt(), targetHeight.toInt(), true)
-            bitmap.recycle()
-            bitmap = scaledBitmap
-        }
-        getCustomCoverFile(manga).outputStream().use {
-            @Suppress("DEPRECATION")
-            bitmap.compress(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-                    Bitmap.CompressFormat.WEBP_LOSSLESS
-                else
-                    Bitmap.CompressFormat.WEBP,
-                100,
-                it
-            )
-            bitmap.recycle()
+            getCustomCoverFile(manga).outputStream().use {
+                @Suppress("DEPRECATION")
+                bitmap.compress(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                        Bitmap.CompressFormat.WEBP_LOSSLESS
+                    else
+                        Bitmap.CompressFormat.WEBP,
+                    100,
+                    it
+                )
+            }
+        } finally {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
         }
     }
 

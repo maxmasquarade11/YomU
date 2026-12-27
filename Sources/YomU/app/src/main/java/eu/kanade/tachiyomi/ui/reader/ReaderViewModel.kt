@@ -877,15 +877,20 @@ class ReaderViewModel(
         // every double-page save from a CBZ/CBR/epub leaks one native handle permanently.
         val imageBytes = stream1().use { it.readBytes() }
         val imageBitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+            ?: throw IOException("Failed to decode first image")
 
         val imageBytes2 = stream2().use { it.readBytes() }
         val imageBitmap2 = BitmapFactory.decodeByteArray(imageBytes2, 0, imageBytes2.size)
+            ?: run {
+                imageBitmap.recycle()
+                throw IOException("Failed to decode second image")
+            }
 
         val stream = try {
             ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, bg).inputStream()
         } finally {
-            imageBitmap?.recycle()
-            imageBitmap2?.recycle()
+            imageBitmap.recycle()
+            imageBitmap2.recycle()
         }
 
         val chapter = page1.chapter.chapter
@@ -1043,13 +1048,12 @@ class ReaderViewModel(
         val manga = manga ?: return
         val stream = page.stream ?: return
 
-        viewModelScope.launchNonCancellableIO {
+        launchWithChapterRef(page.chapter) {
             val result = try {
                 if (manga.isLocal()) {
                     coverCache.deleteFromCache(manga)
                     LocalSource.updateCover(manga, stream())
                     manga.updateCoverLastModified()
-                    MR.strings.cover_updated
                     SetAsCoverResult.Success
                 } else {
                     if (manga.favorite) {
@@ -1060,7 +1064,10 @@ class ReaderViewModel(
                         SetAsCoverResult.AddToLibraryFirst
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Logger.e(e) { "Failed to set page as cover" }
                 SetAsCoverResult.Error
             }
             eventChannel.send(Event.SetCoverResult(result))
