@@ -43,7 +43,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/mainActionBarSize"
         android:layout_gravity="top"
-        android:background="?attr/colorSurfaceContainerLow"
+        android:background="@android:color/transparent"
         android:clickable="true"
         android:elevation="0dp"
         android:focusable="true"
