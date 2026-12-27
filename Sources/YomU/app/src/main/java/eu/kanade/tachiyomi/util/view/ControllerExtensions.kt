@@ -145,16 +145,44 @@ fun <T> Controller.liftAppbarWith(
     val recycler = recyclerOrNested as? RecyclerView ?: recyclerOrNested as? NestedScrollView ?: return
     if (padView) {
         val currentBinding = activityBinding ?: return
+        currentBinding.appBar.setToolbarModeBy(this)
         var appBarHeight = fullAppBarHeight?.takeIf { it > 0 }
             ?: currentBinding.appBar.attrToolbarHeight
+        val applyTopHeaderPadding: (View, Int) -> Unit = { target, headerHeight ->
+            if (changeMarginsInstead) {
+                target.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = headerHeight
+                }
+            } else {
+                val oldTop = target.paddingTop
+                val wasAtTop = target is RecyclerView && !target.canScrollVertically(-1)
+                if (oldTop != headerHeight) {
+                    target.updatePaddingRelative(top = headerHeight)
+                    if (target is RecyclerView && (wasAtTop || headerHeight > oldTop)) {
+                        (target.layoutManager as? LinearLayoutManager)?.let { lm ->
+                            if (lm.findFirstVisibleItemPosition() <= 0) {
+                                lm.scrollToPositionWithOffset(0, 0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         currentBinding.toolbar.post {
             val updatedHeight = fullAppBarHeight ?: 0
-            if (updatedHeight > 0) {
+            if (updatedHeight > 0 && updatedHeight != appBarHeight) {
                 appBarHeight = updatedHeight
+                val topInset = recycler.rootWindowInsetsCompat?.getInsets(systemBars())?.top
+                    ?: currentBinding.root.rootWindowInsetsCompat?.getInsets(systemBars())?.top
+                    ?: currentBinding.appBar.paddingTop
+                applyTopHeaderPadding(recycler, topInset + appBarHeight)
                 recycler.requestApplyInsets()
             }
         }
-        val initialTop = currentBinding.toolbar.y.toInt() + appBarHeight
+        val initialTopInset = recycler.rootWindowInsetsCompat?.getInsets(systemBars())?.top
+            ?: currentBinding.root.rootWindowInsetsCompat?.getInsets(systemBars())?.top
+            ?: currentBinding.appBar.paddingTop
+        val initialTop = initialTopInset + appBarHeight
         recycler.updatePaddingRelative(
             top = if (changeMarginsInstead) 0 else initialTop,
             bottom = recycler.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom ?: 0,
@@ -165,27 +193,14 @@ fun <T> Controller.liftAppbarWith(
             }
         }
         recycler.applyBottomAnimatedInsets(setPadding = true) { view, insets ->
-            val headerHeight = insets.getInsets(systemBars()).top + appBarHeight
-            if (changeMarginsInstead) {
-                view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    topMargin = headerHeight
-                }
-            } else {
-                view.updatePaddingRelative(top = headerHeight)
-            }
+            applyTopHeaderPadding(view, insets.getInsets(systemBars()).top + appBarHeight)
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             recycler.doOnApplyWindowInsetsCompat { view, insets, _ ->
-                val headerHeight = insets.getInsets(systemBars()).top + appBarHeight
+                applyTopHeaderPadding(view, insets.getInsets(systemBars()).top + appBarHeight)
                 view.updatePaddingRelative(
-                    top = if (changeMarginsInstead) 0 else headerHeight,
                     bottom = insets.getInsets(ime() or systemBars()).bottom,
                 )
-                if (changeMarginsInstead) {
-                    view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin = headerHeight
-                    }
-                }
             }
         }
     } else {
@@ -220,7 +235,9 @@ fun <T> Controller.liftAppbarWith(
         toolbarColorAnim?.start()
     }
 
-    activityBinding?.appBar?.setToolbarModeBy(this)
+    if (!padView) {
+        activityBinding?.appBar?.setToolbarModeBy(this)
+    }
     val floatingBar =
         !(activityBinding?.toolbar?.isVisible == true || activityBinding?.tabsFrameLayout?.isVisible == true)
     if (floatingBar) {
