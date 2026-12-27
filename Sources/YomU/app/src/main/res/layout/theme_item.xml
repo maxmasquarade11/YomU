@@ -188,7 +188,7 @@
                 android:backgroundTint="?colorOnSecondary"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
-                android:contentDescription="@string/select_all"
+                android:contentDescription="@string/selected"
                 android:src="@drawable/ic_check_circle_24dp"
                 app:tint="?attr/colorSecondary"
                 android:layout_marginEnd="4dp"

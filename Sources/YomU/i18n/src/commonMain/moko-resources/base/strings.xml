@@ -1273,7 +1273,6 @@
     <string name="alt_source_updates_banner">New chapters on other sources: %1$d</string>
     <string name="alt_source_updates_sheet_title">Updates on other sources</string>
     <string name="alt_source_migrate_all_best">Migrate all (most ch.)</string>
-    <string name="alt_source_migrate_all_confirm_title">Migrate %1$d titles?</string>
     <string name="alt_source_migrate_all_confirm_message">Each title will be matched against the source with the most chapters. You can review results before confirming migration.</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="biometric_temporarily_unavailable_title">Unlock unavailable</string>
@@ -1295,7 +1294,9 @@
     <string name="anilist_confirm_link_title">Confirm AniList account</string>
     <string name="anilist_confirm_link_message">The callback did not include an OAuth state parameter. Link AniList account \"%1$s\"?</string>
     <string name="anilist_confirm_link_action">Link account</string>
-    <string name="cookies_cleared">Cleared %1$d cookies for: %2$s</string>
+    <string name="cookies_cleared_for_url">Cleared %1$d cookies for: %2$s</string>
+    <string name="onboarding_permission_granted">Granted</string>
+    <string name="page_seekbar_label">Page slider</string>
     <string name="whats_new_1_0_8">• Fixed crashes in Browse, Global Search, Recents, Reader lock flow, extension installer, and Migration\n• Hardened updater origin/size/signature checks, HTTPS-only extension downloads, backup exclusions and opt-in repo restore, local/download path checks, biometric lock timer, log redaction, and Shizuku execution\n• Fixed lifted toolbar theme color, status bar opacity seam, Migration top clipping, Recents toolbar snapping, uniform 2:3 migration covers, and bottom sheet scrolling\n• Improved accessibility labels, 48dp touch targets, localization plurals, RTL mirroring, and theme token contrast across Light/Dark/AMOLED\n• Fixed resource leaks (Coil, OkHttp, streams, receivers, VelocityTracker), concurrency races, coroutine cancellation, UTC date formatting, and build hygiene</string>
     <string name="whats_new_1_0_9">• Added opt-in extension repository restore checkbox (off by default) with URL and SHA-256 fingerprint preview in the restore dialog\n• Tightened backup secret filtering to catch compound and plural keys (authtoken, accesstoken, sessionid, cookies, tokens) while keeping author settings\n• Added clientSideEncryption requirement to backup_rules.xml for Android 11 and below\n• Added safe legacy source download directory fallback with traversal protection\n• Enforced strict extension signingKey checks with clear error messages when missing or mismatched</string>
 </resources>

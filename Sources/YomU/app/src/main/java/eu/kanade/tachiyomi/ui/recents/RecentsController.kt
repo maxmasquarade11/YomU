@@ -788,7 +788,7 @@ class RecentsController(bundle: Bundle? = null) :
                 val migrationMap = buildBestAltSourceMigrationMap(adapter.altSourceHints)
                 if (migrationMap.isEmpty()) return@setPositiveButton
                 activity.materialAlertDialog()
-                    .setTitle(activity.getString(MR.strings.alt_source_migrate_all_confirm_title, migrationMap.size))
+                    .setTitle(activity.getString(MR.plurals.alt_source_migrate_all_confirm_title, migrationMap.size, migrationMap.size))
                     .setMessage(activity.getString(MR.strings.alt_source_migrate_all_confirm_message))
                     .setPositiveButton(activity.getString(MR.strings.migrate)) { _, _ ->
                         PreMigrationController.navigateToMigration(

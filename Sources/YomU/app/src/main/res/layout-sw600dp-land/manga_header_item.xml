@@ -196,26 +196,26 @@
             <ImageView
                 android:id="@+id/webview_button"
                 style="@style/Theme.Widget.CustomImageButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:contentDescription="@string/open_in_webview"
-                android:padding="5dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_open_in_webview_24dp"
                 android:tooltipText="@string/open_in_webview" />
 
             <ImageView
                 android:id="@+id/share_button"
                 style="@style/Theme.Widget.CustomImageButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:layout_marginStart="0dp"
                 android:layout_marginEnd="6dp"
                 android:contentDescription="@string/share"
-                android:padding="5dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_share_24dp"
                 android:tooltipText="@string/share" />
         </LinearLayout>
@@ -443,10 +443,10 @@
             <ImageButton
                 android:id="@+id/better_source_dismiss"
                 style="@style/Theme.Widget.ImageBorderless"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:contentDescription="@string/close"
-                android:padding="6dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_close_24dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"

@@ -95,7 +95,7 @@ open class WebViewActivity : BaseWebViewActivity() {
         val cleared = network.cookieJar.remove(url.toHttpUrl())
         // Persist the removal, otherwise the cleared cookies can come back after a process restart.
         CookieManager.getInstance().flush()
-        toast("Cleared $cleared cookies for: $url")
+        toast(getString(MR.strings.cookies_cleared_for_url, cleared, url))
     }
 
     companion object {

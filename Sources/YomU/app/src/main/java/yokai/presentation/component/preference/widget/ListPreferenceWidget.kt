@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import android.R as AR
 
@@ -93,6 +94,7 @@ private fun DialogRow(
             .clip(MaterialTheme.shapes.small)
             .selectable(
                 selected = isSelected,
+                role = Role.RadioButton,
                 onClick = { if (!isSelected) onSelected() },
             )
             .fillMaxWidth()

@@ -175,7 +175,7 @@ internal class PermissionStep : OnboardingStep {
                     if (granted) {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription = null,
+                            contentDescription = stringResource(MR.strings.onboarding_permission_granted),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     } else {

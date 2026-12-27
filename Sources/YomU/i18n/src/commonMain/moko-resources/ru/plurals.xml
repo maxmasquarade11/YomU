@@ -161,4 +161,11 @@
         <item quantity="many">%d языков</item>
         <item quantity="other">%d языков</item>
     </plurals>
+
+    <plurals name="alt_source_migrate_all_confirm_title">
+        <item quantity="one">Мигрировать %1$d тайтл?</item>
+        <item quantity="few">Мигрировать %1$d тайтла?</item>
+        <item quantity="many">Мигрировать %1$d тайтлов?</item>
+        <item quantity="other">Мигрировать %1$d тайтлов?</item>
+    </plurals>
 </resources>

@@ -10,8 +10,10 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.size
+import yokai.i18n.MR
 import yokai.presentation.widget.R
 import yokai.presentation.widget.util.appWidgetInnerRadius
+import yokai.presentation.widget.util.stringResource
 
 val CoverWidth = 58.dp
 val CoverHeight = 87.dp
@@ -29,7 +31,7 @@ fun UpdatesMangaCover(
         if (cover != null) {
             Image(
                 provider = ImageProvider(cover),
-                contentDescription = null,
+                contentDescription = stringResource(MR.strings.cover_of_image),
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .appWidgetInnerRadius(),
@@ -39,7 +41,7 @@ fun UpdatesMangaCover(
             // Enjoy placeholder
             Image(
                 provider = ImageProvider(R.drawable.appwidget_cover_error),
-                contentDescription = null,
+                contentDescription = stringResource(MR.strings.cover_of_image),
                 modifier = GlanceModifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )

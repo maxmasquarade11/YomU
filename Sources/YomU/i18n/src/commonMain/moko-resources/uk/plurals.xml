@@ -169,4 +169,11 @@
         <item quantity="other">Через %1$s хвилини</item>
     </plurals>
 
+    <plurals name="alt_source_migrate_all_confirm_title">
+        <item quantity="one">Мігрувати %1$d тайтл?</item>
+        <item quantity="few">Мігрувати %1$d тайтли?</item>
+        <item quantity="many">Мігрувати %1$d тайтлів?</item>
+        <item quantity="other">Мігрувати %1$d тайтла?</item>
+    </plurals>
+
 </resources>

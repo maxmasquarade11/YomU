@@ -116,4 +116,9 @@
         <item quantity="one">After %1$s minute</item>
         <item quantity="other">After %1$s minutes</item>
     </plurals>
+
+    <plurals name="alt_source_migrate_all_confirm_title">
+        <item quantity="one">Migrate %1$d title?</item>
+        <item quantity="other">Migrate %1$d titles?</item>
+    </plurals>
 </resources>
