@@ -117,7 +117,7 @@ fun appModule(app: Application) = module {
                     ChuckerInterceptor.Builder(app)
                         .collector(ChuckerCollector(app))
                         .maxContentLength(250000L)
-                        .redactHeaders(emptySet())
+                        .redactHeaders(setOf("Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-Api-Key", "X-Auth-Token"))
                         .alwaysReadResponseBody(false)
                         .build(),
                 )
