@@ -342,10 +342,14 @@ internal class ExtensionInstaller(private val context: Context) {
         when (basePreferences.extensionInstaller().get()) {
             BasePreferences.ExtensionInstaller.SHIZUKU -> {
                 pkgName ?: return
+                val installer = shizukuInstaller ?: run {
+                    setInstallationResult(pkgName, false)
+                    return
+                }
                 // The "session id" here is a synthetic handle, not a real package installer
                 // session, so there is nothing to poll.
                 setInstalling(pkgName, uri.hashCode(), pollSession = false)
-                shizukuInstaller?.addToQueue(downloadId, pkgName, uri)
+                installer.addToQueue(downloadId, pkgName, uri)
             }
             BasePreferences.ExtensionInstaller.PRIVATE -> installPrivately(downloadId, pkgName, uri)
             else -> {

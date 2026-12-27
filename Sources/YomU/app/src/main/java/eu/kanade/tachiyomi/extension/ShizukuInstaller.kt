@@ -58,6 +58,7 @@ class ShizukuInstaller(private val context: Context, val finishedQueue: (Shizuku
         }
     }
 
+    @Volatile
     var ready = false
 
     private val newProcess: Method
@@ -222,7 +223,9 @@ class ShizukuInstaller(private val context: Context, val finishedQueue: (Shizuku
             copy
         }
         remaining.forEach { extensionManager.setInstallationResult(it.pkgName, false) }
-        waitingInstall.set(null)
+        waitingInstall.getAndSet(null)?.let {
+            extensionManager.setInstallationResult(it.pkgName, false)
+        }
     }
 
     private fun exec(args: Array<String>, stdin: InputStream? = null): ShellResult {

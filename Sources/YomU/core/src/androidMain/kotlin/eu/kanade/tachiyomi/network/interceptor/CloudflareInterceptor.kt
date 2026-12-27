@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.util.system.isOutdated
 import eu.kanade.tachiyomi.util.system.toast
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
@@ -64,8 +65,7 @@ class CloudflareInterceptor(
         var webView: WebView? = null
 
         var challengeFound = false
-        var cloudflareBypassed = false
-        var isWebViewOutdated = false
+        val cloudflareBypassed = AtomicBoolean(false)
 
         val origRequestUrl = originalRequest.url.toString()
         val headers = parseHeaders(originalRequest.headers)
@@ -82,7 +82,7 @@ class CloudflareInterceptor(
                     }
 
                     if (isCloudFlareBypassed()) {
-                        cloudflareBypassed = true
+                        cloudflareBypassed.set(true)
                         latch.countDown()
                     }
 
@@ -116,9 +116,10 @@ class CloudflareInterceptor(
 
         latch.awaitFor30Seconds()
 
+        val bypassed = cloudflareBypassed.get()
         executor.execute {
-            if (!cloudflareBypassed) {
-                isWebViewOutdated = webView?.isOutdated() == true
+            if (!bypassed && webView?.isOutdated() == true) {
+                context.toast(MR.strings.please_update_webview, Toast.LENGTH_LONG)
             }
 
             webView?.run {
@@ -128,12 +129,7 @@ class CloudflareInterceptor(
         }
 
         // Throw exception if we failed to bypass Cloudflare
-        if (!cloudflareBypassed) {
-            // Prompt user to update WebView if it seems too outdated
-            if (isWebViewOutdated) {
-                context.toast(MR.strings.please_update_webview, Toast.LENGTH_LONG)
-            }
-
+        if (!bypassed) {
             throw CloudflareBypassException()
         }
     }
