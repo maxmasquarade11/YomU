@@ -537,6 +537,8 @@ class MangaDetailsPresenter(
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (e is HttpException && e.code == 103) return
             withUIContext {
@@ -572,6 +574,8 @@ class MangaDetailsPresenter(
                 getChapters()
                 getHistory()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             withUIContext {
                 view?.showError(trimException(e))
@@ -1188,6 +1192,8 @@ class MangaDetailsPresenter(
                         async(Dispatchers.IO) {
                             val trackItem = try {
                                 item.service.refresh(item.track!!)
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 trackError(e)
                                 null
@@ -1212,6 +1218,8 @@ class MangaDetailsPresenter(
             presenterScope.launch(Dispatchers.IO) {
                 val results = try {
                     service.search(query)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { view?.trackSearchError(e) }
                     return@launch
@@ -1228,6 +1236,8 @@ class MangaDetailsPresenter(
             presenterScope.launch {
                 val binding = try {
                     service.bind(item)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     trackError(e)
                     null
@@ -1260,6 +1270,8 @@ class MangaDetailsPresenter(
         presenterScope.launch {
             val binding = try {
                 service.update(track)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 trackError(e)
                 null

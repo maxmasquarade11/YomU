@@ -513,12 +513,11 @@ class PagerPageHolder(
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            Logger.w(e) { "Failed to set reader page image (cancelled)" }
+            throw e
         } catch (e: Throwable) {
-            val logMsg = "Failed to set reader page image"
-            if (e is CancellationException)
-                Logger.w(e) { logMsg }  // probably user exiting the reader page before the image loads
-            else
-                Logger.e(e) { logMsg }
+            Logger.e(e) { "Failed to set reader page image" }
             withUIContext {
                 setError()
             }

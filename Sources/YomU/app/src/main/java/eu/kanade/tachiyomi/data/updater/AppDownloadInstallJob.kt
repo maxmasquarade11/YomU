@@ -247,9 +247,12 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             } else {
                 notifier.onDownloadFinished(apkFile.getUriCompat(context))
             }
+        } catch (error: CancellationException) {
+            notifier.cancel()
+            throw error
         } catch (error: Exception) {
             Logger.e(error)
-            if (error is CancellationException || isStopped || error.isStreamCancelled()) {
+            if (isStopped || error.isStreamCancelled()) {
                 notifier.cancel()
             } else {
                 notifier.onDownloadError(url, expectedDigest)

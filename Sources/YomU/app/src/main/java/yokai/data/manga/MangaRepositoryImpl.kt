@@ -46,6 +46,8 @@ class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepositor
         return try {
             partialUpdate(update)
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e { "Failed to update manga with id '${update.id}'" }
             false
@@ -56,6 +58,8 @@ class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepositor
         return try {
             partialUpdate(*updates.toTypedArray())
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to bulk update manga" }
             false

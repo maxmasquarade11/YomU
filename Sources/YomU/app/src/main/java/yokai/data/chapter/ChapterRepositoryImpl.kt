@@ -62,6 +62,8 @@ class ChapterRepositoryImpl(private val handler: DatabaseHandler) : ChapterRepos
         try {
             partialDelete(chapter.id!!)
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to delete chapter with id '${chapter.id}'" }
             false
@@ -71,6 +73,8 @@ class ChapterRepositoryImpl(private val handler: DatabaseHandler) : ChapterRepos
         try {
             partialDelete(*chapters.toLongArray())
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to bulk delete chapters" }
             false
@@ -88,6 +92,8 @@ class ChapterRepositoryImpl(private val handler: DatabaseHandler) : ChapterRepos
         try {
             partialUpdate(update)
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to update chapter with id '${update.id}'" }
             false
@@ -97,6 +103,8 @@ class ChapterRepositoryImpl(private val handler: DatabaseHandler) : ChapterRepos
         try {
             partialUpdate(*updates.toTypedArray())
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to bulk update chapters" }
             false

@@ -2008,6 +2008,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             try {
                 intentPageNumber = viewModel.intentPageNumber(uri)
                 viewModel.loadChapterURL(uri)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     setInitialChapterError(e)

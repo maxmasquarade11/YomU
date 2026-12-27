@@ -52,6 +52,8 @@ class TrackLoginDialog(usernameLabelRes: StringResource? = null, bundle: Bundle?
                     } else {
                         errorResult()
                     }
+                } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
                 } catch (error: Exception) {
                     errorResult()
                     error.message?.let { context.toast(it) }

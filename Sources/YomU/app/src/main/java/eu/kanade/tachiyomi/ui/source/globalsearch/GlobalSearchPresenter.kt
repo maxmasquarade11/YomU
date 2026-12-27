@@ -312,6 +312,8 @@ open class GlobalSearchPresenter(
                             withUIContext {
                                 view?.onMangaInitialized(source as CatalogueSource, manga)
                             }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
                         } catch (_: Exception) {
                             withUIContext {
                                 view?.onMangaInitialized(source as CatalogueSource, it)

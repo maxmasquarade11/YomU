@@ -44,6 +44,8 @@ class CategoryRepositoryImpl(private val handler: DatabaseHandler) : CategoryRep
         return try {
             partialUpdate(update)
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e { "Failed to update category with id '${update.id}'" }
             false
@@ -54,6 +56,8 @@ class CategoryRepositoryImpl(private val handler: DatabaseHandler) : CategoryRep
         return try {
             partialUpdate(*updates.toTypedArray())
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to bulk update categories" }
             false

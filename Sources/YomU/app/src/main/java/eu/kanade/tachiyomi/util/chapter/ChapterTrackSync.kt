@@ -61,6 +61,8 @@ suspend fun syncChaptersWithTrackServiceTwoWay(
     try {
         service.update(remoteTrack)
         insertTrack.await(remoteTrack)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Throwable) {
         Logger.w(e)
     }

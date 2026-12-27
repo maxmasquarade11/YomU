@@ -370,6 +370,8 @@ class Downloader(
                 page.status = Page.State.LoadPage
                 try {
                     page.imageUrl = download.source.getImageUrl(page)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
                     page.status = Page.State.Error(e)
                 }

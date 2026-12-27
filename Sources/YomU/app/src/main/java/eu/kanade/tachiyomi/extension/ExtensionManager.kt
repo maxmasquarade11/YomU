@@ -172,6 +172,8 @@ class ExtensionManager(
     suspend fun findAvailableExtensions() {
         val extensions: List<Extension.Available> = try {
             api.findExtensions()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Failed to find available extensions" }
             emitToInstaller("Finished/Available/Error", (InstallStep.Done to null))

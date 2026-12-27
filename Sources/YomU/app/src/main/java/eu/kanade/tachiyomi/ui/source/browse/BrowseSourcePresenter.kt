@@ -302,6 +302,8 @@ open class BrowseSourcePresenter(
             manga.copyFrom(networkManga)
             manga.initialized = true
             updateManga.await(manga.toMangaUpdate())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(e) { "Something went wrong while trying to initialize manga" }
         }

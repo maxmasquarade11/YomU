@@ -49,6 +49,8 @@ class ExtensionUpdateJob(private val context: Context, workerParams: WorkerParam
     override suspend fun doWork(): Result = coroutineScope {
         val pendingUpdates = try {
             ExtensionApi().checkForUpdates(context)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             return@coroutineScope Result.failure()
         }

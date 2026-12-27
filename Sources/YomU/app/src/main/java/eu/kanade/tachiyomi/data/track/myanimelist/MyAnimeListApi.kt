@@ -238,6 +238,8 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
                     .build()
                 authClient.newCall(request).awaitSuccess().close()
                 true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Logger.w(e)
                 false

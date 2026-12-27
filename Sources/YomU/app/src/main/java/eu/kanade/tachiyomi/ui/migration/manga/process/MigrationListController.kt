@@ -308,7 +308,8 @@ class MigrationListController(bundle: Bundle? = null) :
                         }
                     }.await()
                 } catch (e: CancellationException) {
-                    // Ignore canceled migrations
+                    // Ignore canceled item migrations unless outer scope is cancelled
+                    currentCoroutineContext().ensureActive()
                     continue
                 }
 
