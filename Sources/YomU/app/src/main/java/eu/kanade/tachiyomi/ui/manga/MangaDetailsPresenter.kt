@@ -1100,6 +1100,7 @@ class MangaDetailsPresenter(
     }
 
     fun editCoverWithStream(uri: Uri): Boolean {
+        if (!manga.isLocal() && !manga.favorite) return false
         val inputStream =
             downloadManager.context.contentResolver.openInputStream(uri) ?: return false
         if (manga.isLocal()) {
@@ -1109,13 +1110,10 @@ class MangaDetailsPresenter(
             return true
         }
 
-        if (manga.favorite) {
-            coverCache.setCustomCoverToCache(manga, inputStream)
-            presenterScope.launchNonCancellableIO { manga.updateCoverLastModified() }
-            view?.setPaletteColor()
-            return true
-        }
-        return false
+        coverCache.setCustomCoverToCache(manga, inputStream)
+        presenterScope.launchNonCancellableIO { manga.updateCoverLastModified() }
+        view?.setPaletteColor()
+        return true
     }
 
     fun shareCover(): Uri? {

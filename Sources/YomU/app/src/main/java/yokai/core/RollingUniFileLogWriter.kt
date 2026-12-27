@@ -19,14 +19,13 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.launch
 
 /**
  * Copyright (c) 2024 Touchlab
@@ -46,9 +45,11 @@ class RollingUniFileLogWriter(
     private val messageDateFormat: DateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()),
     private val isVerbose: Boolean = false,
 ) : LogWriter() {
-    @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val logDispatcher = Dispatchers.IO.limitedParallelism(1)
+
     private val coroutineScope = CoroutineScope(
-        newSingleThreadContext("RollingUniFileLogWriter") +
+        logDispatcher +
             SupervisorJob() +
             CoroutineName("RollingUniFileLogWriter") +
             CoroutineExceptionHandler { _, throwable ->
@@ -63,7 +64,7 @@ class RollingUniFileLogWriter(
     private val loggingChannel: Channel<ByteArray> = Channel(Channel.BUFFERED)
 
     init {
-        coroutineScope.launchIO {
+        coroutineScope.launch {
             try {
                 writer()
             } catch (t: Throwable) {
@@ -150,13 +151,13 @@ class RollingUniFileLogWriter(
     }
 
     private suspend fun writer() = withIOContext {
-        val logFilePath = pathForLogIndex(0)
+        var currentLogFile = pathForLogIndex(0)
 
-        if (logFilePath?.exists() == true) {
-            maybeRollLogs(fileSize(logFilePath))
+        if (currentLogFile?.exists() == true) {
+            maybeRollLogs(fileSize(currentLogFile))
         }
 
-        fun openNewOutput(): OutputStream? {
+        fun openNewOutput(): Pair<UniFile?, OutputStream?> {
             val newLog = pathForLogIndex(0, true)
             val dupes = mutableMapOf<String, List<UniFile>>()
             logPath
@@ -175,31 +176,39 @@ class RollingUniFileLogWriter(
                     it.delete()
                     dupes[it.name]?.forEach { f -> f.delete() }
                 }
-            return newLog?.openOutputStream(true)
+            return newLog to newLog?.openOutputStream(true)
         }
 
-        var currentLogSink = openNewOutput()
+        var (openedFile, currentLogSink) = openNewOutput()
+        currentLogFile = openedFile
 
-        while (currentCoroutineContext().isActive) {
-            val result = loggingChannel.receiveCatching()
+        try {
+            while (currentCoroutineContext().isActive) {
+                val result = loggingChannel.receiveCatching()
+                if (result.isClosed) break
 
-            val rolled = maybeRollLogs(fileSize(logFilePath))
-            if (rolled) {
-                currentLogSink?.close()
-                currentLogSink = openNewOutput()
-            }
-
-            result.getOrNull()?.let {
-                try {
-                    currentLogSink?.write(it)
-                } catch (e: IOException) {
-                    // Probably "Permission Denied" is back to haunt me
-                    println("RollingUniFileLogWriter: Failed to write to log file")
-                    e.printStackTrace()
+                val rolled = maybeRollLogs(fileSize(currentLogFile))
+                if (rolled) {
+                    currentLogSink?.close()
+                    val reopened = openNewOutput()
+                    currentLogFile = reopened.first
+                    currentLogSink = reopened.second
                 }
-            }
 
-            currentLogSink?.flush()
+                result.getOrNull()?.let {
+                    try {
+                        currentLogSink?.write(it)
+                    } catch (e: IOException) {
+                        // Probably "Permission Denied" is back to haunt me
+                        println("RollingUniFileLogWriter: Failed to write to log file")
+                        e.printStackTrace()
+                    }
+                }
+
+                currentLogSink?.flush()
+            }
+        } finally {
+            runCatching { currentLogSink?.close() }
         }
     }
 

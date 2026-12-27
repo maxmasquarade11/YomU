@@ -612,6 +612,7 @@ class MigrationListController(bundle: Bundle? = null) :
                     cancelAllMigrations()
                 }
                 ?.setNegativeButton(AR.string.cancel, null)
+                ?.show()
             return false
         }
         return true

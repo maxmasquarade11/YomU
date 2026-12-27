@@ -48,6 +48,7 @@ class UpdatesGridGlanceWidget(
 ) : GlanceAppWidget() {
     private val coroutineScope = MainScope()
 
+    @Volatile
     private var data: List<Pair<Long, Bitmap?>>? = null
 
     override val sizeMode = SizeMode.Exact
@@ -76,8 +77,9 @@ class UpdatesGridGlanceWidget(
 
             val (rowCount, columnCount) = ids
                 .flatMap { manager.getAppWidgetSizes(it) }
-                .maxBy { it.height.value * it.width.value }
-                .calculateRowAndColumnCount()
+                .maxByOrNull { it.height.value * it.width.value }
+                ?.calculateRowAndColumnCount()
+                ?: return@launchIO
             // FIXME: Extract getRecentManga logic out of RecentsPresenter
             val processList = list ?: RecentsPresenter.getRecentManga(customAmount = min(50, rowCount * columnCount))
 
@@ -86,7 +88,7 @@ class UpdatesGridGlanceWidget(
         }
     }
 
-    private fun prepareList(processList: List<Pair<Manga, Long>>, take: Int): List<Pair<Long, Bitmap?>> {
+    private suspend fun prepareList(processList: List<Pair<Manga, Long>>, take: Int): List<Pair<Long, Bitmap?>> {
         // Resize to cover size
         val widthPx = CoverWidth.value.toInt().dpToPx
         val heightPx = CoverHeight.value.toInt().dpToPx
@@ -96,7 +98,8 @@ class UpdatesGridGlanceWidget(
             .sortedByDescending { it.second }
             .take(take)
             .map { it.first }
-            .map { updatesView ->
+            .mapNotNull { updatesView ->
+                val mangaId = updatesView.id ?: return@mapNotNull null
                 val request = ImageRequest.Builder(app)
                     .data(updatesView.cover())
                     .memoryCachePolicy(CachePolicy.DISABLED)
@@ -112,7 +115,7 @@ class UpdatesGridGlanceWidget(
                     }
                     .build()
                 // FIXME: Make Manga independent from SManga
-                Pair(updatesView.id!!, app.imageLoader.executeBlocking(request).image?.asDrawable(app.resources)?.toBitmap())
+                Pair(mangaId, app.imageLoader.execute(request).image?.asDrawable(app.resources)?.toBitmap())
             }
     }
 

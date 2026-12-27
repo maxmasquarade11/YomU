@@ -18,7 +18,7 @@ class CategoryRepositoryImpl(private val handler: DatabaseHandler) : CategoryRep
         handler.subscribeToList { categoriesQueries.findAll(Category::mapper) }
 
     override suspend fun insert(category: Category): Long? =
-        handler.awaitOneOrNullExecutable {
+        handler.awaitOneOrNullExecutable(inTransaction = true) {
             categoriesQueries.insert(
                 name = category.name,
                 mangaOrder = category.mangaOrderToString(),

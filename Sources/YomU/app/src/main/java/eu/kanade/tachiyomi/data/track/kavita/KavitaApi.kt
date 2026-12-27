@@ -78,7 +78,8 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
 
     /* Strips serie id from URL */
     private fun getIdFromUrl(url: String): Int {
-        return url.substringAfterLast("/").toInt()
+        return url.substringAfterLast("/").toIntOrNull()
+            ?: throw IOException("Invalid Kavita series ID in URL")
     }
 
     /*
@@ -86,12 +87,12 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
      * Ignores volumes.
      * Volumes consisting of 1 file treated as chapter
      */
-    private fun getTotalChapters(url: String): Long {
+    private suspend fun getTotalChapters(url: String): Long {
         val requestUrl = getApiVolumesUrl(url)
         try {
             val listVolumeDto = with(json) {
                 authClient.newCall(GET(requestUrl))
-                    .execute()
+                    .awaitSuccess()
                     .parseAs<List<VolumeDto>>(json)
             }
             var volumeNumber = 0L
@@ -108,26 +109,30 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
             }
 
             return if (maxChapterNumber > volumeNumber) maxChapterNumber else volumeNumber
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.w(e) { "Exception fetching Total Chapters. Request:$requestUrl" }
             throw e
         }
     }
 
-    private fun getLatestChapterRead(url: String): Float {
+    private suspend fun getLatestChapterRead(url: String): Float {
         val serieId = getIdFromUrl(url)
         val requestUrl = "${getApiFromUrl(url)}/Tachiyomi/latest-chapter?seriesId=$serieId"
         try {
-            authClient.newCall(GET(requestUrl)).execute().use {
+            authClient.newCall(GET(requestUrl)).awaitSuccess().use {
                 if (it.code == 200) {
                     return with(json) {
-                        it.parseAs<ChapterDto>(json).number!!.replace(",", ".").toFloat()
+                        it.parseAs<ChapterDto>(json).number?.replace(",", ".")?.toFloatOrNull() ?: 0F
                     }
                 }
                 if (it.code == 204) {
                     return 0F
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.w(e) { "Exception getting latest chapter read. Could not get itemRequest: $requestUrl" }
             throw e

@@ -85,13 +85,12 @@ open class MangaImpl : Manga {
     override var cover_last_modified: Long = 0L
 
     override fun copyFrom(other: SManga) {
-        if (other is MangaImpl && other::ogTitle.isInitialized &&
+        if (other is MangaImpl && this::ogTitle.isInitialized && other::ogTitle.isInitialized &&
             other.title.isNotBlank() && other.ogTitle != ogTitle
         ) {
             val oldTitle = ogTitle
             title = other.ogTitle
-            val db: DownloadManager by injectLazy()
-            val provider = DownloadProvider(db.context)
+            val provider: DownloadProvider by injectLazy()
             provider.renameMangaFolder(oldTitle, ogTitle, source)
         }
         super.copyFrom(other)

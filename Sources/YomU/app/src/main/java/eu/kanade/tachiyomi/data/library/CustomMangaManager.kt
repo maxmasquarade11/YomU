@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -30,7 +31,7 @@ import yokai.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
 import java.nio.charset.StandardCharsets
 
 class CustomMangaManager(val context: Context) {
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val xml: XML by injectLazy()
 
@@ -81,12 +82,14 @@ class CustomMangaManager(val context: Context) {
     private suspend fun fetchFromComicInfo(comicInfoFile: UniFile) {
         val comicInfoEdits =
             try {
-                AndroidXmlReader(comicInfoFile.openInputStream(), StandardCharsets.UTF_8.name()).use {
-                    xml.decodeFromReader<ComicList>(it)
+                comicInfoFile.openInputStream().use { stream ->
+                    AndroidXmlReader(stream, StandardCharsets.UTF_8.name()).use {
+                        xml.decodeFromReader<ComicList>(it)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: NullPointerException) {
+            } catch (e: Exception) {
                 null
             } ?: return
 

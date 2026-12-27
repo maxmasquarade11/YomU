@@ -92,6 +92,8 @@ class ShikimoriApi(
                     .close()
             }
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.w(e)
             false
@@ -116,7 +118,7 @@ class ShikimoriApi(
                 .build()
             with(json) {
                 authClient.newCall(GET(url.toString()))
-                    .execute()
+                    .awaitSuccess()
                     .parseAs<List<SMUserListEntry>>(json)
                     .let { entries ->
                         if (entries.size > 1) {
