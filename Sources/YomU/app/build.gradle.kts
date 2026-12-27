@@ -289,7 +289,6 @@ dependencies {
 
     // Database
     implementation(libs.sqlite.android)
-    implementation(libs.bundles.sqlite)
 
     // Model View Presenter
     implementation(libs.conductor)

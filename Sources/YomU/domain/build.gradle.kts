@@ -15,6 +15,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(libs.bundles.test)
+                implementation(project.dependencies.platform(kotlinx.coroutines.bom))
                 implementation(kotlinx.coroutines.test)
             }
         }

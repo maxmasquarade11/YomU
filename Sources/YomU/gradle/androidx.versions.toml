@@ -1,30 +1,32 @@
 [versions]
-activity = "1.13.0"
+activity = "1.13.1"
 agp = "9.5.3"
 lifecycle = "2.11.1"
+sqlite = "2.7.1"
 
 [libraries]
 activity = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
-annotation = { module = "androidx.annotation:annotation", version = "1.9.1" }
+annotation = { module = "androidx.annotation:annotation", version = "1.11.0" }
 appcompat = { module = "androidx.appcompat:appcompat", version = "1.8.0" }
 browser = { module = "androidx.browser:browser", version = "1.10.0" }
-biometric = { module = "androidx.biometric:biometric", version = "1.1.0" }
+biometric = { module = "androidx.biometric:biometric", version = "1.4.0" }
 cardview = { module = "androidx.cardview:cardview", version = "1.0.0" }
-core = { module = "androidx.core:core-ktx", version = "1.19.1" }
+core = { module = "androidx.core:core-ktx", version = "1.20.0" }
 core-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.2.0" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version = "1.1.1" }
-layout-constraint = { module = "androidx.constraintlayout:constraintlayout", version = "2.2.1" }
+layout-constraint = { module = "androidx.constraintlayout:constraintlayout", version = "2.2.2" }
 layout-swiperefresh = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version = "1.2.0" }
 lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "lifecycle" }
 lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-palette = { module = "androidx.palette:palette", version = "1.0.0" }
+palette = { module = "androidx.palette:palette", version = "1.1.0" }
 preference = { module = "androidx.preference:preference-ktx", version = "1.2.1" }
 recyclerview = { module = "androidx.recyclerview:recyclerview", version = "1.4.0" }
-sqlite = { module = "androidx.sqlite:sqlite", version = "2.4.0" }
+sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
+sqlite-ktx = { module = "androidx.sqlite:sqlite-ktx", version.ref = "sqlite" }
 work = { module = "androidx.work:work-runtime-ktx", version = "2.12.0" }
 window = { module = "androidx.window:window", version = "1.5.1" }
 
@@ -33,7 +35,7 @@ androidx = [
     "activity", "activity-compose", "annotation", "appcompat", "browser", "biometric", "cardview", "core",
     "core-splashscreen", "layout-constraint", "glance-appwidget", "lifecycle-common",
     "lifecycle-process", "lifecycle-runtime", "lifecycle-viewmodel", "lifecycle-viewmodel-compose",
-    "palette", "preference", "recyclerview", "sqlite", "layout-swiperefresh", "work", "window"
+    "palette", "preference", "recyclerview", "sqlite", "sqlite-ktx", "layout-swiperefresh", "work", "window"
 ]
 
 [plugins]
