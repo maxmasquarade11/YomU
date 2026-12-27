@@ -44,8 +44,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.isInNightMode
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import yokai.i18n.*
 import yokai.presentation.theme.HalfAlpha
 import yokai.presentation.theme.SecondaryItemAlpha
@@ -68,7 +71,7 @@ private fun Context.colorSchemeFromTheme(theme: Themes, isDarkTheme: Boolean): C
 
     val colorScheme = themeContext.buildYokaiColorScheme(
         isDark = isDarkTheme,
-        isAmoled = isDarkTheme && uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>().themeDarkAmoled().get(),
+        isAmoled = isDarkTheme && Injekt.get<PreferencesHelper>().themeDarkAmoled().get(),
     )
 
     val themeMatchesApp =
