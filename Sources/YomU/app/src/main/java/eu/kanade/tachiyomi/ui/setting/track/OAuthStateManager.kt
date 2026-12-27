@@ -39,6 +39,7 @@ internal object OAuthStateManager {
     private const val KEY_TIME_SUFFIX = "_time"
     private const val KEY_PKCE_SUFFIX = "_pkce_verifier"
     internal const val STATE_TTL_MS = 10L * 60L * 1000L
+    internal const val STATE_LESS_TTL_MS = 2L * 60L * 1000L
 
     const val PROVIDER_MAL = "mal"
     const val PROVIDER_ANILIST = "anilist"
@@ -71,13 +72,19 @@ internal object OAuthStateManager {
         val createdAt = prefs.getLong("$provider$KEY_TIME_SUFFIX", 0L)
         val pending = storedState?.let { PendingOAuth(it, createdAt) }
         val nowMs = System.currentTimeMillis()
+        val effectiveTtlMs = if (!requireStateParam && returnedState.isNullOrBlank()) {
+            STATE_LESS_TTL_MS
+        } else {
+            STATE_TTL_MS
+        }
         val isValid = validateOAuthState(
             pending = pending,
             returnedState = returnedState,
             requireStateParam = requireStateParam,
             nowMs = nowMs,
+            ttlMs = effectiveTtlMs,
         )
-        if (shouldClearPendingOAuthState(pending = pending, isValid = isValid, nowMs = nowMs)) {
+        if (shouldClearPendingOAuthState(pending = pending, isValid = isValid, nowMs = nowMs, ttlMs = effectiveTtlMs)) {
             prefs.edit {
                 remove("$provider$KEY_STATE_SUFFIX")
                 remove("$provider$KEY_TIME_SUFFIX")

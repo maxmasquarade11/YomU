@@ -4,6 +4,11 @@ import android.net.Uri
 import androidx.lifecycle.lifecycleScope
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.system.materialAlertDialog
+import eu.kanade.tachiyomi.util.system.withUIContext
+import yokai.i18n.*
+import yokai.util.lang.getString
+import android.R as AR
 
 class AnilistLoginActivity : BaseOAuthLoginActivity() {
 
@@ -21,9 +26,38 @@ class AnilistLoginActivity : BaseOAuthLoginActivity() {
             requireStateParam = false,
         )
         if (!token.isNullOrBlank() && validState) {
-            lifecycleScope.launchIO {
-                trackManager.aniList.login(token)
-                returnToSettings()
+            if (returnedState.isNullOrBlank()) {
+                lifecycleScope.launchIO {
+                    val accountInfo = trackManager.aniList.fetchAccountInfo(token)
+                    withUIContext {
+                        if (isFinishing || isDestroyed) return@withUIContext
+                        val accountLabel = accountInfo?.let { (id, name) ->
+                            name.ifBlank { id.toString() }
+                        } ?: return@withUIContext run {
+                            Logger.w { "AniList OAuth callback rejected: unable to verify account" }
+                            returnToSettings()
+                        }
+                        materialAlertDialog()
+                            .setTitle(MR.strings.anilist_confirm_link_title)
+                            .setMessage(getString(MR.strings.anilist_confirm_link_message, accountLabel))
+                            .setCancelable(false)
+                            .setNegativeButton(AR.string.cancel) { _, _ ->
+                                returnToSettings()
+                            }
+                            .setPositiveButton(MR.strings.anilist_confirm_link_action) { _, _ ->
+                                lifecycleScope.launchIO {
+                                    trackManager.aniList.login(token)
+                                    returnToSettings()
+                                }
+                            }
+                            .show()
+                    }
+                }
+            } else {
+                lifecycleScope.launchIO {
+                    trackManager.aniList.login(token)
+                    returnToSettings()
+                }
             }
         } else {
             Logger.w { "AniList OAuth callback rejected (missing token or invalid state); keeping existing session" }

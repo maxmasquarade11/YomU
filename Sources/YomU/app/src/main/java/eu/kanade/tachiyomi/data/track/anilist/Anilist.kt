@@ -206,6 +206,17 @@ class Anilist(private val context: Context, id: Long) : TrackService(id) {
 
     override suspend fun login(username: String, password: String) = login(password)
 
+    suspend fun fetchAccountInfo(token: String): Pair<Int, String>? {
+        return try {
+            api.fetchAccountInfo(token)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(e) { "Failed to fetch AniList account info" }
+            null
+        }
+    }
+
     suspend fun login(token: String): Boolean {
         return try {
             val oauth = api.createOAuth(token)

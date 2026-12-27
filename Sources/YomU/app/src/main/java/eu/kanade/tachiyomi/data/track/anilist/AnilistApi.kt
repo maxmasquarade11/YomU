@@ -144,6 +144,30 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
     fun createOAuth(token: String): ALOAuth =
         ALOAuth(token, "Bearer", System.currentTimeMillis() + 31536000000, 31536000000)
 
+    suspend fun fetchAccountInfo(candidateToken: String): Pair<Int, String> {
+        return withIOContext {
+            val payload = buildJsonObject {
+                put("query", currentUserQuery())
+            }
+            val request = POST(
+                API_URL,
+                body = payload.toString().toRequestBody(jsonMime),
+            ).newBuilder()
+                .header("Authorization", "Bearer $candidateToken")
+                .build()
+            val callClient = client.newBuilder().cache(null).build()
+            with(json) {
+                callClient.newCall(request)
+                    .awaitSuccess()
+                    .parseAs<ALCurrentUserResult>(json)
+                    .let {
+                        val viewer = it.data.viewer
+                        Pair(viewer.id, viewer.name)
+                    }
+            }
+        }
+    }
+
     suspend fun getCurrentUser(candidateToken: String? = null): Pair<Int, String> {
         return withIOContext {
             val payload = buildJsonObject {
@@ -332,6 +356,7 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
             |query User {
                 |Viewer {
                     |id
+                    |name
                     |mediaListOptions {
                         |scoreFormat
                     |}
