@@ -28,6 +28,7 @@ class Komga(private val context: Context, id: Long) : TrackService(id), Enhanced
         networkService.client.newBuilder()
             .dns(Dns.SYSTEM) // don't use DNS over HTTPS as it breaks IP addressing
             .cache(null)
+            .followRedirects(false)
             .build()
 
     val api by lazy { KomgaApi(client) }
