@@ -259,11 +259,15 @@ fun Context.isConnectedToWifi(): Boolean {
     }
 }
 
+internal fun isHttpOrHttpsScheme(scheme: String?): Boolean =
+    scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
+
 fun Context.openInBrowser(url: String, @ColorInt toolbarColor: Int? = null, forceBrowser: Boolean = false) {
     this.openInBrowser(url.toUri(), toolbarColor, forceBrowser)
 }
 
 fun Context.openInBrowser(uri: Uri, @ColorInt toolbarColor: Int? = null, forceBrowser: Boolean = false) {
+    if (!isHttpOrHttpsScheme(uri.scheme)) return
     try {
         val intent = CustomTabsIntent.Builder()
             .setDefaultColorSchemeParams(
@@ -273,10 +277,13 @@ fun Context.openInBrowser(uri: Uri, @ColorInt toolbarColor: Int? = null, forceBr
             )
             .build()
         if (forceBrowser) {
-            val packages = getCustomTabsPackages().maxByOrNull { it.preferredOrder }
-            val processName = packages?.activityInfo?.processName
-            if (processName == null) {
-                intent.intent.`package` = processName
+            val browserPackage = getCustomTabsPackages()
+                .maxByOrNull { it.preferredOrder }
+                ?.activityInfo
+                ?.packageName
+                ?: defaultBrowserPackageName()
+            if (browserPackage != null) {
+                intent.intent.`package` = browserPackage
             }
         }
         intent.launchUrl(this, uri)
@@ -289,8 +296,9 @@ fun Context.openInBrowser(uri: Uri, @ColorInt toolbarColor: Int? = null, forceBr
  * Opens a URL in a custom tab.
  */
 fun Context.openInBrowser(url: String, forceBrowser: Boolean, fullBrowser: Boolean = true): Boolean {
+    val parsedUrl = url.toUri()
+    if (!isHttpOrHttpsScheme(parsedUrl.scheme)) return false
     try {
-        val parsedUrl = url.toUri()
         if (forceBrowser && fullBrowser) {
             val intent = Intent(Intent.ACTION_VIEW, parsedUrl).apply {
                 defaultBrowserPackageName()?.let { setPackage(it) }
@@ -305,9 +313,12 @@ fun Context.openInBrowser(url: String, forceBrowser: Boolean, fullBrowser: Boole
                 )
                 .build()
             if (forceBrowser) {
-                val packages = getCustomTabsPackages().maxByOrNull { it.preferredOrder }
-                val processName = packages?.activityInfo?.processName ?: return false
-                intent.intent.`package` = processName
+                val browserPackage = getCustomTabsPackages()
+                    .maxByOrNull { it.preferredOrder }
+                    ?.activityInfo
+                    ?.packageName
+                    ?: return false
+                intent.intent.`package` = browserPackage
             }
             intent.launchUrl(this, parsedUrl)
         }

@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track.bangumi
 
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMOAuth
+import java.io.IOException
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.Interceptor
@@ -15,55 +16,52 @@ class BangumiInterceptor(val bangumi: Bangumi) : Interceptor {
     /**
      * OAuth object used for authenticated requests.
      */
+    @Volatile
     private var oauth: BGMOAuth? = bangumi.restoreToken()
+    private val authLock = Any()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        val currAuth = oauth ?: throw Exception("Not authenticated with Bangumi")
-
-        if (currAuth.isExpired()) {
-            val response = chain.proceed(BangumiApi.refreshTokenRequest(currAuth.refreshToken!!))
-            if (response.isSuccessful) {
-                newAuth(json.decodeFromString<BGMOAuth>(response.body.string()))
-            } else {
-                response.close()
+        val activeAuth = synchronized(authLock) {
+            val currAuth = oauth ?: throw IOException("Not authenticated with Bangumi")
+            if (currAuth.isExpired()) {
+                val refreshToken = currAuth.refreshToken
+                    ?: throw IOException("Bangumi refresh token missing")
+                chain.proceed(BangumiApi.refreshTokenRequest(refreshToken)).use { response ->
+                    if (response.isSuccessful) {
+                        newAuth(json.decodeFromString<BGMOAuth>(response.body.string()))
+                    }
+                }
             }
+            oauth ?: throw IOException("Not authenticated with Bangumi")
         }
 
-        val authRequest = if (originalRequest.method == "GET") {
-            originalRequest.newBuilder()
-                .header("User-Agent", "YomU/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
-                .url(
-                    originalRequest.url.newBuilder()
-                        .addQueryParameter("access_token", currAuth.accessToken).build(),
-                )
-                .build()
-        } else {
-            originalRequest.newBuilder()
-                .post(addToken(currAuth.accessToken, originalRequest.body as FormBody))
-                .header("User-Agent", "YomU/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
-                .build()
-        }
+        val authRequest = originalRequest.newBuilder()
+            .header("User-Agent", "YomU/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
+            .header("Authorization", "Bearer ${activeAuth.accessToken}")
+            .build()
 
         return chain.proceed(authRequest)
     }
 
     fun newAuth(oauth: BGMOAuth?) {
-        this.oauth = if (oauth == null) {
-            null
-        } else {
-            BGMOAuth(
-                oauth.accessToken,
-                oauth.tokenType,
-                System.currentTimeMillis() / 1000,
-                oauth.expiresIn,
-                oauth.refreshToken,
-                this.oauth?.userId,
-            )
-        }
+        synchronized(authLock) {
+            this.oauth = if (oauth == null) {
+                null
+            } else {
+                BGMOAuth(
+                    oauth.accessToken,
+                    oauth.tokenType,
+                    System.currentTimeMillis() / 1000,
+                    oauth.expiresIn,
+                    oauth.refreshToken,
+                    this.oauth?.userId,
+                )
+            }
 
-        bangumi.saveToken(oauth)
+            bangumi.saveToken(oauth)
+        }
     }
 
     private fun addToken(token: String, oidFormBody: FormBody): FormBody {
