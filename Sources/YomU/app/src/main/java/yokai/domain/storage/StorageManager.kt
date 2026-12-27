@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.setToDefault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -22,8 +23,9 @@ class StorageManager(
     private val context: Context,
     storagePreferences: StoragePreferences,
 ) {
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Volatile
     private var baseDir: UniFile? = getBaseDir(storagePreferences.baseStorageDirectory().get())
 
     private val _changes: Channel<Unit> = Channel(Channel.UNLIMITED)

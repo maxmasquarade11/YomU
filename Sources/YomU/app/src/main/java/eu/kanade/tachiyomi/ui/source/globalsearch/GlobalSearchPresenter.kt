@@ -186,7 +186,7 @@ open class GlobalSearchPresenter(
         loadTime.clear()
         sourceChapterCounts.clear()
         fetchChapterCountsJob?.cancel()
-        val chapterJob = Job(presenterScope.coroutineContext[Job])
+        val chapterJob = kotlinx.coroutines.SupervisorJob(presenterScope.coroutineContext[Job])
         fetchChapterCountsJob = chapterJob
 
         fetchSourcesJob?.cancel()

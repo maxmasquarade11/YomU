@@ -686,14 +686,19 @@ open class BrowseSourceController(bundle: Bundle) :
     }
 
     private fun getErrorMessage(error: Throwable): String {
+        val ctx = activity ?: applicationContext
         if (error is NoResultsException) {
-            return activity!!.getString(MR.strings.no_results_found)
+            return ctx?.getString(MR.strings.no_results_found).orEmpty()
         }
 
+        val message = error.message
         return when {
-            error.message == null -> ""
-            error.message!!.startsWith("HTTP error") -> "${error.message}: ${activity!!.getString(MR.strings.check_site_in_web)}"
-            else -> error.message!!
+            message == null -> ""
+            message.startsWith("HTTP error") -> {
+                val hint = ctx?.getString(MR.strings.check_site_in_web)
+                if (hint != null) "$message: $hint" else message
+            }
+            else -> message
         }
     }
 

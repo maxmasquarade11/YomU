@@ -712,7 +712,7 @@ class BrowseController :
                 list.removeAll { it.startsWith("${source.id}:") }
                 list.add("${source.id}:${Date().time}")
                 val sortedList = list.filter { it.split(":").size == 2 }
-                    .sortedByDescending { it.split(":").last().toLong() }
+                    .sortedByDescending { it.split(":").last().toLongOrNull() ?: 0L }
                 preferences.lastUsedSources()
                     .set(sortedList.take(2).toSet())
             }

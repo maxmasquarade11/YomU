@@ -67,7 +67,8 @@ class TrackLoginDialog(usernameLabelRes: StringResource? = null, bundle: Bundle?
             dialog?.setCancelable(true)
             dialog?.setCanceledOnTouchOutside(true)
             binding.login.revertAnimation {
-                binding.login.text = activity!!.getString(MR.strings.unknown_error)
+                val ctx = activity ?: context ?: return@revertAnimation
+                binding.login.text = ctx.getString(MR.strings.unknown_error)
             }
         }
     }

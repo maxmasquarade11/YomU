@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.drop
@@ -33,7 +34,7 @@ class SourcePresenter(
     private val preferences: PreferencesHelper = Injekt.get(),
 ) {
 
-    private var scope = CoroutineScope(Job() + Dispatchers.Default)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     var sources = getEnabledSources()
 
     var sourceItems = emptyList<SourceItem>()
@@ -43,7 +44,7 @@ class SourcePresenter(
 
     fun onCreate() {
         if (!scope.isActive) {
-            scope = CoroutineScope(Job() + Dispatchers.Default)
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         }
         if (lastSources != null) {
             if (sourceItems.isEmpty()) {

@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import rx.Subscription
 import uy.kohesive.injekt.injectLazy
@@ -30,7 +31,7 @@ abstract class LoginDialogPreference(
     protected lateinit var binding: PrefAccountLoginBinding
     val preferences: PreferencesHelper by injectLazy()
 
-    val scope = CoroutineScope(Job() + Dispatchers.Main)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     var requestSubscription: Subscription? = null
 
@@ -67,8 +68,22 @@ abstract class LoginDialogPreference(
         }
     }
 
+    override fun onDestroyView(view: View) {
+        scope.cancel()
+        v = null
+        super.onDestroyView(view)
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        v = null
+        requestSubscription?.unsubscribe()
+        super.onDestroy()
+    }
+
     open fun onDialogClosed() {
         scope.cancel()
+        v = null
         requestSubscription?.unsubscribe()
     }
 

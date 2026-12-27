@@ -58,7 +58,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -84,7 +88,7 @@ class MigrationListController(bundle: Bundle? = null) :
 
     private var adapter: MigrationProcessAdapter? = null
 
-    override val coroutineContext: CoroutineContext = Job() + Dispatchers.Default
+    override val coroutineContext: CoroutineContext = SupervisorJob() + Dispatchers.Default
 
     val config = args.getParcelableCompat(CONFIG_EXTRA, MigrationProcedureConfig::class.java)
 
@@ -350,6 +354,7 @@ class MigrationListController(bundle: Bundle? = null) :
 
     override fun onDestroy() {
         cancelAllMigrations()
+        cancel()
         super.onDestroy()
 
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -371,7 +376,7 @@ class MigrationListController(bundle: Bundle? = null) :
     }
 
     override fun noMigration() {
-        launchUI {
+        viewScope.launchUI {
             if (activity != null) {
                 activity!!.toast(
                     activity!!.getString(
@@ -388,7 +393,7 @@ class MigrationListController(bundle: Bundle? = null) :
     override fun onMenuItemClick(position: Int, item: MenuItem) {
         when (item.itemId) {
             R.id.action_search_manually -> {
-                launchUI {
+                viewScope.launchUI {
                     val manga = adapter?.getItem(position)?.manga?.manga() ?: return@launchUI
                     selectedPosition = position
                     val perManga = manga.id?.let { config?.perMangaTargetSourceIds?.get(it) }?.let(::listOf)
@@ -429,7 +434,7 @@ class MigrationListController(bundle: Bundle? = null) :
         val migratingManga = adapter?.getItem(firstIndex) ?: return
         migratingManga.manga.migrationStatus = MigrationStatus.RUNNUNG
         adapter?.notifyItemChanged(firstIndex)
-        launchUI {
+        viewScope.launchUI {
             val result = CoroutineScope(migratingManga.manga.migrationJob).async {
                 val localManga = smartSearchEngine.networkToLocalManga(manga, source.id)
                 try {
@@ -468,14 +473,14 @@ class MigrationListController(bundle: Bundle? = null) :
     }
 
     fun migrateMangas() {
-        launchUI {
+        viewScope.launchUI {
             adapter?.performMigrations(false)
             navigateOut()
         }
     }
 
     fun copyMangas() {
-        launchUI {
+        viewScope.launchUI {
             adapter?.performMigrations(true)
             navigateOut()
         }

@@ -175,11 +175,10 @@ class LibraryUpdateNotifier(private val context: Context) {
      *
      * @param updates a list of manga with new updates.
      */
-    @OptIn(DelicateCoroutinesApi::class)
-    fun showResultNotification(newUpdates: Map<LibraryManga, Array<Chapter>>) {
+    suspend fun showResultNotification(newUpdates: Map<LibraryManga, Array<Chapter>>) {
         // create a copy of the list since it will be cleared by the time it is used
         val updates = newUpdates.toMap()
-        GlobalScope.launch {
+        withContext(Dispatchers.IO) {
             val notifications = ArrayList<Pair<Notification, Int>>()
             if (!preferences.hideNotificationContent().get()) {
                 updates.forEach {
@@ -203,6 +202,8 @@ class LibraryUpdateNotifier(private val context: Context) {
                                         .execute(request).image?.asDrawable(context.resources)?.let { drawable ->
                                             setLargeIcon((drawable as? BitmapDrawable)?.bitmap)
                                         }
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
                                 } catch (_: Exception) {
                                 }
                                 setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)

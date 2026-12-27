@@ -93,7 +93,9 @@ class MangaCoverFetcher(
     }
 
     private fun fileUriLoader(uri: String): FetchResult {
-        val source = UniFile.fromUri(options.context, uri.toUri())!!
+        val file = UniFile.fromUri(options.context, uri.toUri())
+            ?: throw IOException("Unable to resolve cover URI: $uri")
+        val source = file
             .openInputStream()
             .source()
             .buffer()

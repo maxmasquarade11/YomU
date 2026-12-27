@@ -56,7 +56,9 @@ class DownloadPageLoader(
         val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
         return pages.map { page ->
             ReaderPage(page.index, page.url, page.imageUrl, stream = {
-                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
+                val pageUri = page.uri ?: throw java.io.IOException("Missing URI for downloaded page ${page.index}")
+                context.contentResolver.openInputStream(pageUri)
+                    ?: throw java.io.IOException("Unable to open stream for downloaded page ${page.index}")
             },).apply {
                 status = Page.State.Ready
             }

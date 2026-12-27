@@ -43,8 +43,9 @@ abstract class BaseMigrationPresenter<T : BaseMigrationInterface>(
                 },
             )
             withContext(Dispatchers.Main) {
-                if (selectedSource != null) {
-                    view?.setMigrationManga(selectedSource!!.first, mangaItems[selectedSource!!.second])
+                val selected = selectedSource
+                if (selected != null) {
+                    view?.setMigrationManga(selected.first, mangaItems[selected.second])
                 } else {
                     view?.setMigrationSources(sourceItems)
                 }
@@ -103,8 +104,9 @@ abstract class BaseMigrationPresenter<T : BaseMigrationInterface>(
             },
         )
         withContext(Dispatchers.Main) {
-            if (selectedSource != null) {
-                view?.setMigrationManga(selectedSource!!.first, mangaItems[selectedSource!!.second])
+            val selected = selectedSource
+            if (selected != null) {
+                view?.setMigrationManga(selected.first, mangaItems[selected.second])
             } else {
                 view?.setMigrationSources(sourceItems)
             }

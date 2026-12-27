@@ -101,7 +101,7 @@ class RecentsPresenter(
         private set
     var groupHistory: GroupType = preferences.groupChaptersHistory().get()
         private set
-    val expandedSectionsMap = mutableMapOf<String, Boolean>()
+    val expandedSectionsMap = ConcurrentHashMap<String, Boolean>()
     val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 
     private fun resetOffsets() {

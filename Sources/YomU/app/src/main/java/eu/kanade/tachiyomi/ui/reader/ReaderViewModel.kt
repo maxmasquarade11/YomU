@@ -654,8 +654,9 @@ class ReaderViewModel(
             val removeAfterReadSlots = preferences.removeAfterReadSlots().get()
             val chapterToDelete = chapterList.getOrNull(currentChapterPosition - removeAfterReadSlots)
 
-            if (removeAfterReadSlots != 0 && chapterToDownload != null) {
-                downloadManager.addDownloadsToStartOfQueue(listOf(chapterToDownload!!))
+            val pendingDownload = chapterToDownload
+            if (removeAfterReadSlots != 0 && pendingDownload != null) {
+                downloadManager.addDownloadsToStartOfQueue(listOf(pendingDownload))
             } else {
                 chapterToDownload = null
             }
