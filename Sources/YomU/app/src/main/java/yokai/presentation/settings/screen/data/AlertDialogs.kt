@@ -92,10 +92,16 @@ fun RestoreBackup(
             },
             title = { Text(text = stringResource(MR.strings.restore_backup)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(text = message)
+                Column {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Text(text = message)
+                    }
                     if (results.extensionRepos.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         LabeledCheckbox(
                             label = stringResource(MR.strings.restore_extension_repos),
                             checked = restoreExtensionRepos,
@@ -114,7 +120,13 @@ fun RestoreBackup(
                 }
             },
             title = { Text(text = stringResource(MR.strings.invalid_backup_file)) },
-            text = { e?.message?.let { Text(text = it) } }
+            text = {
+                e?.message?.let {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        Text(text = it)
+                    }
+                }
+            },
         )
     }
 }

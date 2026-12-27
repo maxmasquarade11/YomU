@@ -375,29 +375,43 @@ class SettingsDataLegacyController : SettingsLegacyController() {
             }
 
             var restoreExtensionRepos = false
-            val container = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
+            val dialogBuilder = activity.materialAlertDialog()
+            val messageView = MaterialTextView(dialogBuilder.context).apply {
+                text = message
+                TextViewCompat.setTextAppearance(
+                    this,
+                    com.google.android.material.R.style.TextAppearance_Material3_BodyMedium,
+                )
+            }
+            val contentScrollView = ScrollView(dialogBuilder.context).apply {
                 setPadding(24.dpToPx, 12.dpToPx, 24.dpToPx, 4.dpToPx)
+                clipToPadding = false
+                addView(messageView)
+            }
+            val container = LinearLayout(dialogBuilder.context).apply {
+                orientation = LinearLayout.VERTICAL
                 addView(
-                    MaterialTextView(activity).apply {
-                        text = message
-                        TextViewCompat.setTextAppearance(
-                            this,
-                            com.google.android.material.R.style.TextAppearance_Material3_BodyMedium,
-                        )
-                    },
+                    contentScrollView,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        0,
+                        1f,
+                    ),
                 )
                 if (results.extensionRepos.isNotEmpty()) {
                     addView(
-                        MaterialCheckBox(activity).apply {
+                        MaterialCheckBox(dialogBuilder.context).apply {
                             text = activity.getString(MR.strings.restore_extension_repos)
                             isChecked = false
                             minHeight = 48.dpToPx
+                            setPadding(8.dpToPx, 8.dpToPx, 8.dpToPx, 8.dpToPx)
                             layoutParams = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.MATCH_PARENT,
                                 LinearLayout.LayoutParams.WRAP_CONTENT,
                             ).apply {
-                                topMargin = 12.dpToPx
+                                marginStart = 16.dpToPx
+                                marginEnd = 16.dpToPx
+                                topMargin = 8.dpToPx
                             }
                             setOnCheckedChangeListener { _, isChecked ->
                                 restoreExtensionRepos = isChecked
@@ -406,13 +420,10 @@ class SettingsDataLegacyController : SettingsLegacyController() {
                     )
                 }
             }
-            val contentScrollView = ScrollView(activity).apply {
-                addView(container)
-            }
 
-            activity.materialAlertDialog()
+            dialogBuilder
                 .setTitle(MR.strings.restore_backup)
-                .setView(contentScrollView)
+                .setView(container)
                 .setNegativeButton(AR.string.cancel, null)
                 .setPositiveButton(MR.strings.restore) { _, _ ->
                     val context = applicationContext
