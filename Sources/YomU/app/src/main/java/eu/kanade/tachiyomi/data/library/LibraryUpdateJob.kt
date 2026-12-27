@@ -206,7 +206,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     // Assume success although cancelled
-                    finishUpdates(true)
+                    withContext(kotlinx.coroutines.NonCancellable) {
+                        finishUpdates(true)
+                    }
                     Result.success()
                 } else {
                     Logger.e(e) { "Failed to update library" }
@@ -671,7 +673,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             libraryManga.filter { it.category == categoryId }
         } else {
             val categoriesToUpdate =
-                preferences.libraryUpdateCategories().get().map(String::toInt)
+                preferences.libraryUpdateCategories().get().mapNotNull(String::toIntOrNull)
             if (categoriesToUpdate.isNotEmpty()) {
                 categoryIds.addAll(categoriesToUpdate)
                 libraryManga.filter { it.category in categoriesToUpdate }.distinctBy { it.id }
@@ -682,7 +684,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
 
         val categoriesToExclude =
-            preferences.libraryUpdateCategoriesExclude().get().map(String::toInt)
+            preferences.libraryUpdateCategoriesExclude().get().mapNotNull(String::toIntOrNull)
         val listToExclude = if (categoriesToExclude.isNotEmpty() && categoryId == -1) {
             libraryManga.filter { it.category in categoriesToExclude }.toSet()
         } else {
@@ -765,23 +767,21 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 }
             }
             if (shouldLaunch) {
-                extraScope.launch {
-                    extraDeferredJobs.add(
-                        async(Dispatchers.IO) {
-                            val hasDLs = try {
-                                requestSemaphore.withPermit { updateMangaInSource(sourceId) }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Logger.e(e) { "Unable to update queued manga for source $sourceId" }
-                                false
-                            }
-                            if (!hasDownloads && hasDLs) {
-                                hasDownloads = true
-                            }
-                        },
-                    )
-                }
+                extraDeferredJobs.add(
+                    extraScope.async(Dispatchers.IO) {
+                        val hasDLs = try {
+                            requestSemaphore.withPermit { updateMangaInSource(sourceId) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Logger.e(e) { "Unable to update queued manga for source $sourceId" }
+                            false
+                        }
+                        if (!hasDownloads && hasDLs) {
+                            hasDownloads = true
+                        }
+                    },
+                )
             }
         }
     }
@@ -821,6 +821,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         private var instance: WeakReference<LibraryUpdateJob>? = null
 
+        @Volatile
         private var extraManga = emptyList<Long>()
 
         val updateMutableFlow = MutableSharedFlow<Long?>(
@@ -908,11 +909,12 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             category?.id?.let { id ->
                 builder.putInt(KEY_CATEGORY, id)
                 if (mangaToUse != null) {
+                    if (mangaToUse.isEmpty()) return false
                     builder.putLongArray(
                         KEY_MANGAS,
                         mangaToUse.firstOrNull()?.id?.let { longArrayOf(it) } ?: longArrayOf(),
                     )
-                    extraManga = mangaToUse.subList(1, mangaToUse.size).mapNotNull { it.id }
+                    extraManga = mangaToUse.drop(1).mapNotNull { it.id }
                 }
             }
             val inputData = builder.build()
