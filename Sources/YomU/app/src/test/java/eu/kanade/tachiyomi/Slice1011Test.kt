@@ -9,7 +9,6 @@ import eu.kanade.tachiyomi.widget.preference.ListMatPreference
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -52,11 +51,11 @@ class Slice1011Test {
         val values = listOf("1", "2")
         pref.setEntriesAndValues(entries, values)
 
-        verifyOrder {
-            pref.entries = entries
-            pref.entryValues = values
-            pref invokeNoArgs "notifyChanged"
-        }
+        val entriesField = ListMatPreference::class.java.getDeclaredField("entries").apply { isAccessible = true }
+        val valuesField = ListMatPreference::class.java.getDeclaredField("entryValues").apply { isAccessible = true }
+        assertEquals(entries, entriesField.get(pref))
+        assertEquals(values, valuesField.get(pref))
+        verify(exactly = 1) { pref invokeNoArgs "notifyChanged" }
     }
 
     @Test
