@@ -237,6 +237,12 @@ class BrowseController :
                 }
 
                 override fun onStateChanged(p0: View, state: Int) {
+                    if (state == BottomSheetBehavior.STATE_DRAGGING ||
+                        state == BottomSheetBehavior.STATE_SETTLING ||
+                        state == BottomSheetBehavior.STATE_EXPANDED
+                    ) {
+                        binding.bottomSheet.root.ensureSheetContentInitialized()
+                    }
                     if (state == BottomSheetBehavior.STATE_SETTLING) {
                         binding.bottomSheet.root.updatedNestedRecyclers()
                     } else if (state == BottomSheetBehavior.STATE_EXPANDED && binding.bottomSheet.root.isExpanding) {
@@ -294,6 +300,7 @@ class BrowseController :
         )
 
         if (showingExtensions) {
+            binding.bottomSheet.root.ensureSheetContentInitialized()
             binding.bottomSheet.root.sheetBehavior?.expand()
         }
         ogRadius = view.resources.getDimension(R.dimen.rounded_radius)
@@ -301,6 +308,7 @@ class BrowseController :
         setSheetToolbar()
         presenter.onCreate()
         if (presenter.sourceItems.isNotEmpty()) {
+            presenter.markItemsDisplayed(presenter.sourceItems, presenter.lastUsedItem)
             setSources(presenter.sourceItems, presenter.lastUsedItem)
         } else {
             binding.sourceRecycler.checkHeightThen {
@@ -356,7 +364,9 @@ class BrowseController :
             // Create query listener which opens the global search view.
             setOnQueryTextChangeListener(searchView) {
                 extQuery = it ?: ""
-                binding.bottomSheet.root.drawExtensions()
+                if (binding.bottomSheet.root.isSheetContentInitialized) {
+                    binding.bottomSheet.root.drawExtensions()
+                }
                 true
             }
         }
@@ -372,7 +382,9 @@ class BrowseController :
             }
             if (sorting != null) {
                 preferences.migrationSourceOrder().set(sorting.value)
-                binding.bottomSheet.root.presenter.refreshMigrations()
+                if (binding.bottomSheet.root.isSheetContentInitialized) {
+                    binding.bottomSheet.root.presenter.refreshMigrations()
+                }
                 item.isChecked = true
                 return@setOnMenuItemClickListener true
             }
@@ -486,6 +498,7 @@ class BrowseController :
 
     override fun showSheet() {
         if (!isBindingInitialized) return
+        binding.bottomSheet.root.ensureSheetContentInitialized()
         binding.bottomSheet.root.sheetBehavior?.expand()
     }
 
@@ -498,6 +511,7 @@ class BrowseController :
         if (!binding.bottomSheet.root.sheetBehavior.isCollapsed()) {
             binding.bottomSheet.root.sheetBehavior?.collapse()
         } else {
+            binding.bottomSheet.root.ensureSheetContentInitialized()
             binding.bottomSheet.root.sheetBehavior?.expand()
         }
     }
@@ -552,7 +566,9 @@ class BrowseController :
         super.onChangeStarted(handler, type)
         if (!type.isPush) {
             binding.bottomSheet.root.updateExtTitle()
-            binding.bottomSheet.root.presenter.refreshExtensions()
+            if (binding.bottomSheet.root.isSheetContentInitialized) {
+                binding.bottomSheet.root.presenter.refreshExtensions()
+            }
             presenter.updateSources()
             if (type.isEnter && isControllerVisible) {
                 activityBinding?.appBar?.doOnNextLayout {
@@ -571,7 +587,9 @@ class BrowseController :
                 searchView.clearFocus()
             }
         } else {
-            binding.bottomSheet.root.presenter.refreshMigrations()
+            if (binding.bottomSheet.root.isSheetContentInitialized) {
+                binding.bottomSheet.root.presenter.refreshMigrations()
+            }
             updateTitleAndMenu()
         }
         setBottomPadding()
@@ -589,8 +607,11 @@ class BrowseController :
     override fun onActivityResumed(activity: Activity) {
         super.onActivityResumed(activity)
         if (!isBindingInitialized) return
-        binding.bottomSheet.root.presenter.refreshExtensions()
-        binding.bottomSheet.root.presenter.refreshMigrations()
+        binding.bottomSheet.root.updateExtTitle()
+        if (binding.bottomSheet.root.isSheetContentInitialized) {
+            binding.bottomSheet.root.presenter.refreshExtensions()
+            binding.bottomSheet.root.presenter.refreshMigrations()
+        }
         setBottomPadding()
         if (showingExtensions) {
             updateSheetMenu()

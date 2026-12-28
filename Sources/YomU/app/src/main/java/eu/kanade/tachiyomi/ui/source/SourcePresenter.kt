@@ -35,12 +35,16 @@ class SourcePresenter(
 ) {
 
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    var sources = getEnabledSources()
+    var sources: List<CatalogueSource> = emptyList()
 
     var sourceItems = emptyList<SourceItem>()
     var lastUsedItem: SourceItem? = null
 
     var lastUsedJob: Job? = null
+    private var lastDispatchedKey: Pair<List<Triple<Long, String, Boolean>>, Long?>? = null
+
+    private fun itemsKeyOf(items: List<SourceItem>, lastUsed: SourceItem?): Pair<List<Triple<Long, String, Boolean>>, Long?> =
+        items.map { Triple(it.source.id, it.header?.code.orEmpty(), it.isPinned == true) } to lastUsed?.source?.id
 
     fun onCreate() {
         if (!scope.isActive) {
@@ -64,6 +68,7 @@ class SourcePresenter(
      */
     private fun loadSources() {
         scope.launch {
+            sources = getEnabledSources()
             val pinnedCataloguesList = mutableListOf<CatalogueSource>()
             val pinnedCatalogues = preferences.pinnedCatalogues().get()
 
@@ -76,7 +81,7 @@ class SourcePresenter(
                 }
             }
             val byLang = sources.groupByTo(map) { it.lang }
-            sourceItems = byLang.flatMap { (lang, list) ->
+            var newSourceItems = byLang.flatMap { (lang, list) ->
                 val langItem = LangItem(lang, list.size)
                 list.map { source ->
                     val isPinned = source.id.toString() in pinnedCatalogues
@@ -93,12 +98,19 @@ class SourcePresenter(
                 val pinnedSources = pinnedCataloguesList.map { source ->
                     SourceItem(source, pinnedHeader, isPinned = true)
                 }
-                sourceItems = pinnedSources + sourceItems
+                newSourceItems = pinnedSources + newSourceItems
             }
 
-            lastUsedItem = getLastUsedSource(preferences.lastUsedCatalogueSource().get())
+            val newLastUsed = getLastUsedSource(preferences.lastUsedCatalogueSource().get())
+            sourceItems = newSourceItems
+            lastUsedItem = newLastUsed
+            val newKey = itemsKeyOf(newSourceItems, newLastUsed)
+            val changed = newKey != lastDispatchedKey
             withUIContext {
-                controller.setSources(sourceItems, lastUsedItem)
+                if (changed) {
+                    lastDispatchedKey = newKey
+                    controller.setSources(newSourceItems, newLastUsed)
+                }
                 loadLastUsedSource()
             }
         }
@@ -130,8 +142,11 @@ class SourcePresenter(
     }
 
     fun updateSources() {
-        sources = getEnabledSources()
         loadSources()
+    }
+
+    fun markItemsDisplayed(items: List<SourceItem>, lastUsed: SourceItem?) {
+        lastDispatchedKey = itemsKeyOf(items, lastUsed)
     }
 
     fun onDestroy() {

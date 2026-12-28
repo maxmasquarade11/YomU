@@ -94,6 +94,63 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         get() = binding.pager.findViewWithTag("TabbedRecycler1") as? RecyclerWithScrollerView
 
     var isExpanding = false
+    var isSheetContentInitialized = false
+        private set
+
+    private val tabSelectedListener = object : TabLayout.OnTabSelectedListener {
+        override fun onTabSelected(tab: TabLayout.Tab?) {
+            isExpanding = !sheetBehavior.isExpanded()
+            if (canExpand) {
+                ensureSheetContentInitialized()
+                val pos = tab?.position ?: 0
+                if (binding.pager.adapter != null && binding.pager.currentItem != pos) {
+                    binding.pager.setCurrentItem(pos, false)
+                }
+                this@ExtensionBottomSheet.sheetBehavior?.expand()
+            }
+            this@ExtensionBottomSheet.controller.updateTitleAndMenu()
+            when (tab?.position) {
+                0 -> extensionFrameLayout
+                else -> migrationFrameLayout
+            }?.binding?.recycler?.isNestedScrollingEnabled = true
+            when (tab?.position) {
+                0 -> extensionFrameLayout
+                else -> migrationFrameLayout
+            }?.binding?.recycler?.requestLayout()
+            sheetBehavior?.isDraggable = true
+        }
+
+        override fun onTabUnselected(tab: TabLayout.Tab?) {
+            when (tab?.position) {
+                0 -> extensionFrameLayout
+                else -> migrationFrameLayout
+            }?.binding?.recycler?.isNestedScrollingEnabled = false
+            if (tab?.position == 1 && isSheetContentInitialized) {
+                presenter.deselectSource()
+            }
+        }
+
+        override fun onTabReselected(tab: TabLayout.Tab?) {
+            isExpanding = !sheetBehavior.isExpanded()
+            ensureSheetContentInitialized()
+            val pos = tab?.position ?: 0
+            if (binding.pager.adapter != null && binding.pager.currentItem != pos) {
+                binding.pager.setCurrentItem(pos, false)
+            }
+            this@ExtensionBottomSheet.sheetBehavior?.expand()
+            when (tab?.position) {
+                0 -> extensionFrameLayout
+                else -> migrationFrameLayout
+            }?.binding?.recycler?.isNestedScrollingEnabled = true
+            sheetBehavior?.isDraggable = true
+            if (!isExpanding) {
+                when (tab?.position) {
+                    0 -> extensionFrameLayout
+                    else -> migrationFrameLayout
+                }?.binding?.recycler?.smoothScrollToTop()
+            }
+        }
+    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -101,7 +158,29 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
     }
 
     fun onCreate(controller: BrowseController) {
-        // Initialize adapter, scroll listener and recycler views
+        this.controller = controller
+        sheetBehavior = BottomSheetBehavior.from(this)
+        binding.tabs.removeAllTabs()
+        binding.tabs.addTab(binding.tabs.newTab().setText(context.getString(MR.strings.extensions)), true)
+        binding.tabs.addTab(binding.tabs.newTab().setText(context.getString(MR.strings.migration)), false)
+        binding.tabs.addOnTabSelectedListener(tabSelectedListener)
+        updateExtTitle()
+
+        binding.sheetLayout.setOnClickListener {
+            if (!sheetBehavior.isExpanded()) {
+                ensureSheetContentInitialized()
+                sheetBehavior?.expand()
+                fetchOnlineExtensionsIfNeeded()
+            } else {
+                sheetBehavior?.collapse()
+            }
+        }
+    }
+
+    fun ensureSheetContentInitialized() {
+        if (isSheetContentInitialized) return
+        isSheetContentInitialized = true
+        val selectedTab = binding.tabs.selectedTabPosition.coerceAtLeast(0)
         presenter.attachView(this)
         extAdapter = ExtensionAdapter(this)
         extAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -109,76 +188,19 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             migAdapter = SourceAdapter(this)
         }
         migAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
-        sheetBehavior = BottomSheetBehavior.from(this)
-        // Create recycler and set adapter.
-
+        binding.tabs.removeOnTabSelectedListener(tabSelectedListener)
         binding.pager.adapter = TabbedSheetAdapter()
         binding.tabs.setupWithViewPager(binding.pager)
-        this.controller = controller
+        binding.pager.setCurrentItem(selectedTab, false)
+        binding.tabs.addOnTabSelectedListener(tabSelectedListener)
         binding.pager.doOnApplyWindowInsetsCompat { _, insets, _ ->
             val bottomBar = controller.activityBinding?.bottomNav
             val bottomH = bottomBar?.height ?: insets.getInsets(systemBars()).bottom
             extensionFrameLayout?.binding?.recycler?.updatePaddingRelative(bottom = bottomH)
             migrationFrameLayout?.binding?.recycler?.updatePaddingRelative(bottom = bottomH)
         }
-        binding.tabs.addOnTabSelectedListener(
-            object : TabLayout.OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab?) {
-                    isExpanding = !sheetBehavior.isExpanded()
-                    if (canExpand) {
-                        this@ExtensionBottomSheet.sheetBehavior?.expand()
-                    }
-                    this@ExtensionBottomSheet.controller.updateTitleAndMenu()
-                    when (tab?.position) {
-                        0 -> extensionFrameLayout
-                        else -> migrationFrameLayout
-                    }?.binding?.recycler?.isNestedScrollingEnabled = true
-                    when (tab?.position) {
-                        0 -> extensionFrameLayout
-                        else -> migrationFrameLayout
-                    }?.binding?.recycler?.requestLayout()
-                    sheetBehavior?.isDraggable = true
-                }
-
-                override fun onTabUnselected(tab: TabLayout.Tab?) {
-                    when (tab?.position) {
-                        0 -> extensionFrameLayout
-                        else -> migrationFrameLayout
-                    }?.binding?.recycler?.isNestedScrollingEnabled = false
-                    if (tab?.position == 1) {
-                        presenter.deselectSource()
-                    }
-                }
-
-                override fun onTabReselected(tab: TabLayout.Tab?) {
-                    isExpanding = !sheetBehavior.isExpanded()
-                    this@ExtensionBottomSheet.sheetBehavior?.expand()
-                    when (tab?.position) {
-                        0 -> extensionFrameLayout
-                        else -> migrationFrameLayout
-                    }?.binding?.recycler?.isNestedScrollingEnabled = true
-                    sheetBehavior?.isDraggable = true
-                    if (!isExpanding) {
-                        when (tab?.position) {
-                            0 -> extensionFrameLayout
-                            else -> migrationFrameLayout
-                        }?.binding?.recycler?.smoothScrollToTop()
-                    }
-                }
-            },
-        )
         presenter.onCreate()
         updateExtTitle()
-
-        binding.sheetLayout.setOnClickListener {
-            if (!sheetBehavior.isExpanded()) {
-                sheetBehavior?.expand()
-                fetchOnlineExtensionsIfNeeded()
-            } else {
-                sheetBehavior?.collapse()
-            }
-        }
-        presenter.getExtensionUpdateCount()
     }
 
     fun isOnView(view: View): Boolean {
@@ -456,7 +478,9 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
     }
 
     fun onDestroy() {
-        presenter.onDestroy()
+        if (isSheetContentInitialized) {
+            presenter.onDestroy()
+        }
     }
 
     private inner class TabbedSheetAdapter : RecyclerViewPagerAdapter() {
