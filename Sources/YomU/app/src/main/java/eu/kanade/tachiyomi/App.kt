@@ -238,10 +238,6 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
         }
     }
 
-    override fun attachBaseContext(base: Context) {
-        super.attachBaseContext(base)
-    }
-
     override fun onLowMemory() {
         super.onLowMemory()
         LibraryPresenter.onLowMemory()

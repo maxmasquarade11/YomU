@@ -79,16 +79,6 @@ class SourceManager(
                     sourcesMapFlow.value = mutableMap
                 }
         }
-
-//        scope.launch {
-//            sourceRepository.subscribeAll()
-//                .collectLatest { sources ->
-//                    val mutableMap = stubSourcesMap.toMutableMap()
-//                    sources.forEach {
-//                        mutableMap[it.id] = StubSource(it)
-//                    }
-//                }
-//        }
     }
 
     fun get(sourceKey: Long): Source? {

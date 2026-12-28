@@ -1685,41 +1685,6 @@ class LibraryPresenter(
                 }
             }
         }
-
-        suspend fun updateRatiosAndColors(
-            getManga: GetManga = Injekt.get(),
-        ) {
-            val libraryManga = getManga.awaitFavorites()
-            libraryManga.forEach { manga ->
-                try {
-                    withIOContext { MangaCoverMetadata.setRatioAndColors(manga.id, manga.thumbnail_url, manga.favorite) }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-            }
-            MangaCoverMetadata.savePrefs()
-        }
-
-        suspend fun updateCustoms(
-            cc: CoverCache = Injekt.get(),
-            updateManga: UpdateManga = Injekt.get(),
-        ) {
-            val getLibraryManga: GetLibraryManga by injectLazy()
-            val libraryManga = getLibraryManga.await()
-            libraryManga.forEach { manga ->
-                if (manga.id == null) return@forEach
-                if (manga.thumbnail_url?.startsWith("custom", ignoreCase = true) == true) {
-                    val file = cc.getCoverFile(manga.thumbnail_url, !manga.favorite)
-                    if (file != null && file.exists()) {
-                        file.renameTo(cc.getCustomCoverFile(manga))
-                    }
-                    manga.thumbnail_url =
-                        manga.thumbnail_url!!.lowercase(Locale.ROOT).substringAfter("custom-")
-                    updateManga.await(MangaUpdate(manga.id!!, thumbnailUrl = manga.thumbnail_url))
-                }
-            }
-        }
     }
 
     data class ItemPreferences(

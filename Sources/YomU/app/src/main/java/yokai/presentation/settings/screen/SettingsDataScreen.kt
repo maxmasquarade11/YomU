@@ -338,12 +338,6 @@ object SettingsDataScreen : ComposableSettings {
                         }
                     }
                 ),
-                /*
-                Preference.PreferenceItem.SwitchPreference(
-                    pref = libraryPreferences.autoClearChapterCache(),
-                    title = stringResource(MR.strings.pref_auto_clear_chapter_cache),
-                ),
-                 */
             ),
         )
     }

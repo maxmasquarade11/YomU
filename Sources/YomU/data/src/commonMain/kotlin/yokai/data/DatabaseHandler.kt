@@ -44,12 +44,4 @@ interface DatabaseHandler {
     fun <T : Any> subscribeToOneOrNull(block: Database.() -> Query<T>): Flow<T?>
 
     fun <T : Any> subscribeToFirstOrNull(block: Database.() -> Query<T>): Flow<T?>
-
-    /*
-    fun <T : Any> subscribeToPagingSource(
-        countQuery: Database.() -> Query<Long>,
-        transacter: Database.() -> Transacter,
-        queryProvider: Database.(Long, Long) -> Query<T>
-    ): PagingSource<Long, T>
-     */
 }

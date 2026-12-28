@@ -377,19 +377,6 @@ class DownloadCache(
         notifyChanges()
     }
 
-/*fun renameFolder(from: String, to: String, source: Long) {
-    val sourceDir = rootDir.files[source] ?: return
-    val list = sourceDir.files.toMutableMap()
-    val mangaFiles = sourceDir.files[DiskUtil.buildValidFilename(from)] ?: return
-    val newFile = UniFile.fromFile(File(sourceDir.dir.filePath + "/" + DiskUtil
-        .buildValidFilename(to))) ?: return
-    val newDir = MangaDirectory(newFile)
-    newDir.files = mangaFiles.files
-    list.remove(DiskUtil.buildValidFilename(from))
-    list[to] = newDir
-    sourceDir.files = list
-}*/
-
     /**
      * Removes a manga that has been deleted from this cache.
      *

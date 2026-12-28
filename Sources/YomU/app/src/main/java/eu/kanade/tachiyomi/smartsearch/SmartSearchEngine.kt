@@ -24,34 +24,6 @@ class SmartSearchEngine(
     private val getManga: GetManga by injectLazy()
     private val insertManga: InsertManga by injectLazy()
 
-    /*suspend fun smartSearch(source: CatalogueSource, title: String): SManga? {
-        val cleanedTitle = cleanSmartSearchTitle(title)
-
-        val queries = getSmartSearchQueries(cleanedTitle)
-
-        val eligibleManga = supervisorScope {
-            queries.map { query ->
-                async(Dispatchers.Default) {
-                    val builtQuery = if(extraSearchParams != null) {
-                        "$query ${extraSearchParams.trim()}"
-                    } else query
-
-                    val searchResults = source.getSearchManga(1, builtQuery, FilterList())
-
-                    searchResults.mangas.map {
-                        val cleanedMangaTitle = cleanSmartSearchTitle(it.title)
-                        val normalizedDistance = normalizedLevenshteinSimilarity(cleanedTitle, cleanedMangaTitle)
-                        SearchEntry(it, normalizedDistance)
-                    }.filter { (_, normalizedDistance) ->
-                        normalizedDistance >= MIN_SMART_ELIGIBLE_THRESHOLD
-                    }
-                }
-            }.flatMap { it.await() }
-        }
-
-        return eligibleManga.maxBy { it.dist }?.manga
-    }*/
-
     suspend fun normalSearch(source: CatalogueSource, title: String): SManga? {
         val titleNormalized = title.toNormalized()
         val eligibleManga = supervisorScope {

@@ -460,14 +460,6 @@ class BrowseController :
                 progress,
             ),
         )
-
-        /*binding.bottomSheet.sheetLayout.backgroundTintList = ColorStateList.valueOf(
-            ColorUtils.blendARGB(
-                bottomSheet.context.getResourceColor(R.attr.colorPrimaryVariant),
-                bottomSheet.context.getResourceColor(R.attr.colorSurface),
-                progress
-            )
-        )*/
     }
 
     private fun setBottomPadding() {

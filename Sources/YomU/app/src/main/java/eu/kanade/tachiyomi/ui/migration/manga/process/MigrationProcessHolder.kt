@@ -92,17 +92,6 @@ class MigrationProcessHolder(
                     }
                 }
 
-                /*launchUI {
-                    item.manga.progress.asFlow().collect { (max, progress) ->
-                        withContext(Dispatchers.Main) {
-                            binding.migrationMangaCardTo.search_progress.let { progressBar ->
-                                progressBar.max = max
-                                progressBar.progress = progress
-                            }
-                        }
-                    }
-                }*/
-
                 val searchResult = item.manga.searchResult.get()?.let { getManga.awaitById(it) }
                 val resultSource = searchResult?.source?.let { sourceManager.get(it) }
                 withContext(Dispatchers.Main) {
@@ -146,7 +135,6 @@ class MigrationProcessHolder(
         subtitle.text = ""
         unreadDownloadBadge.badgeView.setChapters(null)
         (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 0f
-        subtitle.text = ""
         root.setOnClickListener(null)
     }
 
@@ -164,7 +152,6 @@ class MigrationProcessHolder(
             view.context.getString(MR.strings.unknown)
         }
 
-        gradient.isVisible = true
         title.text = source.toString()
 
         val mangaChapters = getChapter.awaitAll(manga, false)

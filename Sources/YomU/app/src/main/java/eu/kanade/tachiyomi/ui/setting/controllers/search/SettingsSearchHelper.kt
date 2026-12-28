@@ -4,10 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
 import androidx.preference.Preference
-import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
-import eu.kanade.tachiyomi.ui.setting.SettingsComposeController
 import eu.kanade.tachiyomi.ui.setting.SettingsControllerInterface
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAdvancedController
@@ -71,10 +69,6 @@ object SettingsSearchHelper {
                             ctrl.viewScope.cancel()
                         }
                     }
-                    is SettingsComposeController -> {
-                        // TODO: Impossible to achieve, require search to be composable
-                        // ctrl.getComposableSettings().getPreferences()
-                    }
                 }
             }
         }
@@ -102,14 +96,6 @@ object SettingsSearchHelper {
         val resources = ctrl.resources
         when {
             pref is PreferenceGroup -> {
-                val breadcrumbsStr = addLocalizedBreadcrumb(breadcrumbs, "${pref.title}", resources)
-
-                for (x in 0 until pref.preferenceCount) {
-                    val subPref = pref.getPreference(x)
-                    getLegacySettingSearchResult(ctrl, subPref, breadcrumbsStr) // recursion
-                }
-            }
-            pref is PreferenceCategory -> {
                 val breadcrumbsStr = addLocalizedBreadcrumb(breadcrumbs, "${pref.title}", resources)
 
                 for (x in 0 until pref.preferenceCount) {

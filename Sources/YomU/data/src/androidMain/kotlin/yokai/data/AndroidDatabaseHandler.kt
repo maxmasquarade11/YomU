@@ -85,23 +85,6 @@ class AndroidDatabaseHandler(
         return block(db).asFlow().mapToFirstOrNull(queryDispatcher)
     }
 
-    /*
-    override fun <T : Any> subscribeToPagingSource(
-        countQuery: Database.() -> Query<Long>,
-        transacter: Database.() -> Transacter,
-        queryProvider: Database.(Long, Long) -> Query<T>
-    ): PagingSource<Long, T> {
-        return QueryPagingSource(
-            countQuery = countQuery(db),
-            transacter = transacter(db),
-            dispatcher = queryDispatcher,
-            queryProvider = { limit, offset ->
-                queryProvider.invoke(db, limit, offset)
-            }
-        )
-    }
-     */
-
     private suspend fun <T> dispatch(inTransaction: Boolean, block: suspend Database.() -> T): T {
         // Create a transaction if needed and run the calling block inside it.
         if (inTransaction) {

@@ -11,10 +11,4 @@ val migrations: ImmutableList<Migration> = persistentListOf(
     SetupExtensionUpdateMigration(),
     SetupLibraryUpdateMigration(),
     LegacySerializationCleanupMigration(),
-
-    // Yokai fork
-    CutoutMigration(),
-    ExtensionInstallerEnumMigration(),
-    RepoJsonMigration(),
-    ThePurgeMigration(),
 )
