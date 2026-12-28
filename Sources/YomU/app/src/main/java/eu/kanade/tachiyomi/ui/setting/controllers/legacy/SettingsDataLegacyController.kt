@@ -7,11 +7,12 @@ import android.net.Uri
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.widget.LinearLayout
+import android.view.View
 import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.net.toUri
 import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.lifecycleScope
@@ -383,41 +384,50 @@ class SettingsDataLegacyController : SettingsLegacyController() {
                     com.google.android.material.R.style.TextAppearance_Material3_BodyMedium,
                 )
             }
+            val scrollViewId = View.generateViewId()
+            val hasRepos = results.extensionRepos.isNotEmpty()
+            val checkboxId = if (hasRepos) View.generateViewId() else ConstraintLayout.LayoutParams.PARENT_ID
             val contentScrollView = ScrollView(dialogBuilder.context).apply {
+                id = scrollViewId
                 setPadding(24.dpToPx, 12.dpToPx, 24.dpToPx, 4.dpToPx)
                 clipToPadding = false
                 addView(messageView)
             }
-            val container = LinearLayout(dialogBuilder.context).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(
-                    contentScrollView,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        0,
-                        1f,
-                    ),
-                )
-                if (results.extensionRepos.isNotEmpty()) {
-                    addView(
-                        MaterialCheckBox(dialogBuilder.context).apply {
-                            text = activity.getString(MR.strings.restore_extension_repos)
-                            isChecked = false
-                            minHeight = 48.dpToPx
-                            setPadding(8.dpToPx, 8.dpToPx, 8.dpToPx, 8.dpToPx)
-                            layoutParams = LinearLayout.LayoutParams(
-                                LinearLayout.LayoutParams.MATCH_PARENT,
-                                LinearLayout.LayoutParams.WRAP_CONTENT,
-                            ).apply {
-                                marginStart = 16.dpToPx
-                                marginEnd = 16.dpToPx
-                                topMargin = 8.dpToPx
-                            }
-                            setOnCheckedChangeListener { _, isChecked ->
-                                restoreExtensionRepos = isChecked
-                            }
-                        },
-                    )
+            val container = ConstraintLayout(dialogBuilder.context).apply {
+                val scrollParams = ConstraintLayout.LayoutParams(
+                    ConstraintLayout.LayoutParams.MATCH_PARENT,
+                    ConstraintLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    constrainedHeight = true
+                    topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                    bottomToTop = if (hasRepos) checkboxId else ConstraintLayout.LayoutParams.UNSET
+                    bottomToBottom = if (hasRepos) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
+                    verticalChainStyle = ConstraintLayout.LayoutParams.CHAIN_PACKED
+                    verticalBias = 0f
+                }
+                addView(contentScrollView, scrollParams)
+                if (hasRepos) {
+                    val checkBox = MaterialCheckBox(dialogBuilder.context).apply {
+                        id = checkboxId
+                        text = activity.getString(MR.strings.restore_extension_repos)
+                        isChecked = false
+                        minHeight = 48.dpToPx
+                        setPadding(8.dpToPx, 8.dpToPx, 8.dpToPx, 8.dpToPx)
+                        setOnCheckedChangeListener { _, isChecked ->
+                            restoreExtensionRepos = isChecked
+                        }
+                    }
+                    val checkParams = ConstraintLayout.LayoutParams(
+                        ConstraintLayout.LayoutParams.MATCH_PARENT,
+                        ConstraintLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply {
+                        topToBottom = scrollViewId
+                        bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                        topMargin = 8.dpToPx
+                        marginStart = 24.dpToPx
+                        marginEnd = 24.dpToPx
+                    }
+                    addView(checkBox, checkParams)
                 }
             }
 
