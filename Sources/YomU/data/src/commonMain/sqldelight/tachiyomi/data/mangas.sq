@@ -25,6 +25,8 @@ CREATE TABLE mangas(
 
 CREATE INDEX mangas_url_index ON mangas(url);
 CREATE INDEX library_favorite_index ON mangas(favorite) WHERE favorite = 1;
+CREATE INDEX mangas_source_index ON mangas(source);
+CREATE INDEX mangas_filtered_scanlators_index ON mangas(_id) WHERE filtered_scanlators IS NOT NULL;
 
 findAll:
 SELECT *

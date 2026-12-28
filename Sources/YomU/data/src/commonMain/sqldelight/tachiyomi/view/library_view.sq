@@ -24,11 +24,12 @@ LEFT JOIN (
     AND chapters.scanlator = filtered_scanlators.name
     LEFT JOIN history
     ON chapters._id = history.history_chapter_id
-    WHERE filtered_scanlators.name IS NULL
+    WHERE chapters.manga_id IN (SELECT _id FROM mangas WHERE favorite = 1)
+    AND filtered_scanlators.name IS NULL
     GROUP BY chapters.manga_id
 ) AS C
 ON M._id = C.manga_id
-LEFT JOIN (SELECT * FROM mangas_categories) AS MC
+LEFT JOIN mangas_categories AS MC
 ON MC.manga_id = M._id
 WHERE M.favorite = 1
 ORDER BY M.title;
