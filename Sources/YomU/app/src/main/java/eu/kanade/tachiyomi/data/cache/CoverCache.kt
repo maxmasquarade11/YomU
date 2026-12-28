@@ -71,12 +71,11 @@ class CoverCache(val context: Context) {
 
     suspend fun deleteOldCovers() {
         var deletedSize = 0L
-        val urls = getManga.awaitFavorites().mapNotNull {
-            it.thumbnail_url?.let { url ->
-                it.updateCoverLastModified()
-                return@mapNotNull DiskUtil.hashKeyForDisk(url)
+        val urls = HashSet<String>()
+        getManga.awaitFavorites().forEach { manga ->
+            manga.thumbnail_url?.let { url ->
+                urls.add(DiskUtil.hashKeyForDisk(url))
             }
-            null
         }
         val files = cacheDir.listFiles()?.iterator() ?: return
         while (files.hasNext()) {
@@ -130,13 +129,13 @@ class CoverCache(val context: Context) {
             if (lastClean + renewInterval < System.currentTimeMillis()) {
                 try {
                     val directory = onlineCoverDirectory
-                    val size = DiskUtil.getDirectorySize(directory)
+                    val fileArray = directory.listFiles() ?: return@withIOContext
+                    val size = fileArray.sumOf { it.length() }
                     if (size <= maxOnlineCacheSize) {
                         return@withIOContext
                     }
                     var deletedSize = 0L
-                    val files = directory.listFiles()?.sortedBy { it.lastModified() }?.iterator()
-                        ?: return@withIOContext
+                    val files = fileArray.sortedBy { it.lastModified() }.iterator()
                     while (files.hasNext()) {
                         val file = files.next()
                         deletedSize += file.length()

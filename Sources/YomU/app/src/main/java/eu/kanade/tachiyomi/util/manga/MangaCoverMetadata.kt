@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.util.manga
 
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.annotation.ColorInt
 import androidx.palette.graphics.Palette
 import com.hippo.unifile.UniFile
@@ -19,7 +20,9 @@ import uy.kohesive.injekt.injectLazy
 object MangaCoverMetadata {
     private val coverRatioMap = ConcurrentHashMap<Long, Float>()
     private val coverColorMap = ConcurrentHashMap<Long, Pair<Int, Int>>()
-    private val vibrantCoverColorMap = ConcurrentHashMap<Long, Int>()
+    private val vibrantCoverColorMap = LruCache<Long, Int>(256)
+    @Volatile
+    private var dirty = false
     private val preferences by injectLazy<PreferencesHelper>()
     private val coverCache by injectLazy<CoverCache>()
 
@@ -140,8 +143,11 @@ object MangaCoverMetadata {
     fun remove(mangaId: Long?) {
         ensureLoaded()
         mangaId ?: return
-        coverRatioMap.remove(mangaId)
-        coverColorMap.remove(mangaId)
+        val removedRatio = coverRatioMap.remove(mangaId) != null
+        val removedColor = coverColorMap.remove(mangaId) != null
+        if (removedRatio || removedColor) {
+            dirty = true
+        }
     }
 
     fun addCoverRatio(manga: Manga, ratio: Float) {
@@ -151,7 +157,9 @@ object MangaCoverMetadata {
     fun addCoverRatio(mangaId: Long?, ratio: Float) {
         mangaId ?: return
         ensureLoaded()
-        coverRatioMap[mangaId] = ratio
+        if (coverRatioMap.put(mangaId, ratio) != ratio) {
+            dirty = true
+        }
     }
 
     fun addCoverColor(manga: Manga, @ColorInt color: Int, @ColorInt textColor: Int) {
@@ -161,7 +169,10 @@ object MangaCoverMetadata {
     fun addCoverColor(mangaId: Long?, @ColorInt color: Int, @ColorInt textColor: Int) {
         mangaId ?: return
         ensureLoaded()
-        coverColorMap[mangaId] = color to textColor
+        val value = color to textColor
+        if (coverColorMap.put(mangaId, value) != value) {
+            dirty = true
+        }
     }
 
     fun getColors(manga: Manga): Pair<Int, Int>? = getColors(manga.id)
@@ -186,19 +197,29 @@ object MangaCoverMetadata {
             return
         }
 
-        vibrantCoverColorMap[mangaId] = color
+        vibrantCoverColorMap.put(mangaId, color)
     }
 
     fun getVibrantColor(mangaId: Long?): Int? {
-        ensureLoaded()
-        return vibrantCoverColorMap[mangaId]
+        mangaId ?: return null
+        return vibrantCoverColorMap.get(mangaId)
     }
 
     fun savePrefs() {
         ensureLoaded()
+        if (!dirty) return
+        dirty = false
         val mapCopy = coverRatioMap.toMap()
         preferences.coverRatios().set(mapCopy.map { "${it.key}|${it.value}" }.toSet())
         val mapColorCopy = coverColorMap.toMap()
         preferences.coverColors().set(mapColorCopy.map { "${it.key}|${it.value.first}|${it.value.second}" }.toSet())
+    }
+
+    internal fun resetForTest() {
+        coverRatioMap.clear()
+        coverColorMap.clear()
+        vibrantCoverColorMap.evictAll()
+        loaded = true
+        dirty = false
     }
 }

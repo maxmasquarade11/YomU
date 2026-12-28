@@ -11,7 +11,6 @@ import co.touchlab.kermit.Logger
 import coil3.asDrawable
 import coil3.imageLoader
 import coil3.request.ImageRequest
-import coil3.size.SizeResolver
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -73,9 +72,11 @@ class MangaShortcutManager(
                 val shortcuts = recents.mapNotNull { item ->
                     when (item) {
                         is Manga -> {
+                            val targetW = shortcutManager.iconMaxWidth.coerceAtLeast(192)
+                            val targetH = shortcutManager.iconMaxHeight.coerceAtLeast(192)
                             val request = ImageRequest.Builder(context)
                                 .data(item.cover())
-                                .size(SizeResolver.ORIGINAL)
+                                .size(targetW, targetH)
                                 .build()
                             val bitmap = (
                                 context.imageLoader

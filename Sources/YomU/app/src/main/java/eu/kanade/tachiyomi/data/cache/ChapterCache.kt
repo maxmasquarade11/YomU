@@ -86,7 +86,7 @@ class ChapterCache(private val context: Context) {
      * Returns real size of directory.
      */
     private val realSize: Long
-        get() = DiskUtil.getDirectorySize(cacheDir)
+        get() = diskCache.size()
 
     /**
      * Returns real size of directory in human readable format.
@@ -161,7 +161,6 @@ class ChapterCache(private val context: Context) {
                 it.flush()
             }
 
-            diskCache.flush()
             editor.commit()
             editor.abortUnlessCommitted()
         } catch (e: Exception) {
@@ -218,7 +217,6 @@ class ChapterCache(private val context: Context) {
             // Get OutputStream and write image with Okio.
             response.body.source().saveTo(editor.newOutputStream(0))
 
-            diskCache.flush()
             editor.commit()
         } finally {
             response.body.close()
