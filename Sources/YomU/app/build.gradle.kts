@@ -38,7 +38,7 @@ fun runCommand(command: String): String {
     }
 }
 
-val _versionName = "1.0.10"
+val _versionName = "1.0.11"
 val betaCount by lazy {
     val betaTags = runCommand("git tag -l --sort=refname v${_versionName}-b*")
 
@@ -114,7 +114,7 @@ android {
         // R-class / source package — changing it would break the whole build).
         // Keep this value constant forever so future YomU builds update in place.
         applicationId = "app.yomu"
-        versionCode = 11
+        versionCode = 12
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

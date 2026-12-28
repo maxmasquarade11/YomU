@@ -2,6 +2,27 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.11 (Unreleased)
+
+### Added
+- Selectable **Interface style** (**Stock** / **Minimal**) under **Appearance → App theme**, orthogonal to color palettes and Light/Dark/AMOLED mode, with crisp corners, flat surfaces, hairline borders, compact bottom navigation, sharp Compose `Shapes`, `MotionScheme.standard()`, and updated theme preview cards (EN/RU/UK).
+
+### Fixed
+- Fixed atomic updates and immediate category summaries in `ListMatPreference` (`SettingsDownloadController` and `SettingsLibraryController`).
+- Fixed `ManageCategoryDialog` coroutine cancellation in `onDestroyView` and added an `isSaving` guard against double-tap duplicate creation.
+- Replaced stretching `LinearLayout(weight = 1f)` in the legacy backup restore dialog with a `ConstraintLayout` (`constrainedHeight = true`) so dialogs stay compact with 0/2 repos and scroll cleanly with long lists while keeping the checkbox pinned.
+- Enforced unconditional `FLAG_SECURE` on `BaseOAuthLoginActivity`, stored and dismissed `confirmDialog` in `AnilistLoginActivity.onDestroy()`, and preserved confirmation state across orientation changes.
+- Restored icon forwarding and horizontal `PrefsHorizontalPadding` in `SliderPreferenceWidget`.
+
+### Cleanup & Optimization
+- Removed the unused duplicate `presentation:widget` module, 24 verified-dead Kotlin files (including `core/src/iosMain/`), `AssistContentScreen`, 29 unused XML/drawable assets, 4 unreachable legacy migrations (retaining the 5 always-run migrations), dead preferences/methods/commented blocks, and dead ProGuard rules.
+- Replaced `kotlin-reflect` in `SettingsSearchHelper` / `SettingsSearchHolder` with 10 constructor factories and dropped the `kotlin-reflect` dependency.
+- Restricted `standard` flavor resources to `en`, `ru`, `uk`; re-encoded `updates_grid_widget_preview.webp` to lossy WebP (`q=82`) and rasterized the 5 largest vector flags (`sh`, `es`, `es_419`, `fa`, `all`) to compact `drawable-xxhdpi` WebP icons; removed overbroad Material ProGuard keep rules while retaining `-dontwarn`.
+- Deferred `downloadManager` flow resolution in `MainActivity.onCreate`, parallelized `AppModule.initExpensiveComponents` warm-up, moved `GLUtil.DEVICE_TEXTURE_LIMIT` off the main thread, and skipped cancelling the incognito notification on cold start when inactive.
+- Cached colors, flag IDs, badge signatures, and `MaterialShapeDrawable` instances in `LibraryBadge`; cached `startReadingButtonLeft` and `playLayout`; guarded layout/padding updates in `LibraryHeaderHolder`; added shared `RecycledViewPool` + prefetch in `GlobalSearchHolder`; offloaded `extensionIntentForText` in `WebViewScreenContent`; memoized prefs/maps in `SettingsDataScreen`.
+- Capped shortcut cover decoding to `iconMaxWidth/Height` (`>= 192 px`); switched `ChapterCache.realSize` to `diskCache.size()` and removed redundant `diskCache.flush()` before `commit()`; switched `CoverCache.deleteOldCovers()` to `HashSet` and single-pass `listFiles()` in `deleteCachedCovers()`; added a dirty flag and `androidx.collection.LruCache(256)` to `MangaCoverMetadata`.
+- Optimized SQLite views, queries, and indexes via migration `31.sqm` (`library_view`, `scanlators_view`, `history`, `chapters_date_fetch_index`, `mangas_source_index`, partial `mangas_filtered_scanlators_index`).
+
 ## 1.0.10 — 2026-12-27
 
 ### Fixed & Improved

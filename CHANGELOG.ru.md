@@ -2,6 +2,27 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.0.11 (в разработке)
+
+### Добавлено
+- Переключатель **Стиль интерфейса** (**Стоковый** / **Минимализм**) в разделе **Оформление → Тема приложения**, независимый от цветовой палитры и режима Светлая/Тёмная/AMOLED: строгие углы, плоские поверхности, тонкие рамки, компактная нижняя навигация, острые `Shapes` и `MotionScheme.standard()` в Compose, а также обновлённый предпросмотр карточек тем (EN/RU/UK).
+
+### Исправлено
+- Атомарное обновление списков и мгновенное обновление сводок категорий в `ListMatPreference` (`SettingsDownloadController` и `SettingsLibraryController`).
+- Отмена корутин в `onDestroyView` и защита от повторного нажатия (`isSaving`) при сохранении в `ManageCategoryDialog`.
+- Замена растягивающего `LinearLayout(weight = 1f)` в legacy-диалоге восстановления резервной копии на `ConstraintLayout` (`constrainedHeight = true`): диалог остаётся компактным с 0/2 репозиториями и корректно прокручивается при длинном списке с закреплённым флажком.
+- Безусловный `FLAG_SECURE` в `BaseOAuthLoginActivity`, закрытие `confirmDialog` в `AnilistLoginActivity.onDestroy()` и сохранение состояния при повороте экрана.
+- Восстановлены передача иконки и горизонтальные отступы `PrefsHorizontalPadding` в `SliderPreferenceWidget`.
+
+### Очистка и оптимизация
+- Удалены неиспользуемый дубликат модуля `presentation:widget`, 24 мёртвых Kotlin-файла (включая `core/src/iosMain/`), интерфейс `AssistContentScreen`, 29 неиспользуемых XML/drawable ресурсов, 4 недостижимые старые миграции (с сохранением 5 обязательных миграций), мёртвые ключи/методы/комментарии и устаревшие правила ProGuard.
+- `kotlin-reflect` в `SettingsSearchHelper` / `SettingsSearchHolder` заменён на 10 фабрик конструкторов; зависимость удалена из `app/build.gradle.kts`.
+- Ресурсы сборки `standard` ограничены локалями `en`, `ru`, `uk`; превью `updates_grid_widget_preview.webp` пережато в lossy WebP (`q=82`), а 5 тяжёлых векторных флагов (`sh`, `es`, `es_419`, `fa`, `all`) преобразованы в компактные WebP-иконки (`drawable-xxhdpi`); удалены избыточные keep-правила Material в ProGuard (с сохранением `-dontwarn`).
+- Отложено получение потоков `downloadManager` в `MainActivity.onCreate`, распараллелена инициализация синглтонов в `AppModule.initExpensiveComponents`, вычисление `GLUtil.DEVICE_TEXTURE_LIMIT` вынесено из главного потока, а отмена уведомления инкогнито на холодном старте пропускается, если режим не был активен.
+- Закэшированы цвета, ID флагов, сигнатура бейджа и экземпляры `MaterialShapeDrawable` в `LibraryBadge`, значения `startReadingButtonLeft` и `playLayout`; добавлены проверки перед изменением отступов в `LibraryHeaderHolder`, общий `RecycledViewPool` и предвыборка в `GlobalSearchHolder`, вызов `extensionIntentForText` через `produceState(Dispatchers.IO)` в `WebViewScreenContent` и мемоизация настроек/карт в `SettingsDataScreen`.
+- Ограничено декодирование иконок ярлыков размером `iconMaxWidth/Height` (`>= 192 px`); в `ChapterCache` использован `diskCache.size()` и убран лишний `diskCache.flush()` перед `commit()`; в `CoverCache` задействованы `HashSet` и один проход `listFiles()`; в `MangaCoverMetadata` добавлены флаг изменений `dirty` и `androidx.collection.LruCache(256)`.
+- Оптимизированы представления, запросы и индексы SQLite в миграции `31.sqm` (`library_view`, `scanlators_view`, `history`, `chapters_date_fetch_index`, `mangas_source_index`, частичный `mangas_filtered_scanlators_index`).
+
 ## 1.0.10 — 2026-12-27
 
 ### Исправления и улучшения
