@@ -4,8 +4,11 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.view.View
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
+import co.touchlab.kermit.Logger
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.database.models.Category
@@ -21,6 +24,7 @@ import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,19 +51,24 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
     private val getCategories by injectLazy<GetCategories>()
     private val insertCategories by injectLazy<InsertCategories>()
     private val dialogScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var isSaving = false
 
     lateinit var binding: MangaCategoryDialogBinding
 
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
         val dialog = dialog(activity!!).create()
         onViewCreated()
-        dialog.setOnDismissListener { dialogScope.cancel() }
         dialog.setOnShowListener {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
                 onPositiveButtonClick(dialog)
             }
         }
         return dialog
+    }
+
+    override fun onDestroyView(view: View) {
+        dialogScope.cancel()
+        super.onDestroyView(view)
     }
 
     fun dialog(activity: Activity): MaterialAlertDialogBuilder {
@@ -86,66 +95,85 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
     }
 
     private fun onPositiveButtonClick(dialog: DialogInterface) {
+        if (isSaving) return
+        val alertDialog = dialog as? AlertDialog
+        val positiveButton = alertDialog?.getButton(DialogInterface.BUTTON_POSITIVE)
+        isSaving = true
+        positiveButton?.isEnabled = false
         val text = binding.title.text.toString()
         dialogScope.launchIO {
-            val allCategories = getCategories.await()
-            val categoryExists = allCategories.any {
-                it.name.equals(text, true) && category?.id != it.id
-            }
-            val targetCategory = category ?: Category.create(text)
-            if (targetCategory.id != 0) {
-                when {
-                    text.isNotBlank() && !categoryExists && !text.equals(category?.name ?: "", true) -> {
-                        targetCategory.name = text
-                        if (category == null) {
-                            targetCategory.order = (allCategories.maxOfOrNull { it.order } ?: 0) + 1
-                            targetCategory.mangaSort = LibrarySort.Title.categoryValue
-                            targetCategory.id = insertCategories.awaitOne(targetCategory)?.toInt()
-                            category = targetCategory
-                        } else {
-                            insertCategories.awaitOne(targetCategory)
+            try {
+                val allCategories = getCategories.await()
+                val categoryExists = allCategories.any {
+                    it.name.equals(text, true) && category?.id != it.id
+                }
+                val targetCategory = category ?: Category.create(text)
+                if (targetCategory.id != 0) {
+                    when {
+                        text.isNotBlank() && !categoryExists && !text.equals(category?.name ?: "", true) -> {
+                            targetCategory.name = text
+                            if (category == null) {
+                                targetCategory.order = (allCategories.maxOfOrNull { it.order } ?: 0) + 1
+                                targetCategory.mangaSort = LibrarySort.Title.categoryValue
+                                targetCategory.id = insertCategories.awaitOne(targetCategory)?.toInt()
+                                category = targetCategory
+                            } else {
+                                insertCategories.awaitOne(targetCategory)
+                            }
+                        }
+                        categoryExists -> {
+                            withUIContext {
+                                binding.categoryTextLayout.error =
+                                    binding.categoryTextLayout.context.getString(MR.strings.category_with_name_exists)
+                                isSaving = false
+                                positiveButton?.isEnabled = true
+                            }
+                            return@launchIO
+                        }
+                        text.isBlank() -> {
+                            withUIContext {
+                                binding.categoryTextLayout.error =
+                                    binding.categoryTextLayout.context.getString(MR.strings.category_cannot_be_blank)
+                                isSaving = false
+                                positiveButton?.isEnabled = true
+                            }
+                            return@launchIO
                         }
                     }
-                    categoryExists -> {
-                        withUIContext {
-                            binding.categoryTextLayout.error =
-                                binding.categoryTextLayout.context.getString(MR.strings.category_with_name_exists)
-                        }
-                        return@launchIO
+                }
+                withUIContext {
+                    when (
+                        updatePref(
+                            preferences.downloadNewChaptersInCategories(),
+                            preferences.excludeCategoriesInDownloadNew(),
+                            binding.downloadNew,
+                        )
+                    ) {
+                        true -> preferences.downloadNewChapters().set(true)
+                        false -> preferences.downloadNewChapters().set(false)
+                        else -> {}
                     }
-                    text.isBlank() -> {
-                        withUIContext {
-                            binding.categoryTextLayout.error =
-                                binding.categoryTextLayout.context.getString(MR.strings.category_cannot_be_blank)
-                        }
-                        return@launchIO
+                    if (preferences.libraryUpdateInterval().get() > 0 &&
+                        updatePref(
+                            preferences.libraryUpdateCategories(),
+                            preferences.libraryUpdateCategoriesExclude(),
+                            binding.includeGlobal,
+                        ) == false
+                    ) {
+                        preferences.libraryUpdateInterval().set(0)
+                        LibraryUpdateJob.setupTask(preferences.context, 0)
                     }
+                    updateLibrary?.invoke(targetCategory.id)
+                    dialog.dismiss()
                 }
-            }
-            withUIContext {
-                when (
-                    updatePref(
-                        preferences.downloadNewChaptersInCategories(),
-                        preferences.excludeCategoriesInDownloadNew(),
-                        binding.downloadNew,
-                    )
-                ) {
-                    true -> preferences.downloadNewChapters().set(true)
-                    false -> preferences.downloadNewChapters().set(false)
-                    else -> {}
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed to save category" }
+                withUIContext {
+                    isSaving = false
+                    positiveButton?.isEnabled = true
                 }
-                if (preferences.libraryUpdateInterval().get() > 0 &&
-                    updatePref(
-                        preferences.libraryUpdateCategories(),
-                        preferences.libraryUpdateCategoriesExclude(),
-                        binding.includeGlobal,
-                    ) == false
-                ) {
-                    preferences.libraryUpdateInterval().set(0)
-                    LibraryUpdateJob.setupTask(preferences.context, 0)
-                }
-                updateLibrary?.invoke(targetCategory.id)
-                dialog.dismiss()
             }
         }
     }
