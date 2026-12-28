@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.main.SearchActivity
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
+import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.applyPreferredRefreshRate
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getThemeWithExtras
@@ -25,6 +26,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.SplashState
+import yokai.domain.ui.UiStyle
 import android.R as AR
 
 abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
@@ -34,11 +36,13 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     val isBindingInitialized get() = this::binding.isInitialized
 
     private var updatedTheme: Resources.Theme? = null
+    private var appliedThemeKey: Triple<Themes, Boolean, UiStyle>? = null
     internal val splashState: SplashState = Injekt.get()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setLocaleByAppCompat()
         updatedTheme = null
+        appliedThemeKey = null
         setThemeByPref(preferences)
         super.onCreate(savedInstanceState)
         applyPreferredRefreshRate(preferences.displayRefreshRate().get())
@@ -108,8 +112,9 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     }
 
     override fun getTheme(): Resources.Theme {
-        val newTheme = getThemeWithExtras(super.getTheme(), preferences, updatedTheme)
+        val (newTheme, key) = getThemeWithExtras(super.getTheme(), preferences, updatedTheme, appliedThemeKey)
         updatedTheme = newTheme
+        appliedThemeKey = key
         return newTheme
     }
 

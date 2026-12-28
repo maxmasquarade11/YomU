@@ -12,7 +12,11 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.reader.settings.ReaderBackgroundColor
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.ui.UiPreferences
+import yokai.domain.ui.UiStyle
 
 object ThemeUtil {
 
@@ -73,23 +77,34 @@ fun AppCompatActivity.setThemeByPref(preferences: PreferencesHelper) {
     wic.isAppearanceLightNavigationBars = !isDarkMode(preferences)
 }
 
-fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: PreferencesHelper, oldTheme: Resources.Theme?): Resources.Theme {
+fun Context.getPrefUiStyle(): UiStyle {
+    return try {
+        UiStyle.fromPreference(Injekt.get<UiPreferences>().uiStyle().get())
+    } catch (_: Exception) {
+        UiStyle.STOCK
+    }
+}
+
+fun AppCompatActivity.getThemeWithExtras(
+    theme: Resources.Theme,
+    preferences: PreferencesHelper,
+    oldTheme: Resources.Theme?,
+    oldKey: Triple<Themes, Boolean, UiStyle>?,
+): Pair<Resources.Theme, Triple<Themes, Boolean, UiStyle>> {
+    val activeTheme = getPrefTheme(preferences)
     val useAmoled = isDarkMode(preferences) && preferences.themeDarkAmoled().get()
-    if (oldTheme != null && useAmoled) {
-        val array = oldTheme.obtainStyledAttributes(intArrayOf(R.attr.background))
-        val bg = try {
-            array.getColor(0, 0)
-        } finally {
-            array.recycle()
-        }
-        if (bg == Color.BLACK) {
-            return oldTheme
-        }
+    val uiStyle = getPrefUiStyle()
+    val key = Triple(activeTheme, useAmoled, uiStyle)
+    if (oldTheme != null && oldKey == key) {
+        return oldTheme to key
     }
     if (useAmoled) {
         theme.applyStyle(R.style.ThemeOverlay_Tachiyomi_Amoled, true)
     }
-    return theme
+    if (uiStyle.overlayRes != 0) {
+        theme.applyStyle(uiStyle.overlayRes, true)
+    }
+    return theme to key
 }
 
 fun Context.isDarkMode(preferences: PreferencesHelper): Boolean {

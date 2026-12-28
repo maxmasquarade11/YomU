@@ -2,21 +2,28 @@ package yokai.presentation.theme
 
 import android.content.Context
 import android.util.TypedValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.materialkolor.PaletteStyle
 import com.materialkolor.material3.dynamicColorScheme
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.ThemeUtil
+import eu.kanade.tachiyomi.util.system.getPrefUiStyle
 import eu.kanade.tachiyomi.util.system.isInNightMode
+import yokai.domain.ui.UiStyle
 import android.graphics.Color as AndroidColor
 
 internal fun Context.resolveThemeColor(attr: Int, fallback: Int): Color {
@@ -155,19 +162,38 @@ internal fun Context.buildYokaiColorScheme(
     )
 }
 
+val LocalUiStyle = staticCompositionLocalOf { UiStyle.STOCK }
+
+private val MinimalShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(10.dp),
+)
+
 @Composable
 fun YokaiTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isDark = context.isInNightMode()
     val isAmoled = remember(context, configuration, isDark) { ThemeUtil.isPitchBlack(context) }
+    val uiStyle = remember(context, configuration) { context.getPrefUiStyle() }
 
-    val colorScheme = remember(context, configuration, isDark, isAmoled) {
-        context.buildYokaiColorScheme(isDark = isDark, isAmoled = isAmoled)
+    val colorScheme = remember(context, configuration, isDark, isAmoled, uiStyle) {
+        val base = context.buildYokaiColorScheme(isDark = isDark, isAmoled = isAmoled)
+        if (uiStyle == UiStyle.MINIMAL) {
+            base.copy(surfaceContainerLow = base.background)
+        } else {
+            base
+        }
     }
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        content = content,
-    )
+    CompositionLocalProvider(LocalUiStyle provides uiStyle) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            shapes = if (uiStyle == UiStyle.MINIMAL) MinimalShapes else Shapes(),
+            motionScheme = if (uiStyle == UiStyle.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
+            content = content,
+        )
+    }
 }
