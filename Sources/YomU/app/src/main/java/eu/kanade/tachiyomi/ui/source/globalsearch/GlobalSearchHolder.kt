@@ -34,7 +34,15 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
     init {
         // Set layout horizontal.
         binding.recycler.layoutManager =
-            androidx.recyclerview.widget.LinearLayoutManager(view.context, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
+            androidx.recyclerview.widget.LinearLayoutManager(
+                view.context,
+                androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL,
+                false,
+            ).apply {
+                initialPrefetchItemCount = 4
+            }
+        binding.recycler.setRecycledViewPool(adapter.sharedPool)
+        binding.recycler.setHasFixedSize(true)
         binding.recycler.adapter = mangaAdapter
 
         binding.titleMoreIcon.isVisible = adapter.controller !is SearchController && adapter.controller.extensionFilter == null

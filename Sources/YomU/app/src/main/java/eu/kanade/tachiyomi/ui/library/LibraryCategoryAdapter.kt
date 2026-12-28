@@ -42,8 +42,7 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
 
     var showOutline = uiPreferences.outlineOnCovers().get()
 
-    val startReadingButtonLeft: Boolean
-        get() = preferences.startReadingButtonLeft().get()
+    var startReadingButtonLeft = preferences.startReadingButtonLeft().get()
 
     private var lastCategory = ""
 

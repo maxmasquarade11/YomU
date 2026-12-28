@@ -161,16 +161,22 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
                 false
             }
         val shorterMargin = adapter.headerItems.firstOrNull() == item
-        binding.categoryTitle.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            topMargin = (
-                when {
-                    shorterMargin -> 2
-                    previousIsCollapsed -> 5
-                    else -> 32
-                }
-                ).dpToPx
+        val targetTopMargin = (
+            when {
+                shorterMargin -> 2
+                previousIsCollapsed -> 5
+                else -> 32
+            }
+            ).dpToPx
+        if (binding.categoryTitle.marginTop != targetTopMargin) {
+            binding.categoryTitle.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                topMargin = targetTopMargin
+            }
         }
-        binding.rearView.updatePadding(top = binding.categoryTitle.marginTop - 6)
+        val targetTopPadding = targetTopMargin - 6
+        if (binding.rearView.paddingTop != targetTopPadding) {
+            binding.rearView.updatePadding(top = targetTopPadding)
+        }
         val category = item.category
 
         val isFilteredList = (adapter.libraryListener as? FilteredLibraryController)?.let {

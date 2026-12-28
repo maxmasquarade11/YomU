@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -46,7 +47,9 @@ import eu.kanade.tachiyomi.util.system.extensionIntentForText
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import yokai.i18n.*
 import yokai.presentation.component.AppBar
@@ -147,6 +150,20 @@ fun WebViewScreenContent(
         }
     }
 
+    val hasExtensionIntent by produceState(
+        initialValue = false,
+        currentUrl,
+        navigator.canGoBack,
+    ) {
+        value = if (!navigator.canGoBack) {
+            false
+        } else {
+            withContext(Dispatchers.IO) {
+                context.extensionIntentForText(currentUrl) != null
+            }
+        }
+    }
+
     Scaffold (
         topBar = {
             Box {
@@ -197,8 +214,7 @@ fun WebViewScreenContent(
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.open_in_app),
                                         onClick = { onOpenInApp(currentUrl) },
-                                        isVisible = navigator.canGoBack &&
-                                            context.extensionIntentForText(currentUrl) != null,
+                                        isVisible = hasExtensionIntent,
                                     ),
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.open_in_browser),

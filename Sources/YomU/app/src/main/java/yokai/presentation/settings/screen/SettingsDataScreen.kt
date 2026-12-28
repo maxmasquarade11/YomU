@@ -71,8 +71,8 @@ object SettingsDataScreen : ComposableSettings {
 
     @Composable
     override fun getPreferences(): List<Preference> {
-        val storagePreferences: StoragePreferences by injectLazy()
-        val backupPreferences: BackupPreferences by injectLazy()
+        val storagePreferences = remember { Injekt.get<StoragePreferences>() }
+        val backupPreferences = remember { Injekt.get<BackupPreferences>() }
 
         return persistentListOf(
             getStorageLocationPreference(storagePreferences = storagePreferences),
@@ -240,7 +240,7 @@ object SettingsDataScreen : ComposableSettings {
                 Preference.PreferenceItem.ListPreference(
                     pref = backupPreferences.numberOfBackups(),
                     title = stringResource(MR.strings.max_auto_backups),
-                    entries = (1..5).associateWith { it.toString() }.toImmutableMap(),
+                    entries = remember { (1..5).associateWith { it.toString() }.toImmutableMap() },
                     enabled = backupInterval > 0,
                 ),
                 Preference.PreferenceItem.InfoPreference(
@@ -255,8 +255,6 @@ object SettingsDataScreen : ComposableSettings {
     private fun getDataGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
-        // TODO
-        // val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
 
         val coverCache = remember { Injekt.get<CoverCache>() }
         val chapterCache = remember { Injekt.get<ChapterCache>() }

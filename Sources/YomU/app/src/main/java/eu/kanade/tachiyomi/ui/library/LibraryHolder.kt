@@ -26,6 +26,7 @@ abstract class LibraryHolder(
 ) : BaseFlexibleViewHolder(view, adapter) {
 
     protected val color = ColorUtils.setAlphaComponent(itemView.context.getResourceColor(R.attr.colorSecondary), 75)
+    private val playLayout: View? = itemView.findViewById(R.id.play_layout)
 
     init {
         val card = itemView.findViewById<MaterialCardView>(R.id.card)
@@ -64,8 +65,7 @@ abstract class LibraryHolder(
     }
 
     fun setReadingButton(item: LibraryItem) {
-        itemView.findViewById<View>(R.id.play_layout)?.isVisible =
-            item.manga.unread > 0 && !item.hideReadingButton
+        playLayout?.isVisible = item.manga.unread > 0 && !item.hideReadingButton
     }
 
     /**

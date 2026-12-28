@@ -15,6 +15,7 @@ class GlobalSearchAdapter(val controller: GlobalSearchController) :
     FlexibleAdapter<GlobalSearchItem>(null, controller, true) {
 
     val titleClickListener: OnTitleClickListener = controller
+    val sharedPool = androidx.recyclerview.widget.RecyclerView.RecycledViewPool()
 
     /**
      * Bundle where the view state of the holders is saved.

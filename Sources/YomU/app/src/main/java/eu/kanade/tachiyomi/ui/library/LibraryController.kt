@@ -1047,6 +1047,7 @@ open class LibraryController(
                 .launchIn(viewScope)
         }
         preferences.hideStartReadingButton().register()
+        preferences.startReadingButtonLeft().register { adapter.startReadingButtonLeft = it }
         uiPreferences.outlineOnCovers().register { adapter.showOutline = it }
         preferences.categoryNumberOfItems().register { adapter.showNumber = it }
     }
