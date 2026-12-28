@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.util.manga
 
 import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.annotation.ColorInt
+import androidx.collection.LruCache
 import androidx.palette.graphics.Palette
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.cache.CoverCache
