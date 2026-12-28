@@ -205,6 +205,7 @@ android {
 
     productFlavors {
         create("standard") {
+            resourceConfigurations += listOf("en", "ru", "uk")
             dimension = "default"
         }
         create("dev") {
