@@ -188,6 +188,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     private var tabAnimation: ValueAnimator? = null
     private var searchBarAnimation: ValueAnimator? = null
     private var overflowDialog: Dialog? = null
+    private var lastPendingUpdateJson: String? = null
+    private var lastHasPendingUpdate: Boolean = false
+    private var lastMoreIconBadge: Boolean? = null
+    private var lastMoreIconTint: Int = 0
+    private var cachedToolbarMoreIcon: Drawable? = null
+    private var cachedSearchMoreIcon: Drawable? = null
     var currentToolbar: Toolbar? = null
     var ogWidth: Int = Int.MAX_VALUE
     var hingeGapSize = 0
@@ -1401,16 +1407,37 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     private fun updateMoreMenuBadge(menu: Menu?) {
         val moreItem = menu?.findItem(R.id.action_more) ?: return
-        val hasUpdate = isUpdaterEnabled && hasAvailablePendingUpdate(
-            preferences.pendingUpdateJson().get(),
-            BuildConfig.VERSION_NAME,
-        )
-        moreItem.icon = buildOverflowMoreIcon(hasUpdate)
+        val hasUpdate = if (isUpdaterEnabled) {
+            val rawJson = preferences.pendingUpdateJson().get()
+            if (rawJson != lastPendingUpdateJson) {
+                lastPendingUpdateJson = rawJson
+                lastHasPendingUpdate = hasAvailablePendingUpdate(rawJson, BuildConfig.VERSION_NAME)
+            }
+            lastHasPendingUpdate
+        } else {
+            false
+        }
+        val tint = getResourceColor(R.attr.actionBarTintColor)
+        if (lastMoreIconBadge != hasUpdate || lastMoreIconTint != tint) {
+            lastMoreIconBadge = hasUpdate
+            lastMoreIconTint = tint
+            cachedToolbarMoreIcon = null
+            cachedSearchMoreIcon = null
+        }
+        val isSearchToolbar = menu === binding.searchToolbar.menu
+        val icon = if (isSearchToolbar) {
+            cachedSearchMoreIcon ?: buildOverflowMoreIcon(hasUpdate, tint).also { cachedSearchMoreIcon = it }
+        } else {
+            cachedToolbarMoreIcon ?: buildOverflowMoreIcon(hasUpdate, tint).also { cachedToolbarMoreIcon = it }
+        }
+        if (moreItem.icon !== icon) {
+            moreItem.icon = icon
+        }
     }
 
-    private fun buildOverflowMoreIcon(showBadge: Boolean): Drawable? {
+    private fun buildOverflowMoreIcon(showBadge: Boolean, tint: Int): Drawable? {
         val base = contextCompatDrawable(R.drawable.ic_more_vert_24dp)?.mutate() ?: return null
-        base.setTint(getResourceColor(R.attr.actionBarTintColor))
+        base.setTint(tint)
         if (!showBadge) return base
         val dotSize = 8.dpToPx
         val dot = GradientDrawable().apply {
@@ -1587,11 +1614,15 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             updateControllersWithSideNavChanges(from)
             nav.alpha = 1f
         } else {
+            val targetAlpha = if (hideBottomNav) 0f else 1f
             animationSet?.cancel()
+            if (nav.isVisible == !hideBottomNav && nav.alpha == targetAlpha) {
+                return
+            }
             animationSet = AnimatorSet()
             val alphaAnimation = ValueAnimator.ofFloat(
                 nav.alpha,
-                if (hideBottomNav) 0f else 1f,
+                targetAlpha,
             )
             alphaAnimation.addUpdateListener { valueAnimator ->
                 nav.alpha = valueAnimator.animatedValue as Float
