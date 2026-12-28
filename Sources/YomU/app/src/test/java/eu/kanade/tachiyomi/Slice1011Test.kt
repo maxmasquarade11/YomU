@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.fullType
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import yokai.domain.ui.UiStyle
 
 class Slice1011Test {
@@ -54,7 +55,7 @@ class Slice1011Test {
         verifyOrder {
             pref.entries = entries
             pref.entryValues = values
-            pref.notifyChanged()
+            pref invokeNoArgs "notifyChanged"
         }
     }
 
@@ -68,7 +69,10 @@ class Slice1011Test {
         every { prefs.coverRatios() } returns ratiosPref
         every { prefs.coverColors() } returns colorsPref
 
-        Injekt.addSingleton(fullType<PreferencesHelper>(), prefs)
+        stopKoin()
+        startKoin {
+            modules(module { single { prefs } })
+        }
 
         try {
             MangaCoverMetadata.resetForTest()
@@ -98,6 +102,7 @@ class Slice1011Test {
             verify(exactly = 1) { ratiosPref.set(any()) }
         } finally {
             MangaCoverMetadata.resetForTest()
+            stopKoin()
         }
     }
 }
