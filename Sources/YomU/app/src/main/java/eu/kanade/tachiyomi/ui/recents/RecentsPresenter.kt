@@ -80,7 +80,6 @@ class RecentsPresenter(
         val finished: Boolean,
         val pageOffset: Int,
     )
-    private val tabFirstPageCache = ConcurrentHashMap<RecentsViewType, CachedTabPage>()
     fun invalidateTabCache() {
         tabFirstPageCache.clear()
     }
@@ -135,14 +134,16 @@ class RecentsPresenter(
         )
         registerViewJob(
             presenterScope.launchIO {
-                downloadManager.queueState.collectLatest {
-                    invalidateTabCache()
-                    setDownloadedChapters(recentItems, it)
-                    withUIContext {
-                        view?.showLists(recentItems, true)
-                        view?.updateDownloadStatus(!downloadManager.isPaused())
+                downloadManager.queueState
+                    .drop(1)
+                    .collectLatest {
+                        invalidateTabCache()
+                        setDownloadedChapters(recentItems, it)
+                        withUIContext {
+                            view?.showLists(recentItems, true)
+                            view?.updateDownloadStatus(!downloadManager.isPaused())
+                        }
                     }
-                }
             },
         )
         registerViewJob(
@@ -151,7 +152,12 @@ class RecentsPresenter(
         registerViewJob(
             LibraryUpdateJob.updateFlow.onEach(::onUpdateManga).launchIn(presenterScope),
         )
-        if (lastRecents != null) {
+        val cachedForCurrentTab = tabFirstPageCache[viewType]
+        if (cachedForCurrentTab != null && recentItems.isEmpty()) {
+            recentItems = cachedForCurrentTab.items
+            finished = cachedForCurrentTab.finished
+            pageOffset = cachedForCurrentTab.pageOffset
+        } else if (lastRecents != null) {
             if (recentItems.isEmpty()) {
                 recentItems = lastRecents ?: emptyList()
             }
@@ -571,7 +577,6 @@ class RecentsPresenter(
 
     override fun onDestroy() {
         super.onDestroy()
-        tabFirstPageCache.clear()
         lastRecents = recentItems
     }
 
@@ -809,9 +814,11 @@ class RecentsPresenter(
             t2.compareTo(t1)
         }
         private var lastRecents: List<RecentMangaItem>? = null
+        private val tabFirstPageCache = ConcurrentHashMap<RecentsViewType, CachedTabPage>()
 
         fun onLowMemory() {
             lastRecents = null
+            tabFirstPageCache.clear()
         }
 
         const val ENDLESS_LIMIT = 50

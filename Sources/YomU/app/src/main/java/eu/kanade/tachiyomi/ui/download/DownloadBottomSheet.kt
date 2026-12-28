@@ -57,6 +57,7 @@ class DownloadBottomSheet @JvmOverloads constructor(
      */
     private var isRunning: Boolean = false
     private var activity: Activity? = null
+    private var initialized: Boolean = false
 
     lateinit var binding: DownloadBottomSheetBinding
     override fun onFinishInflate() {
@@ -65,23 +66,9 @@ class DownloadBottomSheet @JvmOverloads constructor(
     }
 
     fun onCreate(controller: RecentsController) {
-        // Initialize adapter, scroll listener and recycler views
-        presenter.attachView(this)
-        presenter.onCreate()
-        adapter = DownloadAdapter(this)
         sheetBehavior = BottomSheetBehavior.from(this)
         activity = controller.activity
-        // Create recycler and set adapter.
-        binding.dlRecycler.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
-        binding.dlRecycler.adapter = adapter
-        adapter?.isHandleDragEnabled = true
-        adapter?.isSwipeEnabled = true
-        adapter?.fastScroller = binding.fastScroller
-        binding.fastScroller.controller = controller
-        binding.dlRecycler.setHasFixedSize(true)
-        binding.dlRecycler.addItemDecoration(ExtensionDividerItemDecoration(context))
         this.controller = controller
-        updateDLTitle()
 
         val headerHeight = (activity as? MainActivity)?.toolbarHeight ?: 0
         binding.recyclerLayout.doOnApplyWindowInsetsCompat { v, windowInsets, _ ->
@@ -92,12 +79,37 @@ class DownloadBottomSheet @JvmOverloads constructor(
             }
         }
         binding.sheetLayout.setOnClickListener {
+            ensureInitialized()
             if (!sheetBehavior.isExpanded()) {
                 sheetBehavior?.expand()
             } else {
                 sheetBehavior?.collapse()
             }
         }
+        if (controller.hasQueue()) {
+            ensureInitialized()
+        } else {
+            sheetBehavior?.isHideable = true
+            sheetBehavior?.hide()
+        }
+    }
+
+    fun ensureInitialized() {
+        if (initialized) return
+        val controller = this.controller ?: return
+        initialized = true
+        presenter.attachView(this)
+        presenter.onCreate()
+        adapter = DownloadAdapter(this)
+        binding.dlRecycler.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
+        binding.dlRecycler.adapter = adapter
+        adapter?.isHandleDragEnabled = true
+        adapter?.isSwipeEnabled = true
+        adapter?.fastScroller = binding.fastScroller
+        binding.fastScroller.controller = controller
+        binding.dlRecycler.setHasFixedSize(true)
+        binding.dlRecycler.addItemDecoration(ExtensionDividerItemDecoration(context))
+        updateDLTitle()
         binding.downloadFab.setOnClickListener {
             if (controller.presenter.downloadManager.isPaused()) {
                 DownloadJob.start(context)
@@ -108,13 +120,15 @@ class DownloadBottomSheet @JvmOverloads constructor(
         }
         update(!presenter.downloadManager.isPaused())
         setInformationView()
-        if (!controller.hasQueue()) {
-            sheetBehavior?.isHideable = true
-            sheetBehavior?.hide()
-        }
     }
 
     fun update(isRunning: Boolean) {
+        if (!initialized && !isRunning && presenter.downloadQueueState.value.isEmpty() && !sheetBehavior.isExpanded()) {
+            if (sheetBehavior?.isHideable != true) sheetBehavior?.isHideable = true
+            if (!sheetBehavior.isHidden()) sheetBehavior?.hide()
+            return
+        }
+        ensureInitialized()
         presenter.getItems()
         onQueueStatusChange(isRunning)
         if (binding.downloadFab.isInvisible != presenter.downloadQueueState.value.isEmpty()) {
@@ -379,7 +393,9 @@ class DownloadBottomSheet @JvmOverloads constructor(
     }
 
     fun onDestroy() {
-        presenter.onDestroy()
+        if (initialized) {
+            presenter.onDestroy()
+        }
         binding.fastScroller.controller = null
     }
 }

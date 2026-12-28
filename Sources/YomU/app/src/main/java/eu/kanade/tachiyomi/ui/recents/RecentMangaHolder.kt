@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.recents
 
-import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.view.LayoutInflater
@@ -102,7 +101,6 @@ class RecentMangaHolder(
             TransitionManager.beginDelayedTransition(adapter.recyclerView, transition)
         }
         updateCards()
-        binding.frontView.layoutTransition?.enableTransitionType(LayoutTransition.APPEARING)
         val swipeTouchListener = View.OnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN) {
                 binding.endView.translationY = binding.mainView.y

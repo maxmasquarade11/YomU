@@ -288,6 +288,8 @@ class RecentsController(bundle: Bundle? = null) :
         }
 
         if (presenter.recentItems.isNotEmpty()) {
+            binding.progress.isVisible = false
+            binding.recentsFrameLayout.alpha = 1f
             adapter.updateDataSet(presenter.recentItems)
         } else {
             binding.recentsFrameLayout.alpha = 0f
@@ -342,6 +344,7 @@ class RecentsController(bundle: Bundle? = null) :
                 override fun onStateChanged(p0: View, state: Int) {
                     if (this@RecentsController.view == null) return
                     if (state == BottomSheetBehavior.STATE_EXPANDED || state == BottomSheetBehavior.STATE_COLLAPSED) {
+                        binding.downloadBottomSheet.dlBottomSheet.ensureInitialized()
                         showingDownloads = state == BottomSheetBehavior.STATE_EXPANDED
                         updateTitleAndMenu()
                     }
@@ -603,8 +606,12 @@ class RecentsController(bundle: Bundle? = null) :
         }
         binding.progress.isVisible = false
         binding.recentsFrameLayout.alpha = 1f
-        adapter.removeAllScrollableHeaders()
-        adapter.updateDataSet(recents)
+        val isSameList = adapter.currentItems.size == recents.size &&
+            adapter.currentItems.indices.all { adapter.currentItems[it] === recents[it] }
+        if (!isSameList) {
+            adapter.removeAllScrollableHeaders()
+            adapter.updateDataSet(recents)
+        }
         if (adapter.viewType.isUpdates && adapter.altSourceHints.isNotEmpty()) {
             val rawHints = presenter.preferences.altSourceUpdateHints().get()
             if (rawHints != lastPrunedAltHintsRaw) {
@@ -1175,6 +1182,7 @@ class RecentsController(bundle: Bundle? = null) :
 
     override fun showSheet() {
         if (!isBindingInitialized) return
+        binding.downloadBottomSheet.dlBottomSheet.ensureInitialized()
         if (binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.isHideable == false || hasQueue()) {
             binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.expand()
         }
@@ -1193,6 +1201,7 @@ class RecentsController(bundle: Bundle? = null) :
         if (showingDownloads) {
             binding.downloadBottomSheet.dlBottomSheet.dismiss()
         } else {
+            binding.downloadBottomSheet.dlBottomSheet.ensureInitialized()
             binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.expand()
         }
     }
