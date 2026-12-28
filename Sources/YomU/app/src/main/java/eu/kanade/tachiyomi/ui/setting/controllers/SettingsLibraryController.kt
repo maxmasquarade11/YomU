@@ -319,8 +319,10 @@ class SettingsLibraryController : SettingsLegacyController() {
                     null
                 }
                 hiddenCategoriesPref?.let { pref ->
-                    pref.entries = validCategories.map { it.first }
-                    pref.entryValues = validCategories.map { it.second }
+                    pref.setEntriesAndValues(
+                        validCategories.map { it.first },
+                        validCategories.map { it.second },
+                    )
                     pref.isVisible = validCategories.isNotEmpty()
                 }
                 defaultCategoryPref?.let { pref ->
@@ -332,8 +334,10 @@ class SettingsLibraryController : SettingsLegacyController() {
                     pref.summary = categoryName(preferences.defaultCategory().get())
                 }
                 updateCategoriesPref?.let { pref ->
-                    pref.entries = categories.map { it.name }
-                    pref.entryValues = categories.map { it.id.toString() }
+                    pref.setEntriesAndValues(
+                        categories.map { it.name },
+                        categories.map { it.id.toString() },
+                    )
                 }
             }
         }

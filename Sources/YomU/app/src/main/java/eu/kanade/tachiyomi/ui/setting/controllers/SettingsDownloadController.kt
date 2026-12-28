@@ -122,10 +122,8 @@ class SettingsDownloadController : SettingsLegacyController() {
             val names = validCategories.map { it.first }
             val values = validCategories.map { it.second }
             withUIContext {
-                removeExcludePref?.entries = names
-                removeExcludePref?.entryValues = values
-                downloadNewCategoriesPref?.entries = names
-                downloadNewCategoriesPref?.entryValues = values
+                removeExcludePref?.setEntriesAndValues(names, values)
+                downloadNewCategoriesPref?.setEntriesAndValues(names, values)
             }
         }
 

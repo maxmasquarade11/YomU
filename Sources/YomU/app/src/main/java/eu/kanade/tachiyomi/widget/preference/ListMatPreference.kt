@@ -29,6 +29,12 @@ open class ListMatPreference @JvmOverloads constructor(
 
     var preferenceStore: eu.kanade.tachiyomi.core.preference.Preference<*>? = null
 
+    fun setEntriesAndValues(entries: List<String>, entryValues: List<String>) {
+        this.entries = entries
+        this.entryValues = entryValues
+        notifyChanged()
+    }
+
     override fun onSetInitialValue(defaultValue: Any?) {
         super.onSetInitialValue(defaultValue)
         defValue = defaultValue as? String ?: defValue
