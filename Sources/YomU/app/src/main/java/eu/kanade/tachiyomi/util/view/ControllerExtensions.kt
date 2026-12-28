@@ -816,18 +816,6 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
                     activity?.window?.statusBarColor = color
                 }
         }
-        if ((this as? FloatingSearchInterface)?.showFloatingBar() == true) {
-            val invColor = ColorUtils.blendARGB(
-                context.getResourceColor(R.attr.colorSurface),
-                liftedColor,
-                1 - clampedValue,
-            )
-            (activityBinding?.cardView as? CardView)?.setCardBackgroundColor(
-                ColorStateList.valueOf(
-                    invColor,
-                ),
-            )
-        }
     }
 }
 
