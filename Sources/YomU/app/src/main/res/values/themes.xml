@@ -116,6 +116,7 @@
         <item name="yomuCornerRadiusCover">12dp</item>
         <item name="yomuCornerRadiusListCover">6dp</item>
         <item name="yomuCornerRadiusButton">20dp</item>
+        <item name="yomuCornerRadiusMeta">10dp</item>
         <item name="yomuCornerRadiusSheet">24dp</item>
         <item name="yomuCoverStrokeWidth">0dp</item>
         <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_rounded_background</item>
@@ -149,6 +150,7 @@
         <item name="yomuCornerRadiusCover">4dp</item>
         <item name="yomuCornerRadiusListCover">3dp</item>
         <item name="yomuCornerRadiusButton">6dp</item>
+        <item name="yomuCornerRadiusMeta">4dp</item>
         <item name="yomuCornerRadiusSheet">8dp</item>
         <item name="yomuCoverStrokeWidth">1dp</item>
         <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_minimal_background</item>

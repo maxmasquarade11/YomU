@@ -24,6 +24,7 @@
     <attr name="yomuCornerRadiusCover" format="dimension"/>
     <attr name="yomuCornerRadiusListCover" format="dimension"/>
     <attr name="yomuCornerRadiusButton" format="dimension"/>
+    <attr name="yomuCornerRadiusMeta" format="dimension"/>
     <attr name="yomuCornerRadiusSheet" format="dimension"/>
     <attr name="yomuCoverStrokeWidth" format="dimension"/>
     <attr name="yomuBottomSheetBackground" format="reference"/>

@@ -192,7 +192,7 @@
         android:text="@string/start_reading"
         android:textAllCaps="false"
         android:textSize="15sp"
-        app:cornerRadius="26dp"
+        app:cornerRadius="?attr/yomuCornerRadiusSearch"
         app:icon="@drawable/ic_play_arrow_24dp"
         app:iconGravity="textStart"
         app:iconPadding="8dp"
@@ -234,7 +234,7 @@
                 android:maxLines="1"
                 android:minHeight="48dp"
                 android:text="@string/add_to_library"
-                app:cornerRadius="16dp"
+                app:cornerRadius="?attr/yomuCornerRadiusButton"
                 app:icon="@drawable/ic_heart_outline_24dp"
                 app:iconGravity="textStart" />
 
@@ -250,7 +250,7 @@
                 android:maxLines="1"
                 android:minHeight="48dp"
                 android:text="@string/tracking"
-                app:cornerRadius="16dp"
+                app:cornerRadius="?attr/yomuCornerRadiusButton"
                 app:icon="@drawable/ic_sync_24dp" />
 
             <ImageView
