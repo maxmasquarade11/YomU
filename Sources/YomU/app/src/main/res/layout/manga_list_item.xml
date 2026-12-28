@@ -28,7 +28,7 @@
         android:layout_marginStart="8dp"
         app:layout_constrainedHeight="true"
         app:cardElevation="0dp"
-        app:cardCornerRadius="6dp"
+        app:cardCornerRadius="?attr/yomuCornerRadiusListCover"
         app:cardBackgroundColor="?attr/background"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"

@@ -13,4 +13,6 @@ class UiPreferences(private val preferenceStore: PreferenceStore) {
     fun enableChapterSwipeAction() = preferenceStore.getBoolean("enable_chapter_swipe_action", true)
 
     fun confettiOnAddToLibrary() = preferenceStore.getBoolean(PreferenceKeys.confettiOnAddToLibrary, true)
+
+    fun uiStyle() = preferenceStore.getString(PreferenceKeys.uiStyle, UiStyle.STOCK.prefValue)
 }

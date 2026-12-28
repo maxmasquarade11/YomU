@@ -228,7 +228,7 @@
         <item name="tabIndicatorGravity">center</item>
         <item name="tabTextColor">@color/tabs_selector_alt</item>
         <item name="tabRippleColor">@android:color/transparent</item>
-        <item name="tabIndicator">@drawable/tab_highlight_indicator</item>
+        <item name="tabIndicator">?attr/yomuTabHighlightIndicator</item>
         <item name="tabIndicatorColor">?tabHighlightBackground</item>
         <item name="tabMaxWidth">0dp</item>
         <!-- YomU: was "fixed". With four tabs on a narrow screen each got ~90dp and long Russian labels
@@ -333,7 +333,7 @@
         <item name="rippleColor">?colorControlHighlight</item>
         <item name="android:stateListAnimator">@animator/icon_btn_state_list_anim</item>
         <item name="android:textColor">?attr/colorOnBackground</item>
-        <item name="cornerRadius">20dp</item>
+        <item name="cornerRadius">?attr/yomuCornerRadiusButton</item>
     </style>
 
     <style name="Widget.Tachiyomi.Button.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
@@ -347,6 +347,7 @@
         <item name="backgroundTint">@color/mtrl_btn_bg_selector</item>
         <item name="android:textColor">@color/primary_button_text_color_selector</item>
         <item name="android:letterSpacing">0.0</item>
+        <item name="cornerRadius">?attr/yomuCornerRadiusButton</item>
     </style>
 
     <style name="Theme.Widget.Button.TextButton" parent="Widget.Material3.Button.TextButton">
@@ -378,6 +379,7 @@
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textAppearance">@style/Theme.TextAppearance.Chip</item>
         <item name="chipStrokeWidth">0dp</item>
+        <item name="chipCornerRadius">?attr/yomuCornerRadiusButton</item>
         <item name="android:checkable">false</item>
     </style>
 

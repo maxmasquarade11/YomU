@@ -10,6 +10,8 @@ object PreferenceKeys {
     const val darkTheme = "dark_theme"
     const val themeDarkAmoled = "pref_theme_dark_amoled_key"
 
+    const val uiStyle = "ui_style"
+
     const val confettiOnAddToLibrary = "pref_confetti_on_add_to_library"
 
     const val startingTab = "starting_tab"

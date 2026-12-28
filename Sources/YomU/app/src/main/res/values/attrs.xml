@@ -17,6 +17,18 @@
     <attr name="mainActionBarSize" format="dimension"/>
     <attr name="tabHighlightBackground" format="color"/>
 
+    <attr name="yomuCornerRadiusSearch" format="dimension"/>
+    <attr name="yomuCornerRadiusTabContainer" format="dimension"/>
+    <attr name="yomuCornerRadiusCard" format="dimension"/>
+    <attr name="yomuCornerRadiusTile" format="dimension"/>
+    <attr name="yomuCornerRadiusCover" format="dimension"/>
+    <attr name="yomuCornerRadiusListCover" format="dimension"/>
+    <attr name="yomuCornerRadiusButton" format="dimension"/>
+    <attr name="yomuCornerRadiusSheet" format="dimension"/>
+    <attr name="yomuCoverStrokeWidth" format="dimension"/>
+    <attr name="yomuBottomSheetBackground" format="reference"/>
+    <attr name="yomuTabHighlightIndicator" format="reference"/>
+
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>
         <attr name="android:entries"/>

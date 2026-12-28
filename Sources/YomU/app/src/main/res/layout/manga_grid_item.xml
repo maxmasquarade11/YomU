@@ -19,7 +19,7 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card"
             android:layout_width="match_parent"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="?attr/yomuCornerRadiusCover"
             app:strokeColor="@color/library_stroke_selector"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"

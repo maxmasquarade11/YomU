@@ -5,7 +5,7 @@
     android:id="@+id/menu_sheet_layout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bottom_sheet_rounded_background"
+    android:background="?attr/yomuBottomSheetBackground"
     app:layout_constraintVertical_chainStyle="packed">
 
     <androidx.recyclerview.widget.RecyclerView

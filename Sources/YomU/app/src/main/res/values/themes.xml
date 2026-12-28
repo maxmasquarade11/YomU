@@ -108,6 +108,19 @@
         <item name="tabHighlightBackground">@color/secondary_alpha</item>
         <item name="mainActionBarSize">56dp</item>
 
+        <!-- YomU UI style tokens (Stock defaults) -->
+        <item name="yomuCornerRadiusSearch">28dp</item>
+        <item name="yomuCornerRadiusTabContainer">22dp</item>
+        <item name="yomuCornerRadiusCard">16dp</item>
+        <item name="yomuCornerRadiusTile">14dp</item>
+        <item name="yomuCornerRadiusCover">12dp</item>
+        <item name="yomuCornerRadiusListCover">6dp</item>
+        <item name="yomuCornerRadiusButton">20dp</item>
+        <item name="yomuCornerRadiusSheet">24dp</item>
+        <item name="yomuCoverStrokeWidth">0dp</item>
+        <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_rounded_background</item>
+        <item name="yomuTabHighlightIndicator">@drawable/tab_highlight_indicator</item>
+
         <item name="android:windowLightStatusBar">@bool/isLightMode</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/isLightMode</item>
     </style>
@@ -126,6 +139,62 @@
         <item name="colorSurfaceContainerHighest">#18181C</item>
         <item name="colorSurfaceVariant">#121215</item>
         <item name="colorOutlineVariant">#1EFFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.YomU.Style.Minimal" parent="">
+        <item name="yomuCornerRadiusSearch">6dp</item>
+        <item name="yomuCornerRadiusTabContainer">6dp</item>
+        <item name="yomuCornerRadiusCard">6dp</item>
+        <item name="yomuCornerRadiusTile">4dp</item>
+        <item name="yomuCornerRadiusCover">4dp</item>
+        <item name="yomuCornerRadiusListCover">3dp</item>
+        <item name="yomuCornerRadiusButton">6dp</item>
+        <item name="yomuCornerRadiusSheet">8dp</item>
+        <item name="yomuCoverStrokeWidth">1dp</item>
+        <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_minimal_background</item>
+        <item name="yomuTabHighlightIndicator">@drawable/tab_highlight_indicator_minimal</item>
+        <item name="colorSurfaceContainerLow">?attr/background</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.YomU.Minimal.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.YomU.Minimal.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.YomU.Minimal.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.YomU.AlertDialog.Minimal</item>
+        <item name="bottomNavigationStyle">@style/Widget.YomU.BottomNavigationView.Minimal</item>
+    </style>
+
+    <style name="ShapeAppearance.YomU.Minimal.Small" parent="ShapeAppearance.Material3.Corner.Small">
+        <item name="cornerSize">4dp</item>
+    </style>
+
+    <style name="ShapeAppearance.YomU.Minimal.Medium" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">6dp</item>
+    </style>
+
+    <style name="ShapeAppearance.YomU.Minimal.Large" parent="ShapeAppearance.Material3.Corner.Large">
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="ShapeAppearance.YomU.Minimal.NavIndicator" parent="ShapeAppearance.Material3.Corner.None">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">4dp</item>
+    </style>
+
+    <style name="Widget.YomU.BottomNavigationView.Minimal.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="shapeAppearance">@style/ShapeAppearance.YomU.Minimal.NavIndicator</item>
+    </style>
+
+    <style name="Widget.YomU.BottomNavigationView.Minimal" parent="Widget.Tachiyomi.BottomNavigationView">
+        <item name="itemPaddingTop">6dp</item>
+        <item name="itemPaddingBottom">6dp</item>
+        <item name="android:minHeight">62dp</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.YomU.BottomNavigationView.Minimal.ActiveIndicator</item>
+    </style>
+
+    <style name="ThemeOverlay.YomU.AlertDialog.Minimal" parent="Theme.Widget.Yokai.AlertDialog">
+        <item name="alertDialogStyle">@style/Widget.YomU.AlertDialog.Minimal</item>
+    </style>
+
+    <style name="Widget.YomU.AlertDialog.Minimal" parent="Widget.Yokai.AlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.YomU.Minimal.Large</item>
     </style>
 
     <style name="Theme.Tachiyomi.FlatLime">

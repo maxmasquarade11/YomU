@@ -22,6 +22,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.PowerManager
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
@@ -468,9 +469,21 @@ fun setCards(
     mainCard: MaterialCardView,
     badgeView: MaterialCardView?,
 ) {
-    badgeView?.strokeWidth = if (showOutline) 0.75f.dpToPx.toInt() else 0
-    badgeView?.cardElevation = if (showOutline) 0f else 3f.dpToPx
-    mainCard.strokeWidth = if (showOutline) 1.dpToPx else 0
+    val tv = TypedValue()
+    val hasStyleStroke = mainCard.context.theme.resolveAttribute(eu.kanade.tachiyomi.R.attr.yomuCoverStrokeWidth, tv, true)
+    val styleStrokePx = if (hasStyleStroke) {
+        TypedValue.complexToDimensionPixelSize(tv.data, mainCard.resources.displayMetrics)
+    } else {
+        0
+    }
+    val effectiveOutline = showOutline || styleStrokePx > 0
+    badgeView?.strokeWidth = if (effectiveOutline) 0.75f.dpToPx.toInt() else 0
+    badgeView?.cardElevation = if (effectiveOutline) 0f else 3f.dpToPx
+    mainCard.strokeWidth = when {
+        showOutline -> 1.dpToPx
+        styleStrokePx > 0 -> styleStrokePx
+        else -> 0
+    }
 }
 
 var View.backgroundColor: Int?
