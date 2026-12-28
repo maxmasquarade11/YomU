@@ -1,6 +1,11 @@
 package yokai.presentation.component.preference.widget
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -19,13 +24,22 @@ fun SliderPreferenceWidget(
     BasePreferenceWidget(
         modifier = modifier,
         title = title,
+        icon = icon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    tint = MaterialTheme.colorScheme.primary,
+                    contentDescription = null,
+                )
+            }
+        },
         subcomponent = {
-            androidx.compose.foundation.layout.Column {
+            Column(modifier = Modifier.padding(horizontal = PrefsHorizontalPadding)) {
                 if (!subtitle.isNullOrBlank()) {
-                    androidx.compose.material3.Text(
+                    Text(
                         text = subtitle,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Slider(
