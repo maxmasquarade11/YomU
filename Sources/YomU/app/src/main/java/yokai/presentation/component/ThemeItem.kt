@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -145,9 +146,15 @@ fun ThemePreviewItem(
 
     val uiStyle = LocalUiStyle.current
     val isMinimal = uiStyle == UiStyle.MINIMAL
+    val isBorderless = uiStyle == UiStyle.BORDERLESS
     val padding = 6
     val outer = if (isMinimal) 8 else 26
     val inner = if (isMinimal) 4 else (outer - padding)
+    val innerBorder = if (isBorderless) {
+        null
+    } else {
+        BorderStroke(width = 1.dp, color = if (isMinimal) colorScheme.outlineVariant else colorScheme.surfaceVariant)
+    }
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier
@@ -165,14 +172,14 @@ fun ThemePreviewItem(
         shape = RoundedCornerShape(outer.dp),
         border = BorderStroke(width = borderWidth, color = actualSelectedColor),
     ) {
-        OutlinedCard(
+        Card(
             modifier = Modifier
                 .height(180.dp)
                 .fillMaxWidth()
                 .padding(6.dp),
             shape = RoundedCornerShape(inner.dp),
-            colors = CardDefaults.outlinedCardColors(containerColor = colorScheme.background),
-            border = BorderStroke(width = 1.dp, color = if (isMinimal) colorScheme.outlineVariant else colorScheme.surfaceVariant),
+            colors = CardDefaults.cardColors(containerColor = colorScheme.background),
+            border = innerBorder,
         ) {
             Row(
                 modifier = Modifier

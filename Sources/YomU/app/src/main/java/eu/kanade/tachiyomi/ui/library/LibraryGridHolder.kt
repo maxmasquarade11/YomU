@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.library
 
 import android.app.Activity
 import android.graphics.drawable.RippleDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -154,9 +155,19 @@ class LibraryGridHolder(
 
     fun setSelected(isSelected: Boolean) {
         with(binding) {
+            val tv = TypedValue()
+            val theme = card.context.theme
+            val noBorders = theme.resolveAttribute(R.attr.yomuNoBorders, tv, true) && tv.data != 0
+            val styleStrokePx = if (!noBorders && theme.resolveAttribute(R.attr.yomuCoverStrokeWidth, tv, true)) {
+                TypedValue.complexToDimensionPixelSize(tv.data, card.resources.displayMetrics)
+            } else {
+                0
+            }
             val targetStrokeWidth = when {
                 isSelected -> 3.dpToPx
+                noBorders -> 0
                 adapter.showOutline -> 1.dpToPx
+                styleStrokePx > 0 -> styleStrokePx
                 else -> 0
             }
             if (card.strokeWidth != targetStrokeWidth) {

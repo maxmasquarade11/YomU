@@ -470,6 +470,14 @@ fun setCards(
     badgeView: MaterialCardView?,
 ) {
     val tv = TypedValue()
+    val noBorders = mainCard.context.theme.resolveAttribute(eu.kanade.tachiyomi.R.attr.yomuNoBorders, tv, true) &&
+        tv.data != 0
+    if (noBorders) {
+        badgeView?.strokeWidth = 0
+        badgeView?.cardElevation = 0f
+        mainCard.strokeWidth = 0
+        return
+    }
     val hasStyleStroke = mainCard.context.theme.resolveAttribute(eu.kanade.tachiyomi.R.attr.yomuCoverStrokeWidth, tv, true)
     val styleStrokePx = if (hasStyleStroke) {
         TypedValue.complexToDimensionPixelSize(tv.data, mainCard.resources.displayMetrics)

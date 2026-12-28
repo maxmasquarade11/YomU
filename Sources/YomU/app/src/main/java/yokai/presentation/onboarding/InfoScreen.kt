@@ -31,7 +31,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
+import yokai.domain.ui.UiStyle
 import yokai.presentation.core.util.secondaryItemAlpha
+import yokai.presentation.theme.LocalUiStyle
 import yokai.presentation.theme.Size
 
 @Composable
@@ -107,13 +109,17 @@ fun InfoScreen(
                     Text(text = acceptText)
                 }
                 if (rejectText != null && onRejectClick != null) {
+                    val isBorderless = LocalUiStyle.current == UiStyle.BORDERLESS
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
-                        border =
+                        border = if (isBorderless) {
+                            null
+                        } else {
                             BorderStroke(
                                 width = Size.extraExtraTiny,
                                 color = tint,
-                            ),
+                            )
+                        },
                         onClick = onRejectClick,
                     ) {
                         Text(text = rejectText)

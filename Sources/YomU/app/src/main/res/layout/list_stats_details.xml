@@ -14,7 +14,7 @@
     app:contentPaddingBottom="14dp"
     app:contentPaddingTop="14dp"
     app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1dp">
+    app:strokeWidth="?attr/yomuCardStrokeWidth">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"

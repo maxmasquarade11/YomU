@@ -25,20 +25,22 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.compose.stringResource
 import yokai.domain.extension.repo.model.ExtensionRepo
+import yokai.domain.ui.UiStyle
+import yokai.presentation.theme.LocalUiStyle
 import yokai.i18n.*
 
 @Composable
@@ -55,15 +59,18 @@ fun ExtensionRepoItem(
     onCopyClick: (String) -> Unit = {},
     onDeleteClick: (String) -> Unit = {},
 ) {
-    OutlinedCard(
+    val uiStyle = LocalUiStyle.current
+    val cardShape = if (uiStyle == UiStyle.MINIMAL) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
+    val cardBorder = if (uiStyle == UiStyle.BORDERLESS) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.outlinedCardColors(
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = cardBorder,
     ) {
         Row(
             modifier = Modifier
@@ -148,16 +155,19 @@ fun ExtensionRepoInput(
     isLoading: Boolean = false,
 ) {
     val clipboard = LocalClipboardManager.current
+    val uiStyle = LocalUiStyle.current
+    val cardShape = if (uiStyle == UiStyle.MINIMAL) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
+    val cardBorder = if (uiStyle == UiStyle.BORDERLESS) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
-    OutlinedCard(
+    Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.outlinedCardColors(
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = cardBorder,
     ) {
         Column(
             modifier = Modifier
@@ -184,7 +194,19 @@ fun ExtensionRepoInput(
                 onValueChange = onInputChange,
                 enabled = !isLoading,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = if (uiStyle == UiStyle.MINIMAL) MaterialTheme.shapes.medium else RoundedCornerShape(14.dp),
+                colors = if (uiStyle == UiStyle.BORDERLESS) {
+                    OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        disabledBorderColor = Color.Transparent,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    )
+                } else {
+                    OutlinedTextFieldDefaults.colors()
+                },
                 placeholder = { Text(text = inputHint, fontSize = 14.sp) },
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -253,15 +275,18 @@ fun ExtensionRepoPresetCard(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(
+    val uiStyle = LocalUiStyle.current
+    val cardShape = if (uiStyle == UiStyle.MINIMAL) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
+    val cardBorder = if (uiStyle == UiStyle.BORDERLESS) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.outlinedCardColors(
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = cardBorder,
     ) {
         Row(
             modifier = Modifier

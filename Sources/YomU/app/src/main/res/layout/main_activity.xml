@@ -119,7 +119,7 @@
                 android:layout_marginTop="4dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 android:layout_marginBottom="4dp"
-                app:strokeWidth="1dp"
+                app:strokeWidth="?attr/yomuCardStrokeWidth"
                 app:strokeColor="?attr/colorOutlineVariant"
                 android:layout_marginStart="12dp"
                 android:layout_marginEnd="12dp"
@@ -215,7 +215,7 @@
                 app:cardCornerRadius="?attr/yomuCornerRadiusTabContainer"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+                app:strokeWidth="?attr/yomuCardStrokeWidth">
                 <com.google.android.material.tabs.TabLayout
                     android:id="@+id/main_tabs"
                     style="@style/Theme.Widget.Tabs.Highlight"

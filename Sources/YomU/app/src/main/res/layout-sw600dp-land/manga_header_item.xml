@@ -386,7 +386,7 @@
         app:layout_constraintTop_toBottomOf="@id/start_reading_button"
         app:rippleColor="?attr/colorControlHighlight"
         app:strokeColor="?attr/colorSecondary"
-        app:strokeWidth="1dp"
+        app:strokeWidth="?attr/yomuCardStrokeWidth"
         tools:visibility="visible">
 
         <androidx.constraintlayout.widget.ConstraintLayout

@@ -41,7 +41,7 @@
         app:cardCornerRadius="?attr/yomuCornerRadiusCard"
         app:cardElevation="0dp"
         app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="1dp">
+        app:strokeWidth="?attr/yomuCardStrokeWidth">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/front_view"

@@ -119,6 +119,10 @@
         <item name="yomuCornerRadiusMeta">10dp</item>
         <item name="yomuCornerRadiusSheet">24dp</item>
         <item name="yomuCoverStrokeWidth">0dp</item>
+        <item name="yomuCardStrokeWidth">1dp</item>
+        <item name="yomuBadgeStrokeWidth">0.75dp</item>
+        <item name="yomuNoBorders">false</item>
+        <item name="yomuPillFillColor">@android:color/transparent</item>
         <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_rounded_background</item>
         <item name="yomuTabHighlightIndicator">@drawable/tab_highlight_indicator</item>
 
@@ -197,6 +201,16 @@
 
     <style name="Widget.YomU.AlertDialog.Minimal" parent="Widget.Yokai.AlertDialog">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.YomU.Minimal.Large</item>
+    </style>
+
+    <style name="ThemeOverlay.YomU.Style.Borderless" parent="">
+        <item name="yomuCardStrokeWidth">0dp</item>
+        <item name="yomuCoverStrokeWidth">0dp</item>
+        <item name="yomuBadgeStrokeWidth">0dp</item>
+        <item name="yomuNoBorders">true</item>
+        <item name="yomuPillFillColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_borderless_background</item>
+        <item name="colorSurfaceContainerLow">?attr/colorSurfaceContainer</item>
     </style>
 
     <style name="Theme.Tachiyomi.FlatLime">

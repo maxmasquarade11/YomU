@@ -22,6 +22,12 @@ enum class UiStyle(
         titleRes = MR.strings.ui_style_minimal,
         summaryRes = MR.strings.ui_style_minimal_summary,
     ),
+    BORDERLESS(
+        prefValue = "borderless",
+        overlayRes = R.style.ThemeOverlay_YomU_Style_Borderless,
+        titleRes = MR.strings.ui_style_borderless,
+        summaryRes = MR.strings.ui_style_borderless_summary,
+    ),
     ;
 
     companion object {

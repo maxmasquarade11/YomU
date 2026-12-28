@@ -182,10 +182,12 @@ fun YokaiTheme(content: @Composable () -> Unit) {
 
     val colorScheme = remember(context, configuration, isDark, isAmoled, uiStyle) {
         val base = context.buildYokaiColorScheme(isDark = isDark, isAmoled = isAmoled)
-        if (uiStyle == UiStyle.MINIMAL) {
-            base.copy(surfaceContainerLow = base.background)
-        } else {
-            base
+        when (uiStyle) {
+            UiStyle.MINIMAL -> base.copy(surfaceContainerLow = base.background)
+            UiStyle.BORDERLESS -> base.copy(
+                surfaceContainerLow = if (isAmoled) Color(0xFF0D0D10) else base.surfaceContainer,
+            )
+            UiStyle.STOCK -> base
         }
     }
     CompositionLocalProvider(LocalUiStyle provides uiStyle) {

@@ -14,7 +14,7 @@
     app:cardElevation="0dp"
     app:rippleColor="?attr/colorControlHighlight"
     app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1dp">
+    app:strokeWidth="?attr/yomuCardStrokeWidth">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -28,7 +28,7 @@
             app:cardCornerRadius="?attr/yomuCornerRadiusCover"
             app:cardElevation="0dp"
             app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp"
+            app:strokeWidth="?attr/yomuCardStrokeWidth"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">

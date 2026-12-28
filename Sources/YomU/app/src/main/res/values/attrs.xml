@@ -27,6 +27,10 @@
     <attr name="yomuCornerRadiusMeta" format="dimension"/>
     <attr name="yomuCornerRadiusSheet" format="dimension"/>
     <attr name="yomuCoverStrokeWidth" format="dimension"/>
+    <attr name="yomuCardStrokeWidth" format="dimension"/>
+    <attr name="yomuBadgeStrokeWidth" format="dimension"/>
+    <attr name="yomuNoBorders" format="boolean"/>
+    <attr name="yomuPillFillColor" format="color|reference"/>
     <attr name="yomuBottomSheetBackground" format="reference"/>
     <attr name="yomuTabHighlightIndicator" format="reference"/>
 

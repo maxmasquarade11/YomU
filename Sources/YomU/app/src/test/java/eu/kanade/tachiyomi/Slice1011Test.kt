@@ -22,8 +22,10 @@ class Slice1011Test {
 
     @Test
     fun `UiStyle fromPreference maps known values and falls back to STOCK`() {
+        assertEquals(3, UiStyle.entries.size)
         assertEquals(UiStyle.STOCK, UiStyle.fromPreference("stock"))
         assertEquals(UiStyle.MINIMAL, UiStyle.fromPreference("minimal"))
+        assertEquals(UiStyle.BORDERLESS, UiStyle.fromPreference("borderless"))
         assertEquals(UiStyle.STOCK, UiStyle.fromPreference(null))
         assertEquals(UiStyle.STOCK, UiStyle.fromPreference(""))
         assertEquals(UiStyle.STOCK, UiStyle.fromPreference("unknown_style"))

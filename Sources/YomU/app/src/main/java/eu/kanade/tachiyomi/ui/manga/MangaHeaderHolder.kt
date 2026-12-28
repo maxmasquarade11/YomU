@@ -9,6 +9,7 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -561,10 +562,19 @@ class MangaHeaderHolder(
             strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
         } else {
             stateListAnimator = null
-            strokeColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
-            strokeWidth = (1 * context.resources.displayMetrics.density).toInt()
-            backgroundTintList =
-                ColorStateList.valueOf(context.getResourceColor(R.attr.colorSurfaceContainerLow))
+            val tv = TypedValue()
+            val noBorders = context.theme.resolveAttribute(R.attr.yomuNoBorders, tv, true) && tv.data != 0
+            if (noBorders) {
+                strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                strokeWidth = 0
+                backgroundTintList =
+                    ColorStateList.valueOf(context.getResourceColor(R.attr.colorSurfaceContainerHigh))
+            } else {
+                strokeColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
+                strokeWidth = (1 * context.resources.displayMetrics.density).toInt()
+                backgroundTintList =
+                    ColorStateList.valueOf(context.getResourceColor(R.attr.colorSurfaceContainerLow))
+            }
         }
     }
 

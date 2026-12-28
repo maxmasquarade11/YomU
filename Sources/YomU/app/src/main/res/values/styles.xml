@@ -334,12 +334,14 @@
         <item name="android:stateListAnimator">@animator/icon_btn_state_list_anim</item>
         <item name="android:textColor">?attr/colorOnBackground</item>
         <item name="cornerRadius">?attr/yomuCornerRadiusButton</item>
+        <item name="strokeWidth">?attr/yomuCardStrokeWidth</item>
     </style>
 
     <style name="Widget.Tachiyomi.Button.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
         <item name="backgroundTint">@color/ext_bg_selector</item>
         <item name="android:textColor">@color/ext_button_text_selector</item>
         <item name="rippleColor">?colorControlHighlight</item>
+        <item name="strokeWidth">?attr/yomuCardStrokeWidth</item>
     </style>
 
     <style name="Widget.Tachiyomi.Button.Primary" parent="Widget.Material3.Button">
@@ -391,7 +393,7 @@
         <item name="chipIconEnabled">false</item>
         <item name="chipIconTint">?attr/colorOnBackground</item>
         <item name="chipStrokeColor">?attr/colorSecondary</item>
-        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeWidth">?attr/yomuCardStrokeWidth</item>
         <item name="closeIconEnabled">true</item>
         <item name="closeIconVisible">true</item>
         <item name="closeIcon">@drawable/ic_arrow_drop_down_24dp</item>
@@ -404,7 +406,7 @@
         <item name="android:textColor">?colorOnSurface</item>
         <item name="android:textAppearance">@style/Theme.TextAppearance.Chip</item>
         <item name="chipStrokeColor">?colorOnSurface</item>
-        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeWidth">?attr/yomuCardStrokeWidth</item>
         <item name="android:checkable">false</item>
     </style>
     

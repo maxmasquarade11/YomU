@@ -9,7 +9,7 @@
     app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
     app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1dp">
+    app:strokeWidth="?attr/yomuCardStrokeWidth">
 
     <LinearLayout
         android:layout_width="match_parent"
