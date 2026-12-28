@@ -31,6 +31,7 @@
     <attr name="yomuBadgeStrokeWidth" format="dimension"/>
     <attr name="yomuNoBorders" format="boolean"/>
     <attr name="yomuPillFillColor" format="color|reference"/>
+    <attr name="yomuTonalFillColor" format="color|reference"/>
     <attr name="yomuBottomSheetBackground" format="reference"/>
     <attr name="yomuTabHighlightIndicator" format="reference"/>
 

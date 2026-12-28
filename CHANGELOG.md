@@ -5,7 +5,7 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 ## 1.0.11 (Unreleased)
 
 ### Added
-- Selectable **Interface style** (**Stock** / **Minimal** / **Borderless**) under **Appearance → App theme**, orthogonal to color palettes and Light/Dark/AMOLED mode: **Minimal** uses crisp corners, flat surfaces, hairline borders, compact bottom navigation, sharp Compose `Shapes`, and `MotionScheme.standard()`; **Borderless** removes borders and strokes across cards, search bar, tabs, covers, badges, bottom sheets, buttons, chips, filters, and Compose cards using soft tonal surface contrast (EN/RU/UK).
+- Selectable **Interface style** (**Stock** / **Minimal** / **Borderless**) under **Appearance → App theme**, orthogonal to color palettes and Light/Dark/AMOLED mode: **Minimal** uses crisp corners, flat surfaces, hairline borders, compact bottom navigation, sharp Compose `Shapes`, and `MotionScheme.standard()`; **Borderless** removes borders and strokes across cards, search bar, tabs, covers, badges, bottom sheets, buttons, chips, filters, and Compose cards with seamless surfaces matching the theme background and subtle accent-tinted pills (EN/RU/UK).
 
 ### Fixed
 - Fixed atomic updates and immediate category summaries in `ListMatPreference` (`SettingsDownloadController` and `SettingsLibraryController`).

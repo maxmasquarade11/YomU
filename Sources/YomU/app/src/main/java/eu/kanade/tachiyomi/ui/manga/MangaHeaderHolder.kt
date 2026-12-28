@@ -567,8 +567,13 @@ class MangaHeaderHolder(
             if (noBorders) {
                 strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
                 strokeWidth = 0
-                backgroundTintList =
-                    ColorStateList.valueOf(context.getResourceColor(R.attr.colorSurfaceContainerHigh))
+                backgroundTintList = ColorStateList.valueOf(
+                    ColorUtils.blendARGB(
+                        context.getResourceColor(R.attr.background),
+                        context.getResourceColor(R.attr.colorSecondary),
+                        0.08f,
+                    ),
+                )
             } else {
                 strokeColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
                 strokeWidth = (1 * context.resources.displayMetrics.density).toInt()

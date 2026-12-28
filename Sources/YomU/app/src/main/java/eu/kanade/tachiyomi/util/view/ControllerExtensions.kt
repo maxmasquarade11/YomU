@@ -761,10 +761,10 @@ private fun liftedAppBarColor(context: Context): Int {
 fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
     val context = view?.context ?: return
     val clampedValue = value.coerceIn(0f, 1f)
-    val floatingBar =
-        (this as? FloatingSearchInterface)?.showFloatingBar() == true && !includeTabView
+    val hasFloatingSearch = (this as? FloatingSearchInterface)?.showFloatingBar() == true
+    val floatingBar = hasFloatingSearch && !includeTabView
     if (!isControllerVisible) return
-    if (floatingBar) {
+    if (hasFloatingSearch) {
         val colorSurface = context.getResourceColor(R.attr.colorSurface)
         val secondary = context.getResourceColor(R.attr.colorSecondary)
         val isAmoled = ThemeUtil.isPitchBlack(context)
@@ -778,6 +778,9 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
             setCardBackgroundColor(searchBg)
             strokeColor = searchStroke
         }
+    }
+    if (floatingBar) {
+        val colorSurface = context.getResourceColor(R.attr.colorSurface)
         if (this !is SmallToolbarInterface && activityBinding?.appBar?.useLargeToolbar == true &&
             activityBinding?.appBar?.compactSearchMode != true
         ) {

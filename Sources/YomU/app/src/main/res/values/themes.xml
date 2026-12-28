@@ -123,6 +123,7 @@
         <item name="yomuBadgeStrokeWidth">0.75dp</item>
         <item name="yomuNoBorders">false</item>
         <item name="yomuPillFillColor">@android:color/transparent</item>
+        <item name="yomuTonalFillColor">?attr/colorSurfaceContainerHigh</item>
         <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_rounded_background</item>
         <item name="yomuTabHighlightIndicator">@drawable/tab_highlight_indicator</item>
 
@@ -208,9 +209,10 @@
         <item name="yomuCoverStrokeWidth">0dp</item>
         <item name="yomuBadgeStrokeWidth">0dp</item>
         <item name="yomuNoBorders">true</item>
-        <item name="yomuPillFillColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="yomuPillFillColor">@color/yomu_borderless_pill_fill</item>
+        <item name="yomuTonalFillColor">@color/yomu_borderless_pill_fill</item>
         <item name="yomuBottomSheetBackground">@drawable/bottom_sheet_borderless_background</item>
-        <item name="colorSurfaceContainerLow">?attr/colorSurfaceContainer</item>
+        <item name="colorSurfaceContainerLow">?attr/background</item>
     </style>
 
     <style name="Theme.Tachiyomi.FlatLime">

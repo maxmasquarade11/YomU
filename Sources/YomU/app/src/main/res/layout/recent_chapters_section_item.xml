@@ -44,7 +44,7 @@
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardBackgroundColor="?attr/yomuTonalFillColor"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
         app:strokeColor="?attr/colorSecondary"

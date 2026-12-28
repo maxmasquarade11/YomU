@@ -196,13 +196,14 @@ fun ExtensionRepoInput(
                 singleLine = true,
                 shape = if (uiStyle == UiStyle.MINIMAL) MaterialTheme.shapes.medium else RoundedCornerShape(14.dp),
                 colors = if (uiStyle == UiStyle.BORDERLESS) {
+                    val subtleFieldFill = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
                     OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,
                         disabledBorderColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = subtleFieldFill,
+                        unfocusedContainerColor = subtleFieldFill,
+                        disabledContainerColor = subtleFieldFill,
                     )
                 } else {
                     OutlinedTextFieldDefaults.colors()

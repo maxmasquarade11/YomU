@@ -235,7 +235,7 @@
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardBackgroundColor="?attr/yomuTonalFillColor"
         app:cardCornerRadius="?attr/yomuCornerRadiusCard"
         app:cardElevation="0dp"
         app:layout_constraintBottom_toTopOf="@id/manga_summary_label"
