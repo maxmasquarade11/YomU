@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.setting.track
 
 import android.net.Uri
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.util.system.launchIO
@@ -11,6 +12,14 @@ import yokai.util.lang.getString
 import android.R as AR
 
 class AnilistLoginActivity : BaseOAuthLoginActivity() {
+
+    private var confirmDialog: AlertDialog? = null
+
+    override fun onDestroy() {
+        confirmDialog?.dismiss()
+        confirmDialog = null
+        super.onDestroy()
+    }
 
     override fun handleResult(data: Uri?) {
         val fragment = data?.fragment.orEmpty()
@@ -37,7 +46,7 @@ class AnilistLoginActivity : BaseOAuthLoginActivity() {
                             Logger.w { "AniList OAuth callback rejected: unable to verify account" }
                             returnToSettings()
                         }
-                        materialAlertDialog()
+                        confirmDialog = materialAlertDialog()
                             .setTitle(getString(MR.strings.anilist_confirm_link_title))
                             .setMessage(getString(MR.strings.anilist_confirm_link_message, accountLabel))
                             .setCancelable(false)

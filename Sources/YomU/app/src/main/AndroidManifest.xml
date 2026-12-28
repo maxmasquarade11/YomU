@@ -129,6 +129,7 @@
         <activity
             android:name=".ui.setting.track.AnilistLoginActivity"
             android:label="Anilist"
+            android:configChanges="orientation|screenSize|screenLayout"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

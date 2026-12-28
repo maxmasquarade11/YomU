@@ -5,12 +5,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.ui.base.activity.BaseThemedActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import uy.kohesive.injekt.injectLazy
 
 abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
@@ -21,7 +21,7 @@ abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SecureActivityDelegate.setSecure(this)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         val view = ProgressBar(this)
         setContentView(
@@ -35,6 +35,8 @@ abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
 
         if (savedInstanceState == null) {
             handleResult(intent.data)
+        } else {
+            returnToSettings()
         }
     }
 
