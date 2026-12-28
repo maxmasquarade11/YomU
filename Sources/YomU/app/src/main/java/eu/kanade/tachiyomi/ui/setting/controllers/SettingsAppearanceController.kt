@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.ui.setting.bindTo
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.infoPreference
 import eu.kanade.tachiyomi.ui.setting.intListPreference
+import eu.kanade.tachiyomi.ui.setting.listPreference
 import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlin.math.max
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.ui.UiPreferences
+import yokai.domain.ui.UiStyle
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys as Keys
 
 class SettingsAppearanceController : SettingsLegacyController() {
@@ -99,6 +101,21 @@ class SettingsAppearanceController : SettingsLegacyController() {
                     } else {
                         view?.post { themePreference?.fastAdapterDark?.notifyDataSetChanged() }
                     }
+                    true
+                }
+            }
+
+            listPreference(activity) {
+                key = Keys.uiStyle
+                titleRes = MR.strings.pref_ui_style
+                entriesRes = UiStyle.entries.map { it.titleRes }.toTypedArray()
+                entryValues = UiStyle.entries.map { it.prefValue }
+                defaultValue = UiStyle.STOCK.prefValue
+
+                onChange { newValue ->
+                    val style = UiStyle.fromPreference(newValue as? String)
+                    uiPreferences.uiStyle().set(style.prefValue)
+                    activity?.recreate()
                     true
                 }
             }

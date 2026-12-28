@@ -49,8 +49,10 @@ import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import yokai.domain.ui.UiStyle
 import yokai.i18n.*
 import yokai.presentation.theme.HalfAlpha
+import yokai.presentation.theme.LocalUiStyle
 import yokai.presentation.theme.SecondaryItemAlpha
 import yokai.presentation.theme.Size
 import yokai.presentation.theme.buildYokaiColorScheme
@@ -141,9 +143,11 @@ fun ThemePreviewItem(
         label = "theme_scale",
     )
 
+    val uiStyle = LocalUiStyle.current
+    val isMinimal = uiStyle == UiStyle.MINIMAL
     val padding = 6
-    val outer = 26
-    val inner = outer - padding
+    val outer = if (isMinimal) 8 else 26
+    val inner = if (isMinimal) 4 else (outer - padding)
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier
@@ -168,7 +172,7 @@ fun ThemePreviewItem(
                 .padding(6.dp),
             shape = RoundedCornerShape(inner.dp),
             colors = CardDefaults.outlinedCardColors(containerColor = colorScheme.background),
-            border = BorderStroke(width = 1.dp, color = colorScheme.surfaceVariant),
+            border = BorderStroke(width = 1.dp, color = if (isMinimal) colorScheme.outlineVariant else colorScheme.surfaceVariant),
         ) {
             Row(
                 modifier = Modifier

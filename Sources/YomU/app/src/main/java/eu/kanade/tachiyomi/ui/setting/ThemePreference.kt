@@ -34,10 +34,12 @@ import eu.kanade.tachiyomi.util.system.ThemeUtil
 import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.appDelegateNightMode
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.getPrefUiStyle
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.view.setText
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.ui.UiStyle
 import kotlin.math.max
 import android.R as AR
 
@@ -246,6 +248,17 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                 themeContext.setTheme(item.theme.styleRes)
                 if (item.isDarkTheme && preferences.themeDarkAmoled().get()) {
                     themeContext.theme.applyStyle(R.style.ThemeOverlay_Tachiyomi_Amoled, true)
+                }
+                val uiStyle = context.getPrefUiStyle()
+                if (uiStyle.overlayRes != 0) {
+                    themeContext.theme.applyStyle(uiStyle.overlayRes, true)
+                }
+                val isMinimal = uiStyle == UiStyle.MINIMAL
+                binding.themeCardView.radius = (if (isMinimal) 6 else 16).dpToPx.toFloat()
+                binding.themeCardView.strokeWidth = if (isMinimal) 1.dpToPx else 0
+                val outlineColor = themeContext.getResourceColor(R.attr.colorOutlineVariant)
+                if (isMinimal) {
+                    binding.themeCardView.strokeColor = outlineColor
                 }
                 val primaryText = themeContext.getResourceColor(AR.attr.textColorPrimary)
                 val secondaryText = themeContext.getResourceColor(AR.attr.textColorSecondary)

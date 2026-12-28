@@ -2,7 +2,7 @@ package yokai.domain.ui
 
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
-import yokai.i18n.MR
+import yokai.i18n.*
 
 enum class UiStyle(
     val prefValue: String,
