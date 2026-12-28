@@ -219,6 +219,41 @@ open class LibraryController(
     var searchItem = SearchGlobalItem()
     val continueItem = ContinueReadingItem()
     private val getRecents: GetRecents by injectLazy()
+    private var lastAppliedItemsSignature: List<LibraryItemSnapshot>? = null
+    private var lastAppliedContinueKey: Triple<Long?, Long?, Int?>? = null
+
+    private data class LibraryItemSnapshot(
+        val mangaId: Long?,
+        val categoryId: Int,
+        val title: String,
+        val unread: Int,
+        val read: Int,
+        val downloadCount: Int,
+        val unreadType: Int,
+        val sourceLanguage: String?,
+        val bookmarkCount: Int,
+        val favorite: Boolean,
+        val coverLastModified: Long,
+    )
+
+    private fun List<LibraryItem>.toSnapshots(): List<LibraryItemSnapshot> = map {
+        LibraryItemSnapshot(
+            mangaId = it.manga.id,
+            categoryId = it.header?.catId ?: it.manga.category,
+            title = it.manga.title,
+            unread = it.manga.unread,
+            read = it.manga.read,
+            downloadCount = it.downloadCount,
+            unreadType = it.unreadType,
+            sourceLanguage = it.sourceLanguage,
+            bookmarkCount = it.manga.bookmarkCount,
+            favorite = it.manga.favorite,
+            coverLastModified = it.manga.cover_last_modified,
+        )
+    }
+
+    private fun continueKeyOf(entry: MangaChapterHistory?): Triple<Long?, Long?, Int?> =
+        Triple(entry?.manga?.id, entry?.chapter?.id, entry?.chapter?.last_page_read)
 
     var snack: Snackbar? = null
     var displaySheet: TabbedLibraryDisplaySheet? = null
@@ -1125,6 +1160,8 @@ open class LibraryController(
         displaySheet?.dismiss()
         displaySheet = null
         mAdapter = null
+        lastAppliedItemsSignature = null
+        lastAppliedContinueKey = null
         saveStaggeredState()
 
         showAllCategoriesView?.let {
@@ -1165,9 +1202,21 @@ open class LibraryController(
             )
         }
         adapter.continueItem = continueItem
-        adapter.setItems(mangaMap)
+        val shouldShowContinue = !isSubClass && query.isBlank() && mangaMap.isNotEmpty()
+        if (shouldShowContinue && continueItem.entry == null && lastContinueEntry != null) {
+            continueItem.entry = lastContinueEntry
+            continueItem.onOpen = ::openContinueReading
+        }
+        val newSnapshots = mangaMap.toSnapshots()
+        val newContinueKey = continueKeyOf(if (shouldShowContinue) continueItem.entry else null)
+        val sameItems = lastAppliedItemsSignature == newSnapshots && lastAppliedContinueKey == newContinueKey
+        if (!sameItems) {
+            lastAppliedItemsSignature = newSnapshots
+            lastAppliedContinueKey = newContinueKey
+            adapter.setItems(mangaMap)
+        }
         viewScope.launchUI {
-            val entry = if (!isSubClass && query.isBlank() && mangaMap.isNotEmpty()) {
+            val entry = if (shouldShowContinue) {
                 val libraryIds = mangaMap.mapNotNull { it.manga.id }.toHashSet()
                 withIOContext {
                     getRecents.awaitUngrouped(true, true, "", 0)
@@ -1176,9 +1225,16 @@ open class LibraryController(
             } else {
                 null
             }
+            val oldKey = continueKeyOf(continueItem.entry)
+            val newKey = continueKeyOf(entry)
+            val entryChanged = oldKey != newKey || (entry == null) != (continueItem.entry == null)
+            lastContinueEntry = entry
             continueItem.entry = entry
             continueItem.onOpen = ::openContinueReading
-            adapter.performFilterAsync()
+            if (entryChanged) {
+                lastAppliedContinueKey = newKey
+                adapter.performFilterAsync()
+            }
         }
         if (binding.libraryGridRecycler.recycler.translationX != 0f) {
             val time = binding.root.resources.getInteger(
@@ -2233,5 +2289,10 @@ open class LibraryController(
                 destroyActionModeIfNeeded()
             }
         }
+    }
+
+    companion object {
+        @Volatile
+        private var lastContinueEntry: MangaChapterHistory? = null
     }
 }

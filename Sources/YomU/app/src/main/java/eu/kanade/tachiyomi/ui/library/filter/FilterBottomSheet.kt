@@ -113,6 +113,22 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     var controller: LibraryController? = null
     private var bottomBarHeight = 0
 
+    private var checked = false
+    private var tagsCreated = false
+    private var pendingSourceManager: SourceManager? = null
+
+    fun ensureTagsCreated() {
+        if (tagsCreated) return
+        tagsCreated = true
+        createTags()
+        val sm = pendingSourceManager
+        if (sm != null && !checked) {
+            controller?.viewScope?.launch {
+                checkForManhwa(sm)
+            }
+        }
+    }
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = FilterBottomSheetBinding.bind(this)
@@ -162,6 +178,9 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         sheetBehavior?.isGestureInsetBottomIgnored = true
 
         val activeFilters = hasActiveFiltersFromPref() && !controller.isSubClass
+        if (activeFilters) {
+            ensureTagsCreated()
+        }
         if (activeFilters && sheetBehavior.isHidden() && sheetBehavior?.skipCollapsed == false) {
             sheetBehavior?.collapse()
             controller.viewScope.launchUI {
@@ -198,7 +217,6 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             }
         }
 
-        createTags()
         clearButton.setOnClickListener { clearFilters() }
         fullFilterButton.setOnLongClickListener {
             val hadFilters = hasActiveFilters()
@@ -222,6 +240,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
 
     private fun showFullFilterSheet() {
         if (expandedFilterSheet != null) return
+        ensureTagsCreated()
         val activity = controller?.activity ?: return
         expandedFilterSheet = ExpandedFilterSheet(
             activity,
@@ -256,6 +275,9 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     }
 
     private fun stateChanged(state: Int) {
+        if (state != BottomSheetBehavior.STATE_HIDDEN) {
+            ensureTagsCreated()
+        }
         controller?.updateHopperY()
         if (state == BottomSheetBehavior.STATE_COLLAPSED) {
             libraryRecycler?.updatePaddingRelative(bottom = sheetBehavior?.peekHeight ?: 0 + 10.dpToPx + bottomBarHeight)
@@ -265,7 +287,9 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         }
         if (state == BottomSheetBehavior.STATE_HIDDEN) {
             onGroupClicked(ACTION_HIDE_FILTER_TIP)
-            reSortViews()
+            if (tagsCreated) {
+                reSortViews()
+            }
             libraryRecycler?.updatePaddingRelative(bottom = 10.dpToPx + bottomBarHeight)
         }
     }
@@ -321,7 +345,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         }
     }
 
-    private fun hasActiveFilters() = filterItems.any { it.isActivated }
+    private fun hasActiveFilters() = if (!tagsCreated) hasActiveFiltersFromPref() else filterItems.any { it.isActivated }
 
     private fun hasActiveFiltersFromPref(): Boolean {
         return preferences.filterDownloaded().get() > 0 ||
@@ -358,16 +382,24 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         contentType = inflate(R.layout.filter_tag_group) as FilterTagGroup
         contentType.setup(this, MR.strings.sfw, MR.strings.nsfw)
 
-        reSortViews()
-
-        controller?.viewScope?.launch {
-            setFilterStates()
+        downloaded.setState(preferences.filterDownloaded())
+        completed.setState(preferences.filterCompleted())
+        bookmarked.setState(preferences.filterBookmarked())
+        val unreadP = preferences.filterUnread().get()
+        if (unreadP <= 2) {
+            unread.state = unreadP - 1
+        } else {
+            unreadProgress.state = unreadP - 3
         }
+        tracked?.setState(preferences.filterTracked())
+        contentType.setState(preferences.filterContentType())
+        reorderFilters()
+        reSortViews()
     }
 
-    var checked = false
     suspend fun checkForManhwa(sourceManager: SourceManager) {
-        if (checked) return
+        pendingSourceManager = sourceManager
+        if (checked || !tagsCreated) return
         withIOContext {
             val libraryManga = controller?.presenter?.allLibraryItems ?: return@withIOContext
             checked = true
@@ -432,24 +464,6 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                     }
                 }
             }
-        }
-    }
-
-    private suspend fun setFilterStates() {
-        withContext(Dispatchers.Main) {
-            downloaded.setState(preferences.filterDownloaded())
-            completed.setState(preferences.filterCompleted())
-            bookmarked.setState(preferences.filterBookmarked())
-            val unreadP = preferences.filterUnread().get()
-            if (unreadP <= 2) {
-                unread.state = unreadP - 1
-            } else {
-                unreadProgress.state = unreadP - 3
-            }
-            tracked?.setState(preferences.filterTracked())
-            contentType.setState(preferences.filterContentType())
-            reorderFilters()
-            reSortViews()
         }
     }
 
@@ -550,6 +564,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     }
 
     private fun massUpdateFilters(views: List<FilterTagGroup>) {
+        ensureTagsCreated()
         if (controller?.isSubClass != true) {
             var setUnread = false
             views.forEach { view ->
@@ -586,6 +601,11 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         preferences.filterMangaType().set(0)
         preferences.filterContentType().set(0)
         FILTER_TRACKER = ""
+
+        if (!tagsCreated) {
+            onGroupClicked(ACTION_FILTER)
+            return
+        }
 
         val transition = androidx.transition.AutoTransition()
         transition.duration = 150
