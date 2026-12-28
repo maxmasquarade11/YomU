@@ -481,12 +481,16 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
         }
 
-        combine(
-            downloadManager.isDownloaderRunning,
-            downloadManager.queueState,
-        ) { isDownloading, queueState -> isDownloading to queueState.size }
-            .onEach { downloadStatusChanged(it.first, it.second) }
-            .launchIn(lifecycleScope)
+        lifecycleScope.launch {
+            val (runningFlow, queueFlow) = withContext(Dispatchers.IO) {
+                downloadManager.isDownloaderRunning to downloadManager.queueState
+            }
+            combine(
+                runningFlow,
+                queueFlow,
+            ) { isDownloading, queueState -> isDownloading to queueState.size }
+                .collect { downloadStatusChanged(it.first, it.second) }
+        }
         if (isUpdaterEnabled) {
             preferences.pendingUpdateJson().changesIn(lifecycleScope) {
                 updateMoreMenuBadge(binding.toolbar.menu)

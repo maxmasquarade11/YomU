@@ -160,8 +160,10 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
             .onEach { AppCompatDelegate.setDefaultNightMode(it) }
             .launchIn(scope)
 
-        basePreferences.hardwareBitmapThreshold().let { preference ->
-            if (!preference.isSet()) preference.set(GLUtil.DEVICE_TEXTURE_LIMIT)
+        scope.launchIO {
+            basePreferences.hardwareBitmapThreshold().let { preference ->
+                if (!preference.isSet()) preference.set(GLUtil.DEVICE_TEXTURE_LIMIT)
+            }
         }
         basePreferences.hardwareBitmapThreshold().changes()
             .onEach { ImageUtil.hardwareBitmapThreshold = it }
@@ -172,10 +174,11 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
         }
 
         // Show notification to disable Incognito Mode when it's enabled
+        var hasShownIncognitoNotification = false
         preferences.incognitoMode().changes()
             .onEach { enabled ->
-                val notificationManager = NotificationManagerCompat.from(this)
                 if (enabled) {
+                    val notificationManager = NotificationManagerCompat.from(this)
                     disableIncognitoReceiver.register()
                     val nContext = localeContext
                     val notification = nContext.notification(Notifications.CHANNEL_INCOGNITO_MODE) {
@@ -201,9 +204,11 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
                         return@onEach
                     }
                     notificationManager.notify(Notifications.ID_INCOGNITO_MODE, notification)
-                } else {
+                    hasShownIncognitoNotification = true
+                } else if (hasShownIncognitoNotification) {
                     disableIncognitoReceiver.unregister()
-                    notificationManager.cancel(Notifications.ID_INCOGNITO_MODE)
+                    NotificationManagerCompat.from(this).cancel(Notifications.ID_INCOGNITO_MODE)
+                    hasShownIncognitoNotification = false
                 }
             }
             .launchIn(scope)

@@ -185,14 +185,10 @@ fun initExpensiveComponents(app: Application) {
     // concurrent request from the main thread cannot create a second instance - it just waits for
     // the one being built here.
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-        Injekt.get<NetworkHelper>()
-
-        Injekt.get<SourceManager>()
-
-        Injekt.get<Database>()
-
-        Injekt.get<DownloadManager>()
-
-        Injekt.get<CustomMangaManager>()
+        launch { Injekt.get<Database>() }
+        launch { Injekt.get<NetworkHelper>() }
+        launch { Injekt.get<SourceManager>() }
+        launch { Injekt.get<DownloadManager>() }
+        launch { Injekt.get<CustomMangaManager>() }
     }
 }
