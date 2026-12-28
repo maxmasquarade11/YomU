@@ -273,8 +273,6 @@ dependencies {
     "nightlyImplementation"(libs.chucker.library.no.op)
     "betaImplementation"(libs.chucker.library.no.op)
 
-    implementation(kotlin("reflect", version = kotlinx.versions.kotlin.get()))
-
     // JSON
     implementation(kotlinx.bundles.serialization)
 

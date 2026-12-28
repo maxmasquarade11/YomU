@@ -6,7 +6,6 @@ import android.content.res.Resources
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
-import eu.kanade.tachiyomi.ui.setting.SettingsControllerInterface
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAdvancedController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAppearanceController
@@ -21,8 +20,6 @@ import eu.kanade.tachiyomi.ui.setting.controllers.legacy.SettingsDataLegacyContr
 import eu.kanade.tachiyomi.util.system.isLTR
 import eu.kanade.tachiyomi.util.system.launchNow
 import kotlinx.coroutines.cancel
-import kotlin.reflect.KClass
-import kotlin.reflect.full.createInstance
 
 object SettingsSearchHelper {
     private var prefSearchResultList: MutableList<SettingsSearchResult> = mutableListOf()
@@ -30,18 +27,17 @@ object SettingsSearchHelper {
     /**
      * All subclasses of `SettingsController` should be listed here, in order to have their preferences searchable.
      */
-    private val settingControllersList: List<KClass<out SettingsControllerInterface>> = listOf(
-        SettingsAdvancedController::class,
-        SettingsDataLegacyController::class,
-        // SettingsDataController::class,  // compose
-        SettingsBrowseController::class,
-        SettingsDownloadController::class,
-        SettingsGeneralController::class,
-        SettingsAppearanceController::class,
-        SettingsSecurityController::class,
-        SettingsLibraryController::class,
-        SettingsReaderController::class,
-        SettingsTrackingController::class,
+    internal val controllerFactories: List<() -> SettingsLegacyController> = listOf(
+        ::SettingsAdvancedController,
+        ::SettingsDataLegacyController,
+        ::SettingsBrowseController,
+        ::SettingsDownloadController,
+        ::SettingsGeneralController,
+        ::SettingsAppearanceController,
+        ::SettingsSecurityController,
+        ::SettingsLibraryController,
+        ::SettingsReaderController,
+        ::SettingsTrackingController,
     )
 
     /**
@@ -53,22 +49,19 @@ object SettingsSearchHelper {
         prefSearchResultList.clear()
 
         launchNow {
-            settingControllersList.forEach { kClass ->
-                when (val ctrl = kClass.createInstance()) {
-                    is SettingsLegacyController -> {
-                        try {
-                            val settingsPrefScreen =
-                                ctrl.setupPreferenceScreen(preferenceManager.createPreferenceScreen(context))
-                            val prefCount = settingsPrefScreen.preferenceCount
-                            for (i in 0 until prefCount) {
-                                val rootPref = settingsPrefScreen.getPreference(i)
-                                if (rootPref.title == null) continue // no title, not a preference. (note: only info notes appear to not have titles)
-                                getLegacySettingSearchResult(ctrl, rootPref, "${settingsPrefScreen.title}")
-                            }
-                        } finally {
-                            ctrl.viewScope.cancel()
-                        }
+            controllerFactories.forEach { factory ->
+                val ctrl = factory()
+                try {
+                    val settingsPrefScreen =
+                        ctrl.setupPreferenceScreen(preferenceManager.createPreferenceScreen(context))
+                    val prefCount = settingsPrefScreen.preferenceCount
+                    for (i in 0 until prefCount) {
+                        val rootPref = settingsPrefScreen.getPreference(i)
+                        if (rootPref.title == null) continue // no title, not a preference. (note: only info notes appear to not have titles)
+                        getLegacySettingSearchResult(ctrl, factory, rootPref, "${settingsPrefScreen.title}")
                     }
+                } finally {
+                    ctrl.viewScope.cancel()
                 }
             }
         }
@@ -90,6 +83,7 @@ object SettingsSearchHelper {
      */
     private fun getLegacySettingSearchResult(
         ctrl: SettingsLegacyController,
+        controllerFactory: () -> SettingsLegacyController,
         pref: Preference,
         breadcrumbs: String = "",
     ) {
@@ -100,7 +94,7 @@ object SettingsSearchHelper {
 
                 for (x in 0 until pref.preferenceCount) {
                     val subPref = pref.getPreference(x)
-                    getLegacySettingSearchResult(ctrl, subPref, breadcrumbsStr) // recursion
+                    getLegacySettingSearchResult(ctrl, controllerFactory, subPref, breadcrumbsStr) // recursion
                 }
             }
             (pref.title != null && pref.isVisible) -> {
@@ -115,7 +109,7 @@ object SettingsSearchHelper {
                         title = title,
                         summary = summary,
                         breadcrumb = breadcrumbs,
-                        searchControllerClass = ctrl::class,
+                        controllerFactory = controllerFactory,
                     ),
                 )
             }
@@ -137,6 +131,6 @@ object SettingsSearchHelper {
         val title: String,
         val summary: String,
         val breadcrumb: String,
-        val searchControllerClass: KClass<out SettingsControllerInterface>,
+        val controllerFactory: () -> SettingsLegacyController,
     )
 }
