@@ -7,8 +7,15 @@ Apache License, Version 2.0.
 
 Image enhancement and super-resolution components include:
 - Tencent ncnn (BSD-3-Clause)
-- Waifu2x / Real-CUGAN Pro / Real-ESRGAN model weights and fused Vulkan
-  compute shaders licensed under Apache License, Version 2.0 / MIT.
+- Bundled FP16 SPAN models:
+  - 2x-NomosUni-SPAN-multijpg-ldl by Philip Hofmann (CC BY 4.0)
+  - 2x_ModernSpanimationV1 by TNTwise (MIT)
+  - 2xHFA2k_LUDVAE_SPAN by Philip Hofmann (CC BY 4.0)
+- Optional on-demand models (downloaded separately, not bundled):
+  - AnimeJaNai v2 UltraCompact by the-database (CC BY-NC-SA 4.0)
+  - sudo UltraCompact 2x by sudo (CC BY-NC-SA 4.0)
+  - Waifu2x / Real-CUGAN Pro / Real-ESRGAN (Apache-2.0 / MIT / BSD-3-Clause)
+- Fused Vulkan compute shaders licensed under Apache License, Version 2.0.
 
 You may obtain a copy of the License at
 

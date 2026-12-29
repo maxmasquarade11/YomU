@@ -1,0 +1,37 @@
+Bundled Image Enhancement Models (FP16 ncnn)
+=============================================
+
+All bundled models below are exported to FP16 ncnn format via spandrel + pnnx
+for mobile Vulkan FP16 inference.
+
+1. nomosuni-span-2x (2x-NomosUni-SPAN-multijpg-ldl)
+   Author: Philip Hofmann (Phips)
+   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   License URL: https://creativecommons.org/licenses/by/4.0/
+   Model page: https://openmodeldb.info/models/2x-NomosUni-span-multijpg-ldl
+   Source weights: https://huggingface.co/Phips/2xNomosUni_span_multijpg_ldl
+   Source SHA-256: a3d35e01b8b71b4b3041ad1686f8ebd7bc4e1f3a10378319c2ac61c78b67012a
+   Modifications: RGB input/normalization/PixelShuffle output channel groups
+   reordered to BGR; weights quantized to FP16.
+
+2. modern-spanimation-v1-2x (2x_ModernSpanimationV1)
+   Author: TNTwise
+   License: MIT License
+   Model page: https://openmodeldb.info/models/2x-ModernSpanimationV1
+   Source weights: https://github.com/TNTwise/Models/releases/download/2x_ModernSpanimationV1/2x_ModernSpanimationV1.pth
+   Source SHA-256: bc6ca08ab1eeb9884a5c43c025eda97a5aa9ccfaa567734f426aedf55cf78327
+   Modifications: Converted to native RGB ncnn format with FP16 weights.
+
+3. hfa2k-ludvae-span-2x (2xHFA2k_LUDVAE_SPAN)
+   Author: Philip Hofmann (Phips / Helaman)
+   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   License URL: https://creativecommons.org/licenses/by/4.0/
+   Model page: https://openmodeldb.info/models/2x-HFA2k-LUDVAE-SPAN
+   Source weights: https://huggingface.co/Phips/2xHFA2k_LUDVAE_SPAN
+   Source SHA-256: 457bca87dd84de0726e8f7a2e04a976c73530c23be0f63ad859b4cff48e9c298
+   Modifications: Converted to native RGB ncnn format with FP16 weights.
+
+Optional on-demand downloadable models (not bundled in the APK) are verified
+by SHA-256 at download time and remain subject to their respective upstream
+licenses (including CC BY-NC-SA 4.0 for AnimeJaNai v2 UltraCompact by
+the-database and sudo UltraCompact by sudo).
