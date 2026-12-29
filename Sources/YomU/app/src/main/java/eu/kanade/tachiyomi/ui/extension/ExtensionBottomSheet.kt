@@ -99,21 +99,21 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
 
     private val tabSelectedListener = object : TabLayout.OnTabSelectedListener {
         override fun onTabSelected(tab: TabLayout.Tab?) {
+            val pos = (tab?.position ?: 0).coerceAtLeast(0)
             isExpanding = !sheetBehavior.isExpanded()
             if (canExpand) {
-                ensureSheetContentInitialized()
-                val pos = tab?.position ?: 0
+                ensureSheetContentInitialized(pos)
                 if (binding.pager.adapter != null && binding.pager.currentItem != pos) {
                     binding.pager.setCurrentItem(pos, false)
                 }
                 this@ExtensionBottomSheet.sheetBehavior?.expand()
             }
             this@ExtensionBottomSheet.controller.updateTitleAndMenu()
-            when (tab?.position) {
+            when (pos) {
                 0 -> extensionFrameLayout
                 else -> migrationFrameLayout
             }?.binding?.recycler?.isNestedScrollingEnabled = true
-            when (tab?.position) {
+            when (pos) {
                 0 -> extensionFrameLayout
                 else -> migrationFrameLayout
             }?.binding?.recycler?.requestLayout()
@@ -131,20 +131,20 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         }
 
         override fun onTabReselected(tab: TabLayout.Tab?) {
+            val pos = (tab?.position ?: 0).coerceAtLeast(0)
             isExpanding = !sheetBehavior.isExpanded()
-            ensureSheetContentInitialized()
-            val pos = tab?.position ?: 0
+            ensureSheetContentInitialized(pos)
             if (binding.pager.adapter != null && binding.pager.currentItem != pos) {
                 binding.pager.setCurrentItem(pos, false)
             }
             this@ExtensionBottomSheet.sheetBehavior?.expand()
-            when (tab?.position) {
+            when (pos) {
                 0 -> extensionFrameLayout
                 else -> migrationFrameLayout
             }?.binding?.recycler?.isNestedScrollingEnabled = true
             sheetBehavior?.isDraggable = true
             if (!isExpanding) {
-                when (tab?.position) {
+                when (pos) {
                     0 -> extensionFrameLayout
                     else -> migrationFrameLayout
                 }?.binding?.recycler?.smoothScrollToTop()
@@ -177,10 +177,11 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         }
     }
 
-    fun ensureSheetContentInitialized() {
+    fun ensureSheetContentInitialized(
+        initialTab: Int = binding.tabs.selectedTabPosition.coerceAtLeast(0),
+    ) {
         if (isSheetContentInitialized) return
         isSheetContentInitialized = true
-        val selectedTab = binding.tabs.selectedTabPosition.coerceAtLeast(0)
         presenter.attachView(this)
         extAdapter = ExtensionAdapter(this)
         extAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -190,8 +191,9 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         migAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         binding.tabs.removeOnTabSelectedListener(tabSelectedListener)
         binding.pager.adapter = TabbedSheetAdapter()
+        binding.pager.setCurrentItem(initialTab, false)
         binding.tabs.setupWithViewPager(binding.pager)
-        binding.pager.setCurrentItem(selectedTab, false)
+        binding.tabs.getTabAt(initialTab)?.select()
         binding.tabs.addOnTabSelectedListener(tabSelectedListener)
         binding.pager.doOnApplyWindowInsetsCompat { _, insets, _ ->
             val bottomBar = controller.activityBinding?.bottomNav
@@ -201,6 +203,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         }
         presenter.onCreate()
         updateExtTitle()
+        controller.updateTitleAndMenu()
         binding.pager.requestApplyInsets()
         post { controller.setBottomPadding() }
     }

@@ -117,14 +117,21 @@ fun shouldNotifyAlternativeChapter(
     return remoteCount > currentCount && (lastNotifiedCount == null || remoteCount > lastNotifiedCount)
 }
 
+@Volatile
+private var cachedAltHintsRaw: String? = null
+
+@Volatile
+private var cachedAltHintsMap: Map<Long, List<AltSourceUpdateHint>> = emptyMap()
+
 fun parseAltSourceHints(rawJson: String): Map<Long, List<AltSourceUpdateHint>> {
     if (rawJson.isBlank()) return emptyMap()
+    if (rawJson == cachedAltHintsRaw) return cachedAltHintsMap
     val list = try {
         altHintsJson.decodeFromString(ListSerializer(AltSourceUpdateHint.serializer()), rawJson)
     } catch (_: Exception) {
         return emptyMap()
     }
-    return list
+    val parsed = list
         .filter { it.remoteChapterCount > it.currentChapterCount }
         .groupBy { it.mangaId }
         .mapValues { (_, items) ->
@@ -135,6 +142,9 @@ fun parseAltSourceHints(rawJson: String): Map<Long, List<AltSourceUpdateHint>> {
                         .thenBy { it.sourceName.lowercase(Locale.ROOT) },
                 )
         }
+    cachedAltHintsRaw = rawJson
+    cachedAltHintsMap = parsed
+    return parsed
 }
 
 fun encodeAltSourceHints(hints: Map<Long, List<AltSourceUpdateHint>>): String {

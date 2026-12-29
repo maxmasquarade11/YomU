@@ -92,6 +92,11 @@ class ExtensionManager(
         return getAppIconForSource(source.id)
     }
 
+    fun getCachedAppIconForSource(source: Source): Drawable? {
+        val ext = installedBySourceId[source.id] ?: return null
+        return ext.icon ?: iconMap[ext.pkgName]
+    }
+
     private fun getAppIconForSource(sourceId: Long): Drawable? {
         val ext = installedBySourceId[sourceId] ?: return null
         ext.icon?.let { return it }

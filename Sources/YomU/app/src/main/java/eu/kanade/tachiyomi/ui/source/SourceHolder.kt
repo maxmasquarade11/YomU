@@ -82,19 +82,21 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         }
 
         // Reset before loading to prevent recycled ViewHolder icon flicker/mismatch
-        val initialIcon = if (source.id == LocalSource.ID) {
+        val cachedIcon = if (source.id == LocalSource.ID) {
             ContextCompat.getDrawable(context, R.mipmap.ic_local_source)
         } else {
-            null
+            adapter.extensionManager.getCachedAppIconForSource(source)
         }
-        binding.sourceImage.setImageDrawable(initialIcon)
-        val targetSourceId = source.id
-        itemView.post {
-            if (boundSourceId != targetSourceId) return@post
-            val icon = source.icon()
-            when {
-                icon != null -> binding.sourceImage.setImageDrawable(icon)
-                targetSourceId == LocalSource.ID -> binding.sourceImage.setImageResource(R.mipmap.ic_local_source)
+        binding.sourceImage.setImageDrawable(cachedIcon)
+        if (cachedIcon == null) {
+            val targetSourceId = source.id
+            itemView.post {
+                if (boundSourceId != targetSourceId) return@post
+                val icon = source.icon()
+                when {
+                    icon != null -> binding.sourceImage.setImageDrawable(icon)
+                    targetSourceId == LocalSource.ID -> binding.sourceImage.setImageResource(R.mipmap.ic_local_source)
+                }
             }
         }
     }

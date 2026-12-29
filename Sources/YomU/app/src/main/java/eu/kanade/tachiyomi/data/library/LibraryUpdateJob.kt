@@ -87,6 +87,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -873,9 +874,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
 
         fun isRunningFlow(context: Context): Flow<Boolean> {
-            return WorkManager.getInstance(context).getWorkInfosByTagFlow(TAG).map { list ->
-                list.any { it.state == WorkInfo.State.RUNNING }
-            }
+            return WorkManager.getInstance(context).getWorkInfosByTagFlow(TAG)
+                .map { list -> list.any { it.state == WorkInfo.State.RUNNING } }
+                .flowOn(Dispatchers.IO)
         }
 
         fun isRunningNow(): Boolean = instance?.get() != null
