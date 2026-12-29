@@ -172,15 +172,15 @@ fun <T> Controller.liftAppbarWith(
             val updatedHeight = fullAppBarHeight ?: 0
             if (updatedHeight > 0 && updatedHeight != appBarHeight) {
                 appBarHeight = updatedHeight
-                val topInset = recycler.rootWindowInsetsCompat?.getInsets(systemBars())?.top
-                    ?: currentBinding.root.rootWindowInsetsCompat?.getInsets(systemBars())?.top
+                val topInset = recycler.rootWindowInsetsCompat?.ignoredSystemInsets?.top
+                    ?: currentBinding.root.rootWindowInsetsCompat?.ignoredSystemInsets?.top
                     ?: currentBinding.appBar.paddingTop
                 applyTopHeaderPadding(recycler, topInset + appBarHeight)
                 recycler.requestApplyInsets()
             }
         }
-        val initialTopInset = recycler.rootWindowInsetsCompat?.getInsets(systemBars())?.top
-            ?: currentBinding.root.rootWindowInsetsCompat?.getInsets(systemBars())?.top
+        val initialTopInset = recycler.rootWindowInsetsCompat?.ignoredSystemInsets?.top
+            ?: currentBinding.root.rootWindowInsetsCompat?.ignoredSystemInsets?.top
             ?: currentBinding.appBar.paddingTop
         val initialTop = initialTopInset + appBarHeight
         recycler.updatePaddingRelative(
@@ -193,11 +193,11 @@ fun <T> Controller.liftAppbarWith(
             }
         }
         recycler.applyBottomAnimatedInsets(setPadding = true) { view, insets ->
-            applyTopHeaderPadding(view, insets.getInsets(systemBars()).top + appBarHeight)
+            applyTopHeaderPadding(view, insets.ignoredSystemInsets.top + appBarHeight)
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             recycler.doOnApplyWindowInsetsCompat { view, insets, _ ->
-                applyTopHeaderPadding(view, insets.getInsets(systemBars()).top + appBarHeight)
+                applyTopHeaderPadding(view, insets.ignoredSystemInsets.top + appBarHeight)
                 view.updatePaddingRelative(
                     bottom = insets.getInsets(ime() or systemBars()).bottom,
                 )
@@ -286,6 +286,7 @@ fun <T> Controller.liftAppbarWith(
                     )
                     activityBinding?.appBar?.setToolbarModeBy(this@liftAppbarWith)
                     activityBinding?.appBar?.useTabsInPreLayout = false
+                    activityBinding?.appBar?.y = 0f
                     colorToolbar(isToolbarColored)
                     activityBinding?.appBar?.updateAppBarAfterY(recycler)
                 }

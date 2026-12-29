@@ -139,7 +139,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     /** Used to restrain how far up the app bar can go up. Tablets stop at the smaller toolbar */
     private val minTabletHeight: Int
         get() {
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
+            val tabHeight = if (useTabsInPreLayout && tabsFrameLayout?.isVisible == true) tabBarHeightPx else 0
             return if (context.isTablet() || (compactSearchMode && toolbarMode == ToolbarState.EXPANDED)) {
                 (mainToolbar?.height ?: 0) + paddingTop + tabHeight
             } else {
@@ -208,16 +208,38 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     override fun setTranslationY(translationY: Float) {
         if (lockYPos) return
         val realHeight = (preLayoutHeightWhileSearching + paddingTop).toFloat()
-        val newY = if (dontFullyHideToolbar && !useLargeToolbar) {
-            0f
-        } else {
-            MathUtils.clamp(
-                translationY,
-                -realHeight + (if (context.isTablet()) minTabletHeight else 0),
-                if (compactSearchMode && toolbarMode == ToolbarState.EXPANDED) -realHeight + top + minTabletHeight else 0f,
-            )
-        }
+        val newY = computeClampedTranslationY(
+            translationY = translationY,
+            realHeight = realHeight,
+            minTabletHeight = minTabletHeight,
+            top = top,
+            isTablet = context.isTablet(),
+            compactSearchMode = compactSearchMode,
+            toolbarMode = toolbarMode,
+            dontFullyHideToolbar = dontFullyHideToolbar,
+            useLargeToolbar = useLargeToolbar,
+        )
         super.setTranslationY(newY)
+    }
+
+    companion object {
+        internal fun computeClampedTranslationY(
+            translationY: Float,
+            realHeight: Float,
+            minTabletHeight: Int,
+            top: Int,
+            isTablet: Boolean,
+            compactSearchMode: Boolean,
+            toolbarMode: ToolbarState,
+            dontFullyHideToolbar: Boolean,
+            useLargeToolbar: Boolean,
+        ): Float {
+            if (toolbarMode != ToolbarState.EXPANDED) return 0f
+            if (dontFullyHideToolbar && !useLargeToolbar) return 0f
+            val maxY = (if (compactSearchMode) -realHeight + top + minTabletHeight else 0f).coerceAtMost(0f)
+            val minY = (-realHeight + if (isTablet) minTabletHeight else 0).coerceAtMost(maxY)
+            return MathUtils.clamp(translationY, minY, maxY)
+        }
     }
 
     fun getEstimatedLayout(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean, ignoreSearch: Boolean = false): Int {

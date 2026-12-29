@@ -114,7 +114,6 @@ class MigrationListController(bundle: Bundle? = null) :
 
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
-        liftAppbarWith(binding.recycler, padView = true)
         val toolbarTextView = activityBinding?.toolbar?.toolbarTitle
         toolbarTextView?.setTextColorAlpha(255)
         val config = this.config ?: return
@@ -132,6 +131,7 @@ class MigrationListController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
+        liftAppbarWith(binding.recycler, padView = true)
         if (binding.recycler.itemDecorationCount == 0) {
             val topSpacingPx = 6.dpToPx
             binding.recycler.addItemDecoration(
