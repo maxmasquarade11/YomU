@@ -474,7 +474,7 @@ class BrowseController :
         )
     }
 
-    private fun setBottomPadding() {
+    internal fun setBottomPadding() {
         val bottomBar = activityBinding?.bottomNav
         val pad = bottomBar?.translationY?.minus(bottomBar.height) ?: 0f
         val padding = max(

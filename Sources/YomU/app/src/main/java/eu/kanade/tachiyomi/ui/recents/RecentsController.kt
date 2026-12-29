@@ -152,6 +152,7 @@ class RecentsController(bundle: Bundle? = null) :
     private var deviceRadius = 0f to 0f
     private var lastScale = 1f
     private var lastPrunedAltHintsRaw: String? = null
+    private var initialCachedItems: List<RecentMangaItem>? = null
 
     private var query = ""
         set(value) {
@@ -288,10 +289,12 @@ class RecentsController(bundle: Bundle? = null) :
         }
 
         if (presenter.recentItems.isNotEmpty()) {
+            initialCachedItems = presenter.recentItems
             binding.progress.isVisible = false
             binding.recentsFrameLayout.alpha = 1f
             adapter.updateDataSet(presenter.recentItems)
         } else {
+            initialCachedItems = null
             binding.recentsFrameLayout.alpha = 0f
         }
 
@@ -599,6 +602,7 @@ class RecentsController(bundle: Bundle? = null) :
         recents: List<RecentMangaItem>,
         hasNewItems: Boolean,
         shouldMoveToTop: Boolean = false,
+        forceUpdate: Boolean = false,
     ) {
         if (view == null) return
         if (!binding.progress.isVisible && recents.isNotEmpty()) {
@@ -606,9 +610,9 @@ class RecentsController(bundle: Bundle? = null) :
         }
         binding.progress.isVisible = false
         binding.recentsFrameLayout.alpha = 1f
-        val isSameList = adapter.currentItems.size == recents.size &&
-            adapter.currentItems.indices.all { adapter.currentItems[it] === recents[it] }
-        if (!isSameList) {
+        val isInitialCacheEcho = !forceUpdate && initialCachedItems != null && recents === initialCachedItems
+        initialCachedItems = null
+        if (!isInitialCacheEcho) {
             adapter.removeAllScrollableHeaders()
             adapter.updateDataSet(recents)
         }

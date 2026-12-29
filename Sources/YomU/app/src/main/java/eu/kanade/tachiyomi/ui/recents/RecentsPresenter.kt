@@ -80,6 +80,30 @@ class RecentsPresenter(
         val finished: Boolean,
         val pageOffset: Int,
     )
+    private data class RecentItemSignature(
+        val id: Long?,
+        val chapterId: Long?,
+        val read: Boolean,
+        val lastPageRead: Int,
+        val lastRead: Long,
+        val status: Download.State,
+        val extraCount: Int,
+        val headerHash: Int,
+    )
+
+    private fun List<RecentMangaItem>.toSignatures(): List<RecentItemSignature> = map {
+        RecentItemSignature(
+            id = it.id,
+            chapterId = it.chapter.id,
+            read = it.chapter.read,
+            lastPageRead = it.chapter.last_page_read,
+            lastRead = it.mch.history.last_read,
+            status = it.status,
+            extraCount = it.mch.extraChapters.size,
+            headerHash = it.header?.hashCode() ?: 0,
+        )
+    }
+
     fun invalidateTabCache() {
         tabFirstPageCache.clear()
     }
@@ -140,7 +164,7 @@ class RecentsPresenter(
                         invalidateTabCache()
                         setDownloadedChapters(recentItems, it)
                         withUIContext {
-                            view?.showLists(recentItems, true)
+                            view?.showLists(recentItems, true, forceUpdate = true)
                             view?.updateDownloadStatus(!downloadManager.isPaused())
                         }
                     }
@@ -163,7 +187,7 @@ class RecentsPresenter(
             }
             lastRecents = null
         }
-        getRecents()
+        getRecents(verifyCacheInBackground = cachedForCurrentTab != null)
         listOf(
             preferences.groupChaptersHistory(),
             recentsPreferences.showReadInAllRecents(),
@@ -182,7 +206,11 @@ class RecentsPresenter(
         }
     }
 
-    fun getRecents(updatePageCount: Boolean = false, debounceMs: Long = 0L) {
+    fun getRecents(
+        updatePageCount: Boolean = false,
+        debounceMs: Long = 0L,
+        verifyCacheInBackground: Boolean = false,
+    ) {
         val oldQuery = query
         val targetViewType = viewType
         val generation = requestGeneration.incrementAndGet()
@@ -196,6 +224,7 @@ class RecentsPresenter(
             if (!updatePageCount && oldQuery.isEmpty()) {
                 val cached = tabFirstPageCache[targetViewType]
                 if (cached != null) {
+                    val cachedSignatures = cached.items.toSignatures()
                     recentItems = cached.items
                     finished = cached.finished
                     pageOffset = cached.pageOffset
@@ -205,6 +234,15 @@ class RecentsPresenter(
                         isLoading = false
                         shouldMoveToTop = false
                     }
+                    if (!verifyCacheInBackground) {
+                        return@launch
+                    }
+                    runRecents(
+                        oldQuery,
+                        updatePageCount = false,
+                        generation = generation,
+                        previousSignatures = cachedSignatures,
+                    )
                     return@launch
                 }
             }
@@ -232,6 +270,7 @@ class RecentsPresenter(
         customViewType: RecentsViewType? = null,
         includeReadAnyway: Boolean = false,
         generation: Long = requestGeneration.get(),
+        previousSignatures: List<RecentItemSignature>? = null,
     ) {
         if (retryCount > 5) {
             if (customViewType == null && generation != requestGeneration.get()) return
@@ -502,7 +541,14 @@ class RecentsPresenter(
         if (updatePageCount && (newCount < if (limit > 0) limit else 25) &&
             (viewType != RecentsViewType.GroupedAll || query.isNotEmpty()) && limit != 0
         ) {
-            runRecents(oldQuery, true, retryCount + (if (hasNewItems) 0 else 1), newCount, generation = generation)
+            runRecents(
+                oldQuery,
+                true,
+                retryCount + (if (hasNewItems) 0 else 1),
+                newCount,
+                generation = generation,
+                previousSignatures = previousSignatures,
+            )
             return
         }
         if (limit == -1) {
@@ -513,9 +559,12 @@ class RecentsPresenter(
                 tabFirstPageCache[viewType] = CachedTabPage(recentItems, hasNewItems, finished, pageOffset)
             }
             if (customViewType == null) {
+                val unchanged = previousSignatures != null && recentItems.toSignatures() == previousSignatures
                 withContext(Dispatchers.Main) {
                     if (generation != requestGeneration.get()) return@withContext
-                    view?.showLists(recentItems, hasNewItems, shouldMoveToTop)
+                    if (!unchanged) {
+                        view?.showLists(recentItems, hasNewItems, shouldMoveToTop, forceUpdate = previousSignatures != null)
+                    }
                     isLoading = false
                     shouldMoveToTop = false
                 }

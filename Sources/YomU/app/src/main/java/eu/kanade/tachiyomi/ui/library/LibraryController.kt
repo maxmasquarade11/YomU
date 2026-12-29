@@ -220,11 +220,20 @@ open class LibraryController(
     val continueItem = ContinueReadingItem()
     private val getRecents: GetRecents by injectLazy()
     private var lastAppliedItemsSignature: List<LibraryItemSnapshot>? = null
-    private var lastAppliedContinueKey: Triple<Long?, Long?, Int?>? = null
+    private var lastAppliedContinueKey: ContinueKey? = null
+
+    private data class ContinueKey(
+        val mangaId: Long?,
+        val chapterId: Long?,
+        val lastPageRead: Int?,
+        val read: Boolean?,
+        val chapterName: String?,
+    )
 
     private data class LibraryItemSnapshot(
         val mangaId: Long?,
         val categoryId: Int,
+        val categoryName: String,
         val title: String,
         val unread: Int,
         val read: Int,
@@ -234,12 +243,15 @@ open class LibraryController(
         val bookmarkCount: Int,
         val favorite: Boolean,
         val coverLastModified: Long,
+        val isBlank: Boolean,
+        val isHidden: Boolean,
     )
 
     private fun List<LibraryItem>.toSnapshots(): List<LibraryItemSnapshot> = map {
         LibraryItemSnapshot(
             mangaId = it.manga.id,
             categoryId = it.header?.catId ?: it.manga.category,
+            categoryName = it.header?.category?.name.orEmpty(),
             title = it.manga.title,
             unread = it.manga.unread,
             read = it.manga.read,
@@ -249,11 +261,19 @@ open class LibraryController(
             bookmarkCount = it.manga.bookmarkCount,
             favorite = it.manga.favorite,
             coverLastModified = it.manga.cover_last_modified,
+            isBlank = it.manga.isBlank(),
+            isHidden = it.manga.isHidden(),
         )
     }
 
-    private fun continueKeyOf(entry: MangaChapterHistory?): Triple<Long?, Long?, Int?> =
-        Triple(entry?.manga?.id, entry?.chapter?.id, entry?.chapter?.last_page_read)
+    private fun continueKeyOf(entry: MangaChapterHistory?): ContinueKey =
+        ContinueKey(
+            mangaId = entry?.manga?.id,
+            chapterId = entry?.chapter?.id,
+            lastPageRead = entry?.chapter?.last_page_read,
+            read = entry?.chapter?.read,
+            chapterName = entry?.chapter?.name,
+        )
 
     var snack: Snackbar? = null
     var displaySheet: TabbedLibraryDisplaySheet? = null
@@ -1946,6 +1966,7 @@ open class LibraryController(
     //region sheet methods
     override fun showSheet() {
         closeTip()
+        binding.filterBottomSheet.filterBottomSheet.ensureTagsCreated()
         val sheetBehavior = binding.filterBottomSheet.filterBottomSheet.sheetBehavior
         when {
             sheetBehavior.isHidden() -> sheetBehavior?.collapse()
@@ -1964,6 +1985,7 @@ open class LibraryController(
 
     override fun toggleSheet() {
         closeTip()
+        binding.filterBottomSheet.filterBottomSheet.ensureTagsCreated()
         when {
             binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isHidden() -> binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.collapse()
             !binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isExpanded() -> binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.expand()

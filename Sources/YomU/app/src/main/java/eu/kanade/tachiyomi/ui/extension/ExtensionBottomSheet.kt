@@ -201,6 +201,8 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         }
         presenter.onCreate()
         updateExtTitle()
+        binding.pager.requestApplyInsets()
+        post { controller.setBottomPadding() }
     }
 
     fun isOnView(view: View): Boolean {
