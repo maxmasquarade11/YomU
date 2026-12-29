@@ -2,7 +2,7 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
-## 1.0.13 (в разработке)
+## 1.0.13 — 2026-12-29
 
 ### Изменено
 - Заменены 4 встроенные модели апскейла из `1.0.12` на 3 современные FP16 **SPAN**-модели: **NomosUni SPAN 2×** (по умолчанию, ~810 КБ, CC BY 4.0, BGR), **ModernSpanimation V1 2×** (~1,4 МБ, MIT, RGB) и **HFA2k LUDVAE SPAN 2×** (~810 КБ, CC BY 4.0, RGB). Суммарный объём встроенных весов уменьшен с 3,47 МБ до 3,12 МБ.
@@ -17,6 +17,12 @@ English version: [CHANGELOG.md](CHANGELOG.md)
 - Кэш распакованных встроенных моделей обновлён до `upscale-models/v2` с безопасной одноразовой очисткой старой папки `upscale-models/v1`.
 - Добавлена миграция `UpscaleModelCatalogMigration` (версия 14) и единый резолвер `UpscaleModelCatalog.resolveAvailableModelId`: при обновлении с `1.0.12` нескачанные старые модели автоматически переключаются на `NomosUni SPAN 2×`.
 - Добавлен модульный тест `UpscaleModelCatalogTest` и расширен `UpscaleModelDownloaderTest`.
+
+### Артефакты и проверка
+- `versionCode`: `14` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.13-arm64-v8a.apk`: `36 129 202` байт · SHA-256: `53962358025f5fde1c649a2c4bb2ed0854ed94bcd4b994b0cae32972fbc4685a`
+- `YomU-1.0.13-universal.apk`: `79 698 841` байт · SHA-256: `de0629fbe7ce800eff183e0ba2f1f3fa083f49de2445dfe65738f5290dc88c7c`
+- SHA-256 сертификата подписи V2: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.12 — 2026-12-29
 

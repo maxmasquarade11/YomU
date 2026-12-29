@@ -2,7 +2,7 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
-## 1.0.13 (Unreleased)
+## 1.0.13 — 2026-12-29
 
 ### Changed
 - Replaced the 4 bundled `1.0.12` upscale models with 3 modern FP16 **SPAN** models: **NomosUni SPAN 2×** (default, ~810 KB, CC BY 4.0, BGR), **ModernSpanimation V1 2×** (~1.4 MB, MIT, RGB), and **HFA2k LUDVAE SPAN 2×** (~810 KB, CC BY 4.0, RGB), shrinking bundled model assets from 3.47 MB to 3.12 MB.
@@ -17,6 +17,12 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 - Bumped extracted bundled model cache to `upscale-models/v2` with safe one-time cleanup of `upscale-models/v1`.
 - Added `UpscaleModelCatalogMigration` (version 14) and `UpscaleModelCatalog.resolveAvailableModelId` so upgrades from `1.0.12` automatically fall back to `nomosuni-span-2x` if a legacy model is not downloaded.
 - Added `UpscaleModelCatalogTest` and updated `UpscaleModelDownloaderTest`.
+
+### Artifacts & Verification
+- `versionCode`: `14` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.13-arm64-v8a.apk`: `36129202` bytes · SHA-256: `53962358025f5fde1c649a2c4bb2ed0854ed94bcd4b994b0cae32972fbc4685a`
+- `YomU-1.0.13-universal.apk`: `79698841` bytes · SHA-256: `de0629fbe7ce800eff183e0ba2f1f3fa083f49de2445dfe65738f5290dc88c7c`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.12 — 2026-12-29
 
