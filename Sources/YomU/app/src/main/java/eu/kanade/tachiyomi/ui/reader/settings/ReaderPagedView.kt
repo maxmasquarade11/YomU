@@ -10,7 +10,6 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.ReaderPagedLayoutBinding
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.bindToPreference
-import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.widget.BaseReaderSettingsView
 import yokai.i18n.*
@@ -48,8 +47,6 @@ class ReaderPagedView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
 
             invertDoublePages.bindToPreference(preferences.invertDoublePages())
-
-            pageLayout.title = pageLayout.title.toString().addBetaTag(context)
 
             val mangaViewer = (context as? ReaderActivity)?.viewModel?.getMangaReadingMode() ?: 0
             val isWebtoonView = ReadingModeType.isWebtoonType(mangaViewer)

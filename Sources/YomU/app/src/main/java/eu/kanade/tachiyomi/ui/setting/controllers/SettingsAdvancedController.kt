@@ -54,7 +54,6 @@ import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.CrashLogUtil
-import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.disableItems
@@ -400,7 +399,7 @@ class SettingsAdvancedController : SettingsLegacyController() {
 
             switchPreference {
                 bindTo(sourcePreferences.externalLocalSource())
-                title = context.getString(MR.strings.pref_external_local_source).addBetaTag(context)
+                titleRes = MR.strings.pref_external_local_source
             }
         }
 

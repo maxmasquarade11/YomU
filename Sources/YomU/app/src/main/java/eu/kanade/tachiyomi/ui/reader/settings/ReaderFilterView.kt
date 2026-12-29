@@ -11,6 +11,8 @@ import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.databinding.ReaderColorFilterBinding
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.bindToPreference
+import eu.kanade.tachiyomi.util.lang.addBetaTag
+import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker
 import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker.UpscaleEligibility
 import eu.kanade.tachiyomi.util.upscale.UpscaleModelCatalog
@@ -23,6 +25,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.ImageEnhancementMode
+import yokai.i18n.*
 import yokai.util.lang.getString
 import kotlin.math.max
 
@@ -137,12 +140,28 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
         }
         val currentMode = readerPrefs.imageEnhancementMode().get()
         binding.upscaleQuickSection.isVisible = true
+        binding.upscaleModeSpinner.title = context.getString(MR.strings.pref_image_enhancement_mode).addBetaTag(context)
         binding.upscaleModeSpinner.setEntries(availableModes.map { context.getString(it.titleResId) })
         binding.upscaleModeSpinner.onItemSelectedListener = { pos ->
             val selected = availableModes.getOrNull(pos)
             if (selected != null) {
-                readerPrefs.imageEnhancementMode().set(selected)
-                binding.upscaleModelSpinner.isVisible = selected == ImageEnhancementMode.AI_GPU
+                val persisted = readerPrefs.imageEnhancementMode().get()
+                if (persisted == ImageEnhancementMode.OFF && selected != ImageEnhancementMode.OFF) {
+                    binding.upscaleModeSpinner.setSelection(0)
+                    context.materialAlertDialog()
+                        .setTitle(context.getString(MR.strings.upscale_beta_warning_title))
+                        .setMessage(context.getString(MR.strings.upscale_beta_warning_message))
+                        .setNegativeButton(context.getString(MR.strings.cancel), null)
+                        .setPositiveButton(context.getString(MR.strings.upscale_beta_warning_confirm)) { _, _ ->
+                            readerPrefs.imageEnhancementMode().set(selected)
+                            binding.upscaleModeSpinner.setSelection(pos)
+                            binding.upscaleModelSpinner.isVisible = selected == ImageEnhancementMode.AI_GPU
+                        }
+                        .show()
+                } else {
+                    readerPrefs.imageEnhancementMode().set(selected)
+                    binding.upscaleModelSpinner.isVisible = selected == ImageEnhancementMode.AI_GPU
+                }
             }
         }
         binding.upscaleModeSpinner.setSelection(availableModes.indexOf(currentMode).coerceAtLeast(0))

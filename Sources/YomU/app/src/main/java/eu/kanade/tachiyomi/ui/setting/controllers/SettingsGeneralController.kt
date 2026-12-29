@@ -23,7 +23,6 @@ import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
-import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.systemLangContext
 import yokai.domain.base.BasePreferences
@@ -95,13 +94,7 @@ class SettingsGeneralController : SettingsLegacyController() {
                 listPreference(activity) {
                     bindTo(preferences.appLanguage())
                     isPersistent = false
-                    title = context.getString(MR.strings.language).let {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            it.addBetaTag(context)
-                        } else {
-                            it
-                        }
-                    }
+                    titleRes = MR.strings.language
                     dialogTitleRes = MR.strings.language
 
                     val langs = mutableListOf<Language>()

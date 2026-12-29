@@ -307,7 +307,7 @@ class SettingsReaderController : SettingsLegacyController() {
             }
             intListPreference(activity) {
                 key = Keys.pageLayout
-                title = context.getString(MR.strings.page_layout).addBetaTag(context)
+                titleRes = MR.strings.page_layout
                 dialogTitleRes = MR.strings.page_layout
                 val enumConstants = PageLayout.entries
                 entriesRes = enumConstants.map { it.fullStringRes }.toTypedArray()
@@ -454,7 +454,7 @@ class SettingsReaderController : SettingsLegacyController() {
         val vulkanStr = UpscaleCapabilityChecker.formatVulkanVersion(eligibility.profile.vulkanVersion)
 
         preferenceCategory {
-            titleRes = MR.strings.pref_category_image_enhancement
+            title = ctx.getString(MR.strings.pref_category_image_enhancement).addBetaTag(ctx)
 
             preference {
                 key = "pref_upscale_device_status"
@@ -496,13 +496,41 @@ class SettingsReaderController : SettingsLegacyController() {
                 listOf(ImageEnhancementMode.OFF)
             }
 
-            listPreference(activity) {
-                bindTo(readerPreferences.imageEnhancementMode())
-                titleRes = MR.strings.pref_image_enhancement_mode
+            val modePref = listPreference(activity) {
+                key = "pref_image_enhancement_mode_ui"
+                preferenceStore = readerPreferences.imageEnhancementMode()
+                isPersistent = false
+                title = ctx.getString(MR.strings.pref_image_enhancement_mode).addBetaTag(ctx)
+                dialogTitleRes = MR.strings.pref_image_enhancement_mode
                 entriesRes = availableModes.map { it.titleResId }.toTypedArray()
                 entryValues = availableModes.map { it.name }
+                defaultValue = ImageEnhancementMode.OFF.name
                 isEnabled = isEligible
+                setOnPreferenceChangeListener { pref, newValue ->
+                    val selectedName = newValue as? String ?: return@setOnPreferenceChangeListener false
+                    val selected = availableModes.firstOrNull { it.name == selectedName }
+                        ?: return@setOnPreferenceChangeListener false
+                    val current = readerPreferences.imageEnhancementMode().get()
+                    if (current == ImageEnhancementMode.OFF && selected != ImageEnhancementMode.OFF) {
+                        ctx.materialAlertDialog()
+                            .setTitle(ctx.getString(MR.strings.upscale_beta_warning_title))
+                            .setMessage(ctx.getString(MR.strings.upscale_beta_warning_message))
+                            .setNegativeButton(ctx.getString(MR.strings.cancel), null)
+                            .setPositiveButton(ctx.getString(MR.strings.upscale_beta_warning_confirm)) { _, _ ->
+                                readerPreferences.imageEnhancementMode().set(selected)
+                                (pref as? eu.kanade.tachiyomi.widget.preference.ListMatPreference)
+                                    ?.setEntriesAndValues(pref.entries, pref.entryValues)
+                            }
+                            .show()
+                        return@setOnPreferenceChangeListener false
+                    }
+                    readerPreferences.imageEnhancementMode().set(selected)
+                    (pref as? eu.kanade.tachiyomi.widget.preference.ListMatPreference)
+                        ?.setEntriesAndValues(pref.entries, pref.entryValues)
+                    true
+                }
             }
+            modePref.setEntriesAndValues(modePref.entries, modePref.entryValues)
 
             val cpuScaleValues = listOf("1.5", "2.0", "2.5", "3.0")
             listPreference(activity) {

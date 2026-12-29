@@ -12,6 +12,7 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 - Added a strict, unified high-performance device gate (`UpscaleCapabilityChecker`) requiring `arm64-v8a`, `>= 8 GB` RAM class, Vulkan `1.1+`, explicit SoC allowlist/denylist (with high-spec fallback for future flagships), and lazy Vulkan FP16 probing. Ineligible devices keep the exact `1.0.11` reader path without loading native upscale libraries.
 - Bundled 4 offline models (`W2xEX AnimeVideo Mini v1.8`, `W2xEX Omni Mini v2`, `W2xEX Omni Turbo v1.5`, `Real-CUGAN Pro 2× Denoise 3×`) and added SHA-256-verified HTTPS-only on-demand downloads for `Real-CUGAN Pro 2× (Conservative)`, `Real-CUGAN Pro 2× (No Denoise)`, and `Real-ESRGAN Anime v3 (2×)` with download/delete management in settings.
 - Added scroll-burst guard (`EnhanceBurst`), per-page timing/skip/resume tracking (`EnhanceTimings`), grayscale screentone protection, optional Gaussian anti-moire downscaling, diagnostic badge, and quick mode/model controls inside the reader filter sheet (EN/RU/UK).
+- Removed legacy `BETA` labels from existing settings and display controls, and added a `BETA` label with a confirmation warning dialog before enabling image enhancement.
 
 ## 1.0.11 — 2026-12-29
 
