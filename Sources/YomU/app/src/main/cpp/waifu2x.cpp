@@ -142,9 +142,8 @@ Waifu2x::Waifu2x(int gpuid, int _num_threads, int _precision_mode, bool _fp16_ar
   net.opt.num_threads = num_threads;
   waifu2x_preproc = 0;
   waifu2x_postproc = 0;
-    bicubic_2x = 0;
   scale = 2;
-  tilesize = 192;
+  tilesize = 256;
   prepadding = 18;
   progress_ptr = nullptr;
 }
@@ -152,10 +151,6 @@ Waifu2x::Waifu2x(int gpuid, int _num_threads, int _precision_mode, bool _fp16_ar
 Waifu2x::~Waifu2x() {
   delete waifu2x_preproc;
   delete waifu2x_postproc;
-    if (bicubic_2x) {
-    bicubic_2x->destroy_pipeline(net.opt);
-    delete bicubic_2x;
-  }
   // Reclaim persistent Vulkan allocators once no VkMat remains alive.
   if (vkdev) {
     if (blob_allocator) {
@@ -287,24 +282,6 @@ int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
   LOGD("Fused Vulkan pipeline %s",
        gpu_pipeline_available ? "enabled" : "disabled");
 
-  // Create interp layer for bicubic alpha scaling
-  bicubic_2x = ncnn::create_layer("Interp");
-  if (!bicubic_2x) {
-    LOGE("Failed to create Interp layer!");
-    return -1;
-  }
-
-  bicubic_2x->vkdev = vkdev;
-  ncnn::ParamDict pd;
-  pd.set(0, 3); // bicubic
-  pd.set(1, (float)scale);
-  pd.set(2, (float)scale);
-  bicubic_2x->load_param(pd);
-  if (bicubic_2x->create_pipeline(net.opt) != 0) {
-    LOGE("Failed to create Interp pipeline");
-    return -1;
-  }
-
   return 0;
 }
 
@@ -328,14 +305,19 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
     const unsigned char *pixels =
         static_cast<const unsigned char *>(packed_input.data);
     int color_pixels = 0;
-    const int color_threshold = w * h / 200;
-    for (int i = 0; i < w * h; i++) {
-      const unsigned char *pixel = pixels + i * 4;
-      if (std::abs((int)pixel[0] - (int)pixel[1]) > 5 ||
-          std::abs((int)pixel[0] - (int)pixel[2]) > 5) {
-        if (++color_pixels > color_threshold) {
-          is_grayscale = false;
-          break;
+    const int sampled_w = (w + 1) / 2;
+    const int sampled_h = (h + 1) / 2;
+    const int color_threshold = (sampled_w * sampled_h) / 200;
+    for (int y = 0; y < h && is_grayscale; y += 2) {
+      const unsigned char *row = pixels + static_cast<size_t>(y) * w * 4;
+      for (int x = 0; x < w; x += 2) {
+        const unsigned char *pixel = row + x * 4;
+        if (std::abs((int)pixel[0] - (int)pixel[1]) > 5 ||
+            std::abs((int)pixel[0] - (int)pixel[2]) > 5) {
+          if (++color_pixels > color_threshold) {
+            is_grayscale = false;
+            break;
+          }
         }
       }
     }
@@ -369,39 +351,43 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
 
   ncnn::Mat packed_output(target_w, target_h, out_pixels, (size_t)4u, 1);
 
-  const int xtiles = (w + tilesize - 1) / tilesize;
-  const int ytiles = (h + tilesize - 1) / tilesize;
+  const int raw_xtiles = (w + tilesize - 1) / tilesize;
+  const int raw_ytiles = (h + tilesize - 1) / tilesize;
+  auto alignUp16 = [](int v) -> int { return ((v + 15) / 16) * 16; };
+  const int eff_tile_w = std::clamp(alignUp16((w + raw_xtiles - 1) / raw_xtiles), 32, tilesize);
+  const int eff_tile_h = std::clamp(alignUp16((h + raw_ytiles - 1) / raw_ytiles), 32, tilesize);
+  const int xtiles = (w + eff_tile_w - 1) / eff_tile_w;
+  const int ytiles = (h + eff_tile_h - 1) / eff_tile_h;
   const int tile_count = xtiles * ytiles;
   const size_t tile_elemsize =
       (opt.use_fp16_storage || opt.use_fp16_packed) ? 2u : 4u;
   const uint32_t heap_budget_mb = vkdev->get_heap_budget();
   int batch_capacity = 2;
   if (heap_budget_mb >= 768) {
-    batch_capacity = 4;
+    batch_capacity = 6;
   } else if (heap_budget_mb >= 384) {
-    batch_capacity = 3;
+    batch_capacity = 4;
   }
   batch_capacity = std::min(batch_capacity, tile_count);
 
-  constexpr int64_t kBatchWindowTargetUs = 100000; // 100ms
-  constexpr int64_t kBatchWindowHighUs = 130000;
-  constexpr int64_t kBatchWindowLowUs = 70000;
+  constexpr int64_t kBatchWindowTargetUs = 200000; // 200ms
+  constexpr int64_t kBatchWindowHighUs = 280000;
+  constexpr int64_t kBatchWindowLowUs = 120000;
 
-  // 跨页保留的批次结论（waifu2x.h 的 batch_target_hint / batch_target_ceiling）：
-  // 批次只跟 (模型, tile 尺寸) 有关、与页无关，保留它才不必每页重新 ramp，
-  // 也才不会每页重新探一次已知偏贵的片数。tile 尺寸/模型变更时由 JNI / load 清零。
+  // Reuse adaptive batch target across pages for the same (model, tile_size).
   const int initial_cap =
       batch_target_ceiling > 0 ? std::max(1, batch_target_ceiling - 1)
                                : batch_capacity;
   int batch_target =
-      batch_target_hint > 0 ? std::min(batch_target_hint, initial_cap) : 1;
+      batch_target_hint > 0 ? std::min(batch_target_hint, initial_cap)
+                            : std::min(2, initial_cap);
   LOGD("Fused Vulkan scheduling: heap_budget=%uMB batch_capacity=%d "
-       "initial_batch=%d tiles=%d window_target=%lldus ceiling=%d",
-       heap_budget_mb, batch_capacity, batch_target, tile_count,
+       "initial_batch=%d eff_tile=%dx%d tiles=%d window_target=%lldus ceiling=%d",
+       heap_budget_mb, batch_capacity, batch_target, eff_tile_w, eff_tile_h, tile_count,
        static_cast<long long>(kBatchWindowTargetUs), batch_target_ceiling);
 
-  const int input_tile_w = tilesize + prepadding * 2;
-  const int input_tile_h = tilesize + prepadding * 2;
+  const int input_tile_w = eff_tile_w + prepadding * 2;
+  const int input_tile_h = eff_tile_h + prepadding * 2;
   std::vector<ncnn::VkMat> input_tile_slots(batch_capacity);
   const ncnn::Extractor empty_extractor = net.create_extractor();
   std::vector<ncnn::Extractor> extractor_slots;
@@ -432,10 +418,10 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
       if (should_abort_ptr && should_abort_ptr->load())
         return -1;
 
-      const int x = xi * tilesize;
-      const int y = yi * tilesize;
-      const int tile_w = std::min(tilesize, w - x);
-      const int tile_h = std::min(tilesize, h - y);
+      const int x = xi * eff_tile_w;
+      const int y = yi * eff_tile_h;
+      const int tile_w = std::min(eff_tile_w, w - x);
+      const int tile_h = std::min(eff_tile_h, h - y);
       ncnn::VkMat &input_tile_gpu = input_tile_slots[batch_size];
 
       {
@@ -489,8 +475,8 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
       const int output_tile_h = tile_h * scale;
       const int expected_w = input_tile_w * scale;
       const int expected_h = input_tile_h * scale;
-      const int full_output_tile_w = tilesize * scale;
-      const int full_output_tile_h = tilesize * scale;
+      const int full_output_tile_w = eff_tile_w * scale;
+      const int full_output_tile_h = eff_tile_h * scale;
       int source_offset_x = 0;
       int source_offset_y = 0;
       if (output_tile_gpu.w >= expected_w &&

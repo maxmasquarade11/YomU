@@ -28,9 +28,19 @@ Waifu2x *g_engine = nullptr;
 std::atomic<int> g_progress{0};
 std::atomic<bool> g_abort_requested{false};
 std::atomic<int> g_active_page_id{-1};
-std::atomic<int> g_keep_page_id{-1};
+std::atomic<int> g_keep_min_page_id{-1};
+std::atomic<int> g_keep_max_page_id{-1};
+std::atomic<int> g_priority_page_id{-1};
 std::atomic<int> g_last_aborted_page_id{-1};
 std::atomic<int64_t> g_last_inference_ms{0};
+
+bool isPageInKeepWindow(int page_id) {
+  if (page_id < 0) return true;
+  const int min_id = g_keep_min_page_id.load();
+  const int max_id = g_keep_max_page_id.load();
+  if (min_id < 0 || max_id < 0) return true;
+  return page_id >= min_id && page_id <= max_id;
+}
 
 std::string jstringToStdString(JNIEnv *env, jstring jstr) {
   if (!env || !jstr) return {};
@@ -60,9 +70,9 @@ void releaseEngineLocked() {
 }
 
 bool hasNonOpaqueAlpha(const uint8_t *rgba, int width, int height, size_t stride) {
-  for (int y = 0; y < height; ++y) {
+  for (int y = 0; y < height; y += 2) {
     const uint8_t *row = rgba + static_cast<size_t>(y) * stride;
-    for (int x = 0; x < width; ++x) {
+    for (int x = 0; x < width; x += 2) {
       if (row[x * 4 + 3] != 255) return true;
     }
   }
@@ -165,7 +175,7 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeUpdateTileSize(
 
 extern "C" JNIEXPORT jobject JNICALL
 Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
-    JNIEnv *env, jobject /*thiz*/, jobject input_bitmap, jint page_id) {
+    JNIEnv *env, jobject /*thiz*/, jobject input_bitmap, jint page_id, jboolean bitmap_has_alpha) {
   if (!env || !input_bitmap) return nullptr;
 
   std::lock_guard<std::mutex> lock(g_engine_mutex);
@@ -173,8 +183,9 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
     return nullptr;
   }
 
-  const int keep_id = g_keep_page_id.load();
-  if (keep_id >= 0 && page_id >= 0 && page_id != keep_id && g_abort_requested.load()) {
+  const int priority_id = g_priority_page_id.load();
+  if (g_abort_requested.load() &&
+      (!isPageInKeepWindow(page_id) || (priority_id >= 0 && page_id != priority_id))) {
     g_last_aborted_page_id.store(page_id);
     return nullptr;
   }
@@ -216,7 +227,8 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
 
   const auto *src_bytes = static_cast<const uint8_t *>(in_guard.pixels);
   const size_t src_stride = info.stride;
-  const bool has_alpha = hasNonOpaqueAlpha(src_bytes, w, h, src_stride);
+  const bool has_alpha =
+      (bitmap_has_alpha == JNI_TRUE) && hasNonOpaqueAlpha(src_bytes, w, h, src_stride);
 
   // Copy packed RGBA before creating/locking output bitmap.
   ncnn::Mat packed_input(w, h, static_cast<size_t>(4u), 1);
@@ -326,13 +338,25 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeRequestAbort(
-    JNIEnv * /*env*/, jobject /*thiz*/, jint keep_page_id) {
-  g_keep_page_id.store(keep_page_id);
+Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeRequestAbortOutside(
+    JNIEnv * /*env*/, jobject /*thiz*/, jint min_page_id, jint max_page_id) {
+  g_keep_min_page_id.store(min_page_id);
+  g_keep_max_page_id.store(max_page_id);
+  g_priority_page_id.store(-1);
   const int active = g_active_page_id.load();
-  if (active >= 0 && active != keep_page_id) {
+  if (min_page_id < 0 || max_page_id < 0) {
     g_abort_requested.store(true);
-  } else if (keep_page_id < 0) {
+  } else if (active >= 0 && (active < min_page_id || active > max_page_id)) {
+    g_abort_requested.store(true);
+  }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativePreemptNonVisible(
+    JNIEnv * /*env*/, jobject /*thiz*/, jint priority_page_id) {
+  g_priority_page_id.store(priority_page_id);
+  const int active = g_active_page_id.load();
+  if (active >= 0 && active != priority_page_id) {
     g_abort_requested.store(true);
   }
 }
@@ -363,6 +387,8 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeRelease(
   releaseEngineLocked();
   g_abort_requested.store(false);
   g_active_page_id.store(-1);
-  g_keep_page_id.store(-1);
+  g_keep_min_page_id.store(-1);
+  g_keep_max_page_id.store(-1);
+  g_priority_page_id.store(-1);
   YOMU_LOGI(TAG, "nativeRelease completed");
 }

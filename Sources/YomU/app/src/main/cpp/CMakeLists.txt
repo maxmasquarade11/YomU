@@ -13,6 +13,7 @@ add_library(yomu-enhance SHARED
 )
 
 target_include_directories(yomu-enhance PRIVATE "${CMAKE_SOURCE_DIR}")
+target_compile_options(yomu-enhance PRIVATE -O3)
 
 target_link_libraries(yomu-enhance
     android
@@ -93,6 +94,7 @@ if(YOMU_NCNN_FOUND)
         "${CMAKE_SOURCE_DIR}"
         "${GENERATED_SHADER_DIR}"
     )
+    target_compile_options(yomu-upscale-jni PRIVATE -O3)
 
     target_link_libraries(yomu-upscale-jni
         ncnn

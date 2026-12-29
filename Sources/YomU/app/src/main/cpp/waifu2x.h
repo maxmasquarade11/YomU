@@ -47,7 +47,6 @@ private:
   ncnn::Net net;
   ncnn::Pipeline *waifu2x_preproc = nullptr;
   ncnn::Pipeline *waifu2x_postproc = nullptr;
-  ncnn::Layer *bicubic_2x = nullptr;
   bool gpu_pipeline_available = false;
 
   mutable ncnn::VkAllocator *blob_allocator = nullptr;
