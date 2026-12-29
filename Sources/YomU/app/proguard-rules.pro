@@ -103,3 +103,11 @@
 # XmlUtil
 -keep public enum nl.adaptivity.xmlutil.EventType { *; }
 ##---------------End: proguard configuration for kotlinx.serialization  ----------
+
+# Native image enhancement & GPU upscaler JNI entry points
+-keep class eu.kanade.tachiyomi.util.upscale.PageImageEnhancer {
+    native <methods>;
+}
+-keep class eu.kanade.tachiyomi.util.upscale.NativeUpscaler {
+    native <methods>;
+}

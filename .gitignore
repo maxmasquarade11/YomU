@@ -1,6 +1,8 @@
 # Build outputs and caches
 build/
 **/build/
+.cxx/
+**/.cxx/
 .gradle/
 .kotlin/
 .superpowers/

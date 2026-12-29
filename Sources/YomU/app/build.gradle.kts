@@ -86,6 +86,22 @@ fun findKeystoreProperties(): File? {
     return null
 }
 
+fun findNcnnSdkDir(): String? {
+    val explicit = providers.gradleProperty("ncnnSdkDir").orNull?.takeIf { it.isNotBlank() }
+        ?: System.getenv("NCNN_SDK_DIR")?.takeIf { it.isNotBlank() }
+    if (explicit != null) return file(explicit).absolutePath
+    val localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) {
+        val props = Properties()
+        localPropsFile.inputStream().use { props.load(it) }
+        val prop = props.getProperty("ncnn.sdk.dir")?.takeIf { it.isNotBlank() }
+        if (prop != null) return file(prop).absolutePath
+    }
+    return null
+}
+
+val ncnnSdkDir: String? = findNcnnSdkDir()
+
 val keystorePropsFile = findKeystoreProperties()
 val keystoreProps = Properties().apply {
     if (keystorePropsFile != null) keystorePropsFile.inputStream().use { load(it) }
@@ -105,6 +121,15 @@ android {
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
             }
+        }
+    }
+
+    ndkVersion = "28.2.13676358"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
@@ -128,6 +153,15 @@ android {
 
         ndk {
             abiFilters += supportedAbis
+        }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17")
+                if (ncnnSdkDir != null) {
+                    arguments += "-DNCNN_SDK_DIR=$ncnnSdkDir"
+                }
+            }
         }
     }
 
