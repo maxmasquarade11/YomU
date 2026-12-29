@@ -1258,14 +1258,24 @@
     <string name="pref_image_enhancement_show_badge">Диагностический бейдж</string>
     <string name="pref_image_enhancement_show_badge_summary">Показывает движок, время обработки и итоговое разрешение в углу страницы</string>
     <string name="upscale_badge_skipped">Пропущено</string>
+    <string name="upscale_model_nomosuni_span_2x">NomosUni SPAN 2×</string>
+    <string name="upscale_model_nomosuni_span_2x_summary">Универсальная 2× SPAN-модель для JPEG-манги и манхвы (по умолчанию, ~810 КБ, встроенная FP16)</string>
+    <string name="upscale_model_modern_spanimation_v1_2x">ModernSpanimation V1 2×</string>
+    <string name="upscale_model_modern_spanimation_v1_2x_summary">Чистая 2× SPAN-модель для цветных вебтунов и цифрового арта (~1,4 МБ, встроенная FP16)</string>
+    <string name="upscale_model_hfa2k_ludvae_span_2x">HFA2k LUDVAE SPAN 2×</string>
+    <string name="upscale_model_hfa2k_ludvae_span_2x_summary">Естественная 2× SPAN-реставрация без лишней резкости (~810 КБ, встроенная FP16)</string>
+    <string name="upscale_model_animejanai_v2_ultra_compact_2x">AnimeJaNai v2 UltraCompact 2×</string>
+    <string name="upscale_model_animejanai_v2_ultra_compact_2x_summary">Быстрая 2× Compact-модель для чётких линий и 2D-арта (~1,2 МБ, дозагрузка)</string>
+    <string name="upscale_model_sudo_ultracompact_2x">sudo UltraCompact 2×</string>
+    <string name="upscale_model_sudo_ultracompact_2x_summary">Быстрая резкая 2× Compact-модель для вебтунов (~1,2 МБ, дозагрузка)</string>
     <string name="upscale_model_w2xex_animevideo_mini">W2xEX AnimeVideo Mini v1.8</string>
-    <string name="upscale_model_w2xex_animevideo_mini_summary">Ультрабыстрая 2× модель для длинных вебтунов (~91 КБ, встроенная)</string>
+    <string name="upscale_model_w2xex_animevideo_mini_summary">Ультрабыстрая классическая 2× модель для длинных вебтунов (~91 КБ, дозагрузка)</string>
     <string name="upscale_model_w2xex_omni_mini">W2xEX Omni Mini v2</string>
-    <string name="upscale_model_w2xex_omni_mini_summary">Универсальная быстрая 2× модель (по умолчанию, ~178 КБ, встроенная)</string>
+    <string name="upscale_model_w2xex_omni_mini_summary">Универсальная быстрая классическая 2× модель (~178 КБ, дозагрузка)</string>
     <string name="upscale_model_w2xex_omni_turbo">W2xEX Omni Turbo v1.5</string>
-    <string name="upscale_model_w2xex_omni_turbo_summary">Повышенная детализация 2× (~599 КБ, встроенная)</string>
+    <string name="upscale_model_w2xex_omni_turbo_summary">Повышенная детализация, классическая 2× модель (~599 КБ, дозагрузка)</string>
     <string name="upscale_model_realcugan_pro_denoise3x">Real-CUGAN Pro 2× (Denoise 3×)</string>
-    <string name="upscale_model_realcugan_pro_denoise3x_summary">Качественная модель для манги/манхвы с сильным подавлением JPEG (~2,5 МБ, встроенная)</string>
+    <string name="upscale_model_realcugan_pro_denoise3x_summary">Модель с сильным подавлением JPEG для сжатых сканов (~2,5 МБ, дозагрузка)</string>
     <string name="upscale_model_realcugan_pro_conservative">Real-CUGAN Pro 2× (Conservative)</string>
     <string name="upscale_model_realcugan_pro_conservative_summary">Бережное сохранение линий и текстуры скринтонов (~2,5 МБ, дозагрузка)</string>
     <string name="upscale_model_realcugan_pro_no_denoise">Real-CUGAN Pro 2× (No Denoise)</string>
@@ -1282,7 +1292,7 @@
     <string name="upscale_beta_warning_title">Экспериментальная функция (BETA)</string>
     <string name="upscale_beta_warning_message">Улучшение изображения находится в статусе бета-тестирования. Включение повышает нагрузку на GPU/CPU, расход батареи и потребление оперативной памяти, а на отдельных страницах или длинных вебтунах возможны замедления или визуальные артефакты. Функцию можно отключить в любой момент.</string>
     <string name="upscale_beta_warning_confirm">Включить</string>
-    <string name="upscale_settings_help">Изменения применяются к страницам в читалке автоматически. AI GPU (Vulkan) — нейросетевое 2× улучшение (W2xEX быстрые, Real-CUGAN Pro качественнее, но тяжелее); CPU Lanczos3/Catmull-Rom — быстрая чёткость без нейросети. Больший тайл GPU (256–384 px) ускоряет обработку; шумоподавление выполняется на CPU и замедляет загрузку.</string>
+    <string name="upscale_settings_help">Изменения применяются к страницам в читалке автоматически. AI GPU (Vulkan) — нейросетевое 2× улучшение: встроенные FP16 SPAN-модели (NomosUni, ModernSpanimation V1, HFA2k LUDVAE) дают оптимальный баланс качества и скорости, а AnimeJaNai, sudo UltraCompact, W2xEX, Real-CUGAN Pro и Real-ESRGAN доступны в разделе «Дозагрузка моделей». CPU Lanczos3/Catmull-Rom — быстрая чёткость без нейросети. Больший тайл GPU (256–384 px) ускоряет обработку; шумоподавление выполняется на CPU и замедляет загрузку.</string>
     <string name="upscale_badge_hd">Оригинал HD</string>
     <string name="whats_new_1_0_12">• Исправлено смещение верхней панели и обрезание карточек на экране миграции при переходе из Недавних на планшетах\n• Добавлено нативное улучшение изображений (CPU Lanczos3 / Catmull-Rom и GPU Vulkan FP16, BETA) в читалке со строгим гейтом только для производительных устройств и предупреждением перед включением\n• Встроены модели W2xEX (AnimeVideo Mini, Omni Mini, Omni Turbo) и Real-CUGAN Pro 2× (Denoise 3×), а также безопасная дозагрузка Real-CUGAN Pro Conservative, No-Denoise и Real-ESRGAN Anime v3 с проверкой SHA-256\n• Добавлены защита от перегрузки при быстром листании, маска ч/б скринтонов, шумоподавление, диагностический бейдж и быстрый переключатель в шторке фильтров читалки; убраны устаревшие метки BETA из настроек</string>
 </resources>

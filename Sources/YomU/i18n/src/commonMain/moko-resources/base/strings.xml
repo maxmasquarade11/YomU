@@ -1338,14 +1338,24 @@
     <string name="pref_image_enhancement_show_badge">Show diagnostic badge</string>
     <string name="pref_image_enhancement_show_badge_summary">Displays engine, timing, and output size in the corner of each page</string>
     <string name="upscale_badge_skipped">Skipped</string>
+    <string name="upscale_model_nomosuni_span_2x">NomosUni SPAN 2×</string>
+    <string name="upscale_model_nomosuni_span_2x_summary">Universal 2× SPAN model for JPEG manga and manhwa (default, ~810 KB, built-in FP16)</string>
+    <string name="upscale_model_modern_spanimation_v1_2x">ModernSpanimation V1 2×</string>
+    <string name="upscale_model_modern_spanimation_v1_2x_summary">Clean 2× SPAN model for color webtoons and digital art (~1.4 MB, built-in FP16)</string>
+    <string name="upscale_model_hfa2k_ludvae_span_2x">HFA2k LUDVAE SPAN 2×</string>
+    <string name="upscale_model_hfa2k_ludvae_span_2x_summary">Natural 2× SPAN restoration without oversharpening (~810 KB, built-in FP16)</string>
+    <string name="upscale_model_animejanai_v2_ultra_compact_2x">AnimeJaNai v2 UltraCompact 2×</string>
+    <string name="upscale_model_animejanai_v2_ultra_compact_2x_summary">Fast 2× Compact model for crisp lines and anime art (~1.2 MB, download)</string>
+    <string name="upscale_model_sudo_ultracompact_2x">sudo UltraCompact 2×</string>
+    <string name="upscale_model_sudo_ultracompact_2x_summary">Fast sharp 2× Compact model for webtoons (~1.2 MB, download)</string>
     <string name="upscale_model_w2xex_animevideo_mini">W2xEX AnimeVideo Mini v1.8</string>
-    <string name="upscale_model_w2xex_animevideo_mini_summary">Ultra-fast 2× model for long webtoons (~91 KB, built-in)</string>
+    <string name="upscale_model_w2xex_animevideo_mini_summary">Ultra-fast legacy 2× model for long webtoons (~91 KB, download)</string>
     <string name="upscale_model_w2xex_omni_mini">W2xEX Omni Mini v2</string>
-    <string name="upscale_model_w2xex_omni_mini_summary">Fast all-purpose 2× model (default, ~178 KB, built-in)</string>
+    <string name="upscale_model_w2xex_omni_mini_summary">Fast legacy all-purpose 2× model (~178 KB, download)</string>
     <string name="upscale_model_w2xex_omni_turbo">W2xEX Omni Turbo v1.5</string>
-    <string name="upscale_model_w2xex_omni_turbo_summary">Higher-detail 2× model (~599 KB, built-in)</string>
+    <string name="upscale_model_w2xex_omni_turbo_summary">Higher-detail legacy 2× model (~599 KB, download)</string>
     <string name="upscale_model_realcugan_pro_denoise3x">Real-CUGAN Pro 2× (Denoise 3×)</string>
-    <string name="upscale_model_realcugan_pro_denoise3x_summary">High-quality manga/manhwa model with strong JPEG cleanup (~2.5 MB, built-in)</string>
+    <string name="upscale_model_realcugan_pro_denoise3x_summary">Strong JPEG cleanup 2× model for heavily compressed scans (~2.5 MB, download)</string>
     <string name="upscale_model_realcugan_pro_conservative">Real-CUGAN Pro 2× (Conservative)</string>
     <string name="upscale_model_realcugan_pro_conservative_summary">Preserves fine lines and halftone texture (~2.5 MB, download)</string>
     <string name="upscale_model_realcugan_pro_no_denoise">Real-CUGAN Pro 2× (No Denoise)</string>
@@ -1362,7 +1372,7 @@
     <string name="upscale_beta_warning_title">Experimental feature (BETA)</string>
     <string name="upscale_beta_warning_message">Image enhancement is currently in beta. Enabling it increases GPU/CPU load, battery drain, and memory usage, and may slow down page loading or introduce visual artifacts on some manga or long webtoons. You can disable it at any time.</string>
     <string name="upscale_beta_warning_confirm">Enable</string>
-    <string name="upscale_settings_help">Changes apply automatically to pages in the reader. AI GPU (Vulkan) runs 2× neural upscaling (W2xEX is fast; Real-CUGAN Pro is higher quality but heavier); CPU Lanczos3/Catmull-Rom gives fast mathematical sharpening. Larger GPU tiles (256–384 px) are faster; denoise runs on CPU and adds load time.</string>
+    <string name="upscale_settings_help">Changes apply automatically to pages in the reader. AI GPU (Vulkan) runs 2× neural upscaling: built-in FP16 SPAN models (NomosUni, ModernSpanimation V1, HFA2k LUDVAE) balance quality and speed, while AnimeJaNai, sudo UltraCompact, W2xEX, Real-CUGAN Pro, and Real-ESRGAN are available under Manage downloadable models. CPU Lanczos3/Catmull-Rom gives fast mathematical sharpening. Larger GPU tiles (256–384 px) are faster; denoise runs on CPU and adds load time.</string>
     <string name="upscale_badge_hd">Original HD</string>
     <string name="whats_new_1_0_12">• Fixed tablet app bar offset and top card clipping when opening Migration from Recents\n• Added native CPU (Lanczos3 / Catmull-Rom) and Vulkan FP16 GPU image enhancement (BETA) in the reader with a strict high-performance device gate and an experimental-feature warning before enabling\n• Bundled W2xEX (AnimeVideo Mini, Omni Mini, Omni Turbo) and Real-CUGAN Pro 2× (Denoise 3×), plus SHA-256-verified on-demand downloads for Real-CUGAN Pro Conservative, No-Denoise, and Real-ESRGAN Anime v3\n• Added burst-scroll guard, grayscale screentone protection, optional guided denoise, diagnostic badge, and quick toggle inside the reader filter sheet; removed legacy BETA tags from existing settings</string>
 </resources>

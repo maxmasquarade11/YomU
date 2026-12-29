@@ -576,11 +576,11 @@ class SettingsReaderController : SettingsLegacyController() {
                 entriesRes = models.map { it.titleRes }.toTypedArray()
                 entryValues = models.map { it.id }
                 val currentId = readerPreferences.imageEnhancementAiModel().get()
-                val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
-                    it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
-                } ?: UpscaleModelCatalog.getOrDefault(UpscaleModelCatalog.DEFAULT_MODEL_ID)
-                if (active.id != currentId) {
-                    readerPreferences.imageEnhancementAiModel().set(active.id)
+                val activeId = UpscaleModelCatalog.resolveAvailableModelId(currentId) {
+                    UpscaleModelDownloader.isInstalled(ctx, it)
+                }
+                if (activeId != currentId) {
+                    readerPreferences.imageEnhancementAiModel().set(activeId)
                 }
                 setEntriesAndValues(entries, entryValues)
                 readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
@@ -605,11 +605,11 @@ class SettingsReaderController : SettingsLegacyController() {
                             it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
                         }
                         val currentId = readerPreferences.imageEnhancementAiModel().get()
-                        val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
-                            it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
-                        } ?: UpscaleModelCatalog.getOrDefault(UpscaleModelCatalog.DEFAULT_MODEL_ID)
-                        if (active.id != currentId) {
-                            readerPreferences.imageEnhancementAiModel().set(active.id)
+                        val activeId = UpscaleModelCatalog.resolveAvailableModelId(currentId) {
+                            UpscaleModelDownloader.isInstalled(ctx, it)
+                        }
+                        if (activeId != currentId) {
+                            readerPreferences.imageEnhancementAiModel().set(activeId)
                         }
                         aiModelPref.setEntriesAndValues(
                             models.map { ctx.getString(it.titleRes) },

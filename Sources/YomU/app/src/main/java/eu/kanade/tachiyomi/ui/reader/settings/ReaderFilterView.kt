@@ -175,9 +175,15 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
             }
             availableModels = models
             binding.upscaleModelSpinner.setEntries(models.map { context.getString(it.titleRes) })
-            val modelId = readerPrefs.imageEnhancementAiModel().get()
+            val currentId = readerPrefs.imageEnhancementAiModel().get()
+            val activeId = UpscaleModelCatalog.resolveAvailableModelId(currentId) {
+                UpscaleModelDownloader.isInstalled(context, it)
+            }
+            if (activeId != currentId) {
+                readerPrefs.imageEnhancementAiModel().set(activeId)
+            }
             binding.upscaleModelSpinner.setSelection(
-                models.indexOfFirst { it.id == modelId }.coerceAtLeast(0),
+                models.indexOfFirst { it.id == activeId }.coerceAtLeast(0),
             )
             binding.upscaleModelSpinner.isVisible =
                 readerPrefs.imageEnhancementMode().get() == ImageEnhancementMode.AI_GPU && eligibility.gpuAiAvailable
