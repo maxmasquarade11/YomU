@@ -50,6 +50,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     var imageLayout: FrameLayout? = null
     private var tabsFrameLayout: FrameLayout? = null
     var mainActivity: MainActivity? = null
+    private var isSubclassInitialized = false
     private var isExtraSmall = false
     val useLargeToolbar: Boolean
         get() = preferences.useLargeToolbar().get() && !isExtraSmall
@@ -205,7 +206,15 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         mainToolbar?.title = title
     }
 
+    init {
+        isSubclassInitialized = true
+    }
+
     override fun setTranslationY(translationY: Float) {
+        if (!isSubclassInitialized) {
+            super.setTranslationY(translationY)
+            return
+        }
         if (lockYPos) return
         val realHeight = (preLayoutHeightWhileSearching + paddingTop).toFloat()
         val newY = computeClampedTranslationY(
