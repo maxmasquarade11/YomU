@@ -230,7 +230,7 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      */
     private fun onPageSelected(page: ReaderPage, allowPreload: Boolean) {
         eu.kanade.tachiyomi.util.upscale.EnhanceBurst.onTurn()
-        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.setVisiblePage(page.index)
+        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.setVisiblePage(page.index, windowRadius = 2)
         val pages = page.chapter.pages ?: return
         Logger.d { "onPageSelected: ${page.number}/${pages.size}" }
         activity.onPageSelected(page, false)

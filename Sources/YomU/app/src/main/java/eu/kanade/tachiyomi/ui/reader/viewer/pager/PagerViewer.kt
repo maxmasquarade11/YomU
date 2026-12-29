@@ -252,7 +252,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
      */
     private fun onReaderPageSelected(page: ReaderPage, allowPreload: Boolean, hasExtraPage: Boolean, forward: Boolean?) {
         eu.kanade.tachiyomi.util.upscale.EnhanceBurst.onTurn()
-        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.setVisiblePage(page.index)
+        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.setVisiblePage(page.index, windowRadius = 1)
         activity.onPageSelected(page, hasExtraPage)
 
         // Notify holder of page change

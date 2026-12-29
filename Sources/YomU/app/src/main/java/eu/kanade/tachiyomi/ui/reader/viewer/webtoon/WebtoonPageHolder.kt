@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
+import eu.kanade.tachiyomi.util.upscale.EnhanceTimings
 import eu.kanade.tachiyomi.util.upscale.PageImageEnhancer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -121,12 +122,22 @@ class WebtoonPageHolder(
      * requiring a new bind (RecyclerView reattaches cached holders without rebinding them).
      */
     fun restoreImageIfNeeded() {
-        if (!imageReleased) return
         val currentPage = page ?: return
-        Logger.d { "WebtoonPageHolder restore page=${currentPage.index}" }
-        imageReleased = false
-        loadJob?.cancel()
-        loadJob = scope.launch { loadPageAndProcessStatus() }
+        if (imageReleased) {
+            Logger.d { "WebtoonPageHolder restore page=${currentPage.index}" }
+            imageReleased = false
+            loadJob?.cancel()
+            loadJob = scope.launch { loadPageAndProcessStatus() }
+            return
+        }
+        if (EnhanceTimings.hasInterrupted(currentPage.index) &&
+            PageImageEnhancer.isActive(context, readerPreferences) &&
+            EnhanceTimings.consumeInterrupted(currentPage.index)
+        ) {
+            Logger.d { "WebtoonPageHolder re-enhance interrupted page=${currentPage.index}" }
+            loadJob?.cancel()
+            loadJob = scope.launch { loadPageAndProcessStatus() }
+        }
     }
 
     private fun refreshLayoutParams() {

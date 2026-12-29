@@ -200,7 +200,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
             EnhanceTimings.Status.ENHANCED ->
                 "${entry.engineLabel} · ${entry.inferenceMs} ms · ${entry.outWidth}×${entry.outHeight}"
             EnhanceTimings.Status.SKIPPED ->
-                context.getString(MR.strings.upscale_badge_skipped)
+                if (entry.engineLabel == "hd") {
+                    context.getString(MR.strings.upscale_badge_hd)
+                } else {
+                    context.getString(MR.strings.upscale_badge_skipped)
+                }
             EnhanceTimings.Status.INTERRUPTED -> return
         }
         val badge = enhanceStatusView ?: TextView(context).apply {

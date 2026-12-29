@@ -58,4 +58,16 @@ class EnhanceBurstTest {
         nowMs += EnhanceBurst.RESUME_WINDOW_MS
         assertFalse(EnhanceBurst.shouldResumeAfterIdle())
     }
+
+    @Test
+    fun `isWithinVisibleWindow allows neighbors within radius and rejects distant pages`() {
+        assertTrue(NativeUpscaler.isWithinVisibleWindow(pageIndex = 5, visibleIndex = 5, radius = 1))
+        assertTrue(NativeUpscaler.isWithinVisibleWindow(pageIndex = 6, visibleIndex = 5, radius = 1))
+        assertTrue(NativeUpscaler.isWithinVisibleWindow(pageIndex = 4, visibleIndex = 5, radius = 1))
+        assertFalse(NativeUpscaler.isWithinVisibleWindow(pageIndex = 7, visibleIndex = 5, radius = 1))
+        assertTrue(NativeUpscaler.isWithinVisibleWindow(pageIndex = 7, visibleIndex = 5, radius = 2))
+        assertFalse(NativeUpscaler.isWithinVisibleWindow(pageIndex = 8, visibleIndex = 5, radius = 2))
+        assertTrue(NativeUpscaler.isWithinVisibleWindow(pageIndex = 20, visibleIndex = -1, radius = 1))
+        assertTrue(NativeUpscaler.isWithinVisibleWindow(pageIndex = -1, visibleIndex = 5, radius = 1))
+    }
 }

@@ -46,11 +46,24 @@ object NativeUpscaler {
     private var loadedConfig: LoadedConfig? = null
 
     @Volatile
-    private var currentTileSize: Int = 192
+    private var currentTileSize: Int = 256
 
     @Volatile
     var visiblePageIndex: Int = -1
         private set
+
+    @Volatile
+    var visibleWindowRadius: Int = 1
+        private set
+
+    internal fun isWithinVisibleWindow(
+        pageIndex: Int,
+        visibleIndex: Int = visiblePageIndex,
+        radius: Int = visibleWindowRadius,
+    ): Boolean {
+        if (visibleIndex < 0 || pageIndex < 0) return true
+        return kotlin.math.abs(pageIndex - visibleIndex) <= radius
+    }
 
     private val releaseExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "yomu-upscale-release").apply { isDaemon = true }
@@ -85,13 +98,19 @@ object NativeUpscaler {
         }
     }
 
-    fun setVisiblePage(pageIndex: Int) {
+    fun setVisiblePage(pageIndex: Int, windowRadius: Int = 1) {
+        val clampedRadius = windowRadius.coerceIn(0, 3)
         visiblePageIndex = pageIndex
+        visibleWindowRadius = clampedRadius
         if (!libraryLoaded) return
         try {
-            nativeRequestAbort(pageIndex)
+            if (pageIndex < 0) {
+                nativeRequestAbortOutside(-1, -1)
+            } else {
+                nativeRequestAbortOutside(pageIndex - clampedRadius, pageIndex + clampedRadius)
+            }
         } catch (e: Throwable) {
-            Logger.w(e) { "$TAG: nativeRequestAbort failed" }
+            Logger.w(e) { "$TAG: nativeRequestAbortOutside failed" }
         }
     }
 
@@ -109,20 +128,30 @@ object NativeUpscaler {
         if (!ensureLibraryLoaded()) {
             return ProcessResult.Failed
         }
+        if (!isWithinVisibleWindow(pageIndex)) {
+            return ProcessResult.Aborted
+        }
+        if (visiblePageIndex >= 0 && pageIndex == visiblePageIndex) {
+            try {
+                nativePreemptNonVisible(pageIndex)
+            } catch (e: Throwable) {
+                Logger.w(e) { "$TAG: nativePreemptNonVisible failed" }
+            }
+        }
         val clampedTile = tileSize.coerceIn(64, 512)
         val resolved = resolveModelFiles(context, spec) ?: return ProcessResult.Failed
         val (effectiveSpec, paramFile, binFile) = resolved
 
         inferenceLock.lock()
         try {
-            if (visiblePageIndex >= 0 && pageIndex >= 0 && pageIndex != visiblePageIndex) {
+            if (!isWithinVisibleWindow(pageIndex)) {
                 return ProcessResult.Aborted
             }
             if (!ensureInitializedLocked(effectiveSpec, paramFile, binFile, clampedTile, grayscaleCheck)) {
                 return ProcessResult.Failed
             }
             nativeClearAbort()
-            val out = nativeProcess(input, pageIndex)
+            val out = nativeProcess(input, pageIndex, input.hasAlpha())
             if (out != null) {
                 return ProcessResult.Success(out, nativeGetLastInferenceMs().coerceAtLeast(0L))
             }
@@ -145,7 +174,7 @@ object NativeUpscaler {
     fun release() {
         if (!libraryLoaded) return
         try {
-            nativeRequestAbort(-1)
+            nativeRequestAbortOutside(-1, -1)
         } catch (_: Throwable) {
             // Best-effort abort signal before locking for release.
         }
@@ -163,7 +192,7 @@ object NativeUpscaler {
     fun releaseAsync() {
         if (!libraryLoaded) return
         try {
-            nativeRequestAbort(-1)
+            nativeRequestAbortOutside(-1, -1)
         } catch (_: Throwable) {
             // Best-effort abort signal before queueing background release.
         }
@@ -298,9 +327,11 @@ object NativeUpscaler {
 
     private external fun nativeUpdateTileSize(tileSize: Int)
 
-    private external fun nativeProcess(input: Bitmap, pageId: Int): Bitmap?
+    private external fun nativeProcess(input: Bitmap, pageId: Int, bitmapHasAlpha: Boolean): Bitmap?
 
-    private external fun nativeRequestAbort(keepPageId: Int)
+    private external fun nativeRequestAbortOutside(minPageId: Int, maxPageId: Int)
+
+    private external fun nativePreemptNonVisible(priorityPageId: Int)
 
     private external fun nativeClearAbort()
 

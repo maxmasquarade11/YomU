@@ -88,6 +88,12 @@ object PageImageEnhancer {
             EnhanceTimings.markInterrupted(pageIndex)
             return input
         }
+        if (mode == ImageEnhancementMode.AI_GPU && displayWidth > 0 &&
+            input.width >= (displayWidth * 1.5f).roundToInt()
+        ) {
+            EnhanceTimings.markSkipped(pageIndex, "hd")
+            return input
+        }
 
         val scale = when (mode) {
             ImageEnhancementMode.OFF -> return input
@@ -174,35 +180,6 @@ object PageImageEnhancer {
                             working = result.bitmap
                             ownsWorking = true
                             totalMs += result.inferenceMs
-
-                            // Apply anti-moire Gaussian downscale if AI 2x output exceeds viewport significantly.
-                            if (displayWidth > 0 && displayHeight > 0 && ensureLibraryLoaded()) {
-                                val maxAllowedW = (displayWidth / AREA_DOWNSCALE_TRIGGER).roundToInt()
-                                val maxAllowedH = (displayHeight / AREA_DOWNSCALE_TRIGGER).roundToInt()
-                                if (working.width > maxAllowedW && working.height > maxAllowedH) {
-                                    val ratio = maxOf(
-                                        displayWidth.toFloat() / working.width.toFloat(),
-                                        displayHeight.toFloat() / working.height.toFloat(),
-                                    ).coerceAtMost(1.0f)
-                                    val targetW = (working.width * ratio).roundToInt().coerceAtLeast(1)
-                                    val targetH = (working.height * ratio).roundToInt().coerceAtLeast(1)
-                                    if (targetW < working.width || targetH < working.height) {
-                                        var downscaled: Bitmap = working
-                                        totalMs += measureTimeMillis {
-                                            downscaled = nativeAreaDownscaleTo(
-                                                working,
-                                                targetW,
-                                                targetH,
-                                                AREA_DOWNSCALE_STRENGTH,
-                                            )
-                                        }
-                                        if (downscaled !== working) {
-                                            if (!working.isRecycled) working.recycle()
-                                            working = downscaled
-                                        }
-                                    }
-                                }
-                            }
                             EnhanceTimings.recordEnhanced(pageIndex, "GPU", totalMs, working.width, working.height)
                             return working
                         }
