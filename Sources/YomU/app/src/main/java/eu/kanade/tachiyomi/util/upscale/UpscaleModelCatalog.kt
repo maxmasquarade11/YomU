@@ -10,6 +10,11 @@ data class UpscaleModelFileSpec(
     val sizeBytes: Long,
 )
 
+enum class ChannelOrder {
+    BGR,
+    RGB,
+}
+
 data class UpscaleModelSpec(
     val id: String,
     val titleRes: StringResource,
@@ -18,6 +23,7 @@ data class UpscaleModelSpec(
     val prepadding: Int,
     val bundled: Boolean,
     val approxSizeBytes: Long,
+    val channelOrder: ChannelOrder = ChannelOrder.BGR,
     val paramFile: UpscaleModelFileSpec? = null,
     val binFile: UpscaleModelFileSpec? = null,
 )

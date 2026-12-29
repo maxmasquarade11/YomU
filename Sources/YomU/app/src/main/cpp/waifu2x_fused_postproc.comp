@@ -35,6 +35,7 @@ layout(push_constant) uniform parameter {
     int alphah;
     int has_alpha;
     int grayscale;
+    int is_rgb;
 } p;
 
 void main() {
@@ -44,10 +45,12 @@ void main() {
 
     int sx = gx + p.src_offset_x;
     int sy = gy + p.src_offset_y;
+    int c_r = (p.is_rgb != 0) ? 0 : (p.cstep * 2);
+    int c_b = (p.is_rgb != 0) ? (p.cstep * 2) : 0;
     vec3 rgb = vec3(
-        float(bottom_blob_data[p.cstep * 2 + sy * p.w + sx]),
+        float(bottom_blob_data[c_r + sy * p.w + sx]),
         float(bottom_blob_data[p.cstep + sy * p.w + sx]),
-        float(bottom_blob_data[sy * p.w + sx])
+        float(bottom_blob_data[c_b + sy * p.w + sx])
     );
     if (p.grayscale != 0) {
         rgb = vec3((rgb.r + rgb.g + rgb.b) / 3.0);

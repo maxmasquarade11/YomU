@@ -32,6 +32,7 @@ public:
   int scale = 2;
   int tilesize = 192;
   int prepadding = 18;
+  bool is_rgb = false;
   std::atomic<int> *progress_ptr = nullptr;
   std::atomic<bool> *should_abort_ptr = nullptr;
   bool disable_grayscale_check = false;

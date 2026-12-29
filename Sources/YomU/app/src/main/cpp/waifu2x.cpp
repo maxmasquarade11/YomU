@@ -239,6 +239,22 @@ int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
     return -1;
   }
 
+  if (net.input_indexes().empty() || net.output_indexes().empty()) {
+    LOGE("Model has no inputs or outputs: %s", parampath.c_str());
+    return -1;
+  }
+  const int in_idx = net.input_indexes()[0];
+  const int out_idx = net.output_indexes()[0];
+  const auto &blobs = net.blobs();
+  const char *in_name = (in_idx >= 0 && in_idx < static_cast<int>(blobs.size()))
+                            ? blobs[in_idx].name.c_str()
+                            : "?";
+  const char *out_name = (out_idx >= 0 && out_idx < static_cast<int>(blobs.size()))
+                             ? blobs[out_idx].name.c_str()
+                             : "?";
+  LOGD("Model IO resolved: input=[%d]%s output=[%d]%s is_rgb=%d",
+       in_idx, in_name, out_idx, out_name, is_rgb ? 1 : 0);
+
   if (gpu_pipeline_available) {
     const bool fp16_shader = precision_mode == 0;
     const uint32_t *preproc_spirv = fp16_shader
@@ -410,7 +426,7 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
   if (net.input_indexes().empty() || net.output_indexes().empty())
     return -1;
   const int input_index = net.input_indexes()[0];
-  const int output_index = net.output_indexes().back();
+  const int output_index = net.output_indexes()[0];
 
   for (int yi = 0; yi < ytiles; yi++) {
     for (int xi = 0; xi < xtiles; xi++) {
@@ -428,7 +444,7 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
         std::vector<ncnn::VkMat> bindings(2);
         bindings[0] = input_gpu;
         bindings[1] = input_tile_gpu;
-        std::vector<ncnn::vk_constant_type> constants(13);
+        std::vector<ncnn::vk_constant_type> constants(14);
         constants[0].i = input_gpu.w;
         constants[1].i = input_gpu.h;
         constants[2].i = input_gpu.cstep;
@@ -442,6 +458,7 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
         constants[10].i = 4;
         constants[11].i = 0;
         constants[12].i = 0;
+        constants[13].i = is_rgb ? 1 : 0;
         ncnn::VkMat dispatcher;
         dispatcher.w = input_tile_gpu.w;
         dispatcher.h = input_tile_gpu.h;
@@ -511,7 +528,7 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
         bindings[0] = output_tile_gpu;
         bindings[1] = output_gpu;
         bindings[2] = input_gpu;
-        std::vector<ncnn::vk_constant_type> constants(16);
+        std::vector<ncnn::vk_constant_type> constants(17);
         constants[0].i = output_tile_gpu.w;
         constants[1].i = output_tile_gpu.h;
         constants[2].i = output_tile_gpu.cstep;
@@ -528,6 +545,7 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
         constants[13].i = input_gpu.h;
         constants[14].i = input_has_alpha ? 1 : 0;
         constants[15].i = is_grayscale ? 1 : 0;
+        constants[16].i = is_rgb ? 1 : 0;
         ncnn::VkMat dispatcher;
         dispatcher.w = copy_w;
         dispatcher.h = copy_h;
@@ -629,9 +647,9 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
   const float *in_g = work_img.channel(1);
   const float *in_b = work_img.channel(2);
 
-  float *out_b = rgb_normalized.channel(0); // B goes to channel 0
-  float *out_g = rgb_normalized.channel(1); // G stays at channel 1
-  float *out_r = rgb_normalized.channel(2); // R goes to channel 2
+  float *out_c0 = rgb_normalized.channel(0);
+  float *out_c1 = rgb_normalized.channel(1);
+  float *out_c2 = rgb_normalized.channel(2);
 
   const float norm = 1.0f / 255.0f;
 
@@ -640,6 +658,7 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
   int color_pixel_count = 0;
   int color_threshold_count = w * h / 200; // 0.5%
   const bool detect_grayscale = !disable_grayscale_check;
+  const bool rgb_order = is_rgb;
 
   for (int i = 0; i < w * h; i++) {
     // Detect if pixel has significant color
@@ -649,9 +668,15 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
       color_pixel_count++;
     }
 
-    out_b[i] = in_b[i] * norm;
-    out_g[i] = in_g[i] * norm;
-    out_r[i] = in_r[i] * norm;
+    if (rgb_order) {
+      out_c0[i] = in_r[i] * norm;
+      out_c1[i] = in_g[i] * norm;
+      out_c2[i] = in_b[i] * norm;
+    } else {
+      out_c0[i] = in_b[i] * norm;
+      out_c1[i] = in_g[i] * norm;
+      out_c2[i] = in_r[i] * norm;
+    }
   }
 
   if (!detect_grayscale || color_pixel_count > color_threshold_count) {
@@ -736,8 +761,7 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
           return -1;
         }
         ex.input(net.input_indexes()[0], in_tile);
-        ex.extract(net.output_indexes()[net.output_indexes().size() - 1],
-                   out_tile);
+        ex.extract(net.output_indexes()[0], out_tile);
       }
 
       if (out_tile.empty() || out_tile.c < 3) {
@@ -799,9 +823,9 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
           src_offset_y = 0;
         }
 
-        const float *tile_b = out_tile_captured.channel(0);
+        const float *tile_r = out_tile_captured.channel(rgb_order ? 0 : 2);
         const float *tile_g = out_tile_captured.channel(1);
-        const float *tile_r = out_tile_captured.channel(2);
+        const float *tile_b = out_tile_captured.channel(rgb_order ? 2 : 0);
 
         // Iterate over valid output rows for this tile
         for (int i = 0; i < out_h_tile; i++) {

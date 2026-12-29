@@ -109,7 +109,8 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeInit(
     JNIEnv *env, jobject /*thiz*/,
     jstring param_path, jstring model_path,
-    jint scale, jint prepadding, jint tile_size, jboolean grayscale_check) {
+    jint scale, jint prepadding, jint tile_size,
+    jboolean grayscale_check, jboolean is_rgb) {
   const std::string param = jstringToStdString(env, param_path);
   const std::string model = jstringToStdString(env, model_path);
   if (param.empty() || model.empty()) {
@@ -143,6 +144,7 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeInit(
   engine->scale = static_cast<int>(scale);
   engine->prepadding = std::clamp(static_cast<int>(prepadding), 0, 48);
   engine->tilesize = std::clamp(static_cast<int>(tile_size), 64, 512);
+  engine->is_rgb = (is_rgb == JNI_TRUE);
   engine->disable_grayscale_check = grayscale_check != JNI_TRUE;
   engine->progress_ptr = &g_progress;
   engine->should_abort_ptr = &g_abort_requested;
@@ -154,9 +156,10 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeInit(
   }
 
   g_engine = engine;
-  YOMU_LOGI(TAG, "nativeInit ok: scale=%d pad=%d tile=%d gray=%d",
+  YOMU_LOGI(TAG, "nativeInit ok: scale=%d pad=%d tile=%d gray=%d rgb=%d",
             engine->scale, engine->prepadding, engine->tilesize,
-            engine->disable_grayscale_check ? 0 : 1);
+            engine->disable_grayscale_check ? 0 : 1,
+            engine->is_rgb ? 1 : 0);
   return JNI_TRUE;
 }
 

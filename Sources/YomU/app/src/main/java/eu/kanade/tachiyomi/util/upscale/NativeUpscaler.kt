@@ -13,10 +13,14 @@ object NativeUpscaler {
 
     private const val TAG = "NativeUpscaler"
     private const val BUNDLED_ASSETS_DIR = "upscale-models"
-    private const val CACHE_VERSION_DIR = "upscale-models/v1"
+    private const val LEGACY_CACHE_DIR = "upscale-models/v1"
+    private const val CACHE_VERSION_DIR = "upscale-models/v2"
     private const val PARAM_FILE_NAME = "model.param"
     private const val BIN_FILE_NAME = "model.bin"
     private const val TMP_SUFFIX = ".tmp"
+
+    @Volatile
+    private var legacyCacheCleaned = false
 
     sealed interface ProcessResult {
         data class Success(val bitmap: Bitmap, val inferenceMs: Long) : ProcessResult
@@ -31,6 +35,7 @@ object NativeUpscaler {
         val scale: Int,
         val prepadding: Int,
         val grayscaleCheck: Boolean,
+        val channelOrder: ChannelOrder,
     )
 
     private val libraryLock = Any()
@@ -213,6 +218,7 @@ object NativeUpscaler {
             scale = spec.scale,
             prepadding = spec.prepadding,
             grayscaleCheck = grayscaleCheck,
+            channelOrder = spec.channelOrder,
         )
         if (loadedConfig == desired) {
             if (currentTileSize != tileSize) {
@@ -228,6 +234,7 @@ object NativeUpscaler {
             prepadding = desired.prepadding,
             tileSize = tileSize,
             grayscaleCheck = desired.grayscaleCheck,
+            isRgb = desired.channelOrder == ChannelOrder.RGB,
         )
         if (ok) {
             loadedConfig = desired
@@ -260,7 +267,26 @@ object NativeUpscaler {
         return ResolvedModel(fallback, fallbackFiles.first, fallbackFiles.second)
     }
 
+    fun cleanupLegacyCacheOnce(context: Context) {
+        if (legacyCacheCleaned) return
+        legacyCacheCleaned = true
+        try {
+            val cacheRoot = context.cacheDir.canonicalFile
+            val legacyDir = File(cacheRoot, LEGACY_CACHE_DIR).canonicalFile
+            if (legacyDir.toPath().startsWith(cacheRoot.toPath()) &&
+                legacyDir != cacheRoot &&
+                legacyDir.exists()
+            ) {
+                val deleted = legacyDir.deleteRecursively()
+                Logger.i { "$TAG: cleaned legacy model cache $legacyDir (deleted=$deleted)" }
+            }
+        } catch (e: Throwable) {
+            Logger.w(e) { "$TAG: failed to clean legacy model cache" }
+        }
+    }
+
     private fun extractBundledModel(context: Context, modelId: String): Pair<File, File>? {
+        cleanupLegacyCacheOnce(context)
         val lock = modelExtractLocks.computeIfAbsent(modelId) { Any() }
         synchronized(lock) {
             val dir = File(context.cacheDir, "$CACHE_VERSION_DIR/$modelId")
@@ -323,6 +349,7 @@ object NativeUpscaler {
         prepadding: Int,
         tileSize: Int,
         grayscaleCheck: Boolean,
+        isRgb: Boolean,
     ): Boolean
 
     private external fun nativeUpdateTileSize(tileSize: Int)
