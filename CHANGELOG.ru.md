@@ -2,7 +2,7 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
-## 1.0.11 (в разработке)
+## 1.0.11 — 2026-12-29
 
 ### Добавлено
 - Переключатель **Стиль интерфейса** (**Стоковый** / **Минимализм** / **Без обводки**) в разделе **Оформление → Тема приложения**, независимый от цветовой палитры и режима Светлая/Тёмная/AMOLED: **Минимализм** включает строгие углы, плоские поверхности, тонкие рамки, компактную нижнюю навигацию, острые `Shapes` и `MotionScheme.standard()` в Compose; **Без обводки** убирает рамки и обводки на карточках, поиске, вкладках, обложках, бейджах, шторках, кнопках, чипах, фильтрах и Compose-карточках с единым фоном темы и лёгким акцентным оттенком для пилюль и плашек (EN/RU/UK).
@@ -22,6 +22,13 @@ English version: [CHANGELOG.md](CHANGELOG.md)
 - Закэшированы цвета, ID флагов, сигнатура бейджа и экземпляры `MaterialShapeDrawable` в `LibraryBadge`, значения `startReadingButtonLeft` и `playLayout`; добавлены проверки перед изменением отступов в `LibraryHeaderHolder`, общий `RecycledViewPool` и предвыборка в `GlobalSearchHolder`, вызов `extensionIntentForText` через `produceState(Dispatchers.IO)` в `WebViewScreenContent` и мемоизация настроек/карт в `SettingsDataScreen`.
 - Ограничено декодирование иконок ярлыков размером `iconMaxWidth/Height` (`>= 192 px`); в `ChapterCache` использован `diskCache.size()` и убран лишний `diskCache.flush()` перед `commit()`; в `CoverCache` задействованы `HashSet` и один проход `listFiles()`; в `MangaCoverMetadata` добавлены флаг изменений `dirty` и `androidx.collection.LruCache(256)`.
 - Оптимизированы представления, запросы и индексы SQLite в миграции `31.sqm` (`library_view`, `scanlators_view`, `history`, `chapters_date_fetch_index`, `mangas_source_index`, частичный `mangas_filtered_scanlators_index`).
+- Устранены задержки при переключении между Библиотекой, Недавними и Поисковиком: в Недавних добавлены кэш первых страниц вкладок с фоновой проверкой актуальности по БД, `queueState.drop(1)`, ленивое создание `DownloadBottomSheet`, кэширование `parseAltSourceHints` и отключение построчного `LayoutTransition`; в Библиотеке переведены на ленивую инициализацию теги `FilterBottomSheet` и добавлено кэширование карточки продолжения чтения с проверкой диффа снимков; в Поисковике загрузка `SourcePresenter.getEnabledSources()` вынесена с главного потока, добавлены ленивая инициализация `ExtensionBottomSheet` и кэширование иконок расширений; в `MainActivity` убрана лишняя анимация прозрачности нижней навигации и закэшированы бейджи обновлений; `LibraryUpdateJob.isRunningFlow` переведён на `Dispatchers.IO`.
+
+### Артефакты и проверка
+- `versionCode`: `12` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.11-arm64-v8a.apk`: `23 226 729` байт · SHA-256: `9cb1603d6925847d7ab18ed8741461665c0f0c2a7dc09458aa230c56cfdef233`
+- `YomU-1.0.11-universal.apk`: `65 763 949` байт · SHA-256: `2316fb68d623007f9789529a16f00b4c83159eca4cda531183ec2b1b93a196b2`
+- SHA-256 сертификата подписи V2: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.10 — 2026-12-27
 

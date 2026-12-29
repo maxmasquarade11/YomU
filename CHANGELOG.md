@@ -2,7 +2,7 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
-## 1.0.11 (Unreleased)
+## 1.0.11 — 2026-12-29
 
 ### Added
 - Selectable **Interface style** (**Stock** / **Minimal** / **Borderless**) under **Appearance → App theme**, orthogonal to color palettes and Light/Dark/AMOLED mode: **Minimal** uses crisp corners, flat surfaces, hairline borders, compact bottom navigation, sharp Compose `Shapes`, and `MotionScheme.standard()`; **Borderless** removes borders and strokes across cards, search bar, tabs, covers, badges, bottom sheets, buttons, chips, filters, and Compose cards with seamless surfaces matching the theme background and subtle accent-tinted pills (EN/RU/UK).
@@ -22,6 +22,13 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 - Cached colors, flag IDs, badge signatures, and `MaterialShapeDrawable` instances in `LibraryBadge`; cached `startReadingButtonLeft` and `playLayout`; guarded layout/padding updates in `LibraryHeaderHolder`; added shared `RecycledViewPool` + prefetch in `GlobalSearchHolder`; offloaded `extensionIntentForText` in `WebViewScreenContent`; memoized prefs/maps in `SettingsDataScreen`.
 - Capped shortcut cover decoding to `iconMaxWidth/Height` (`>= 192 px`); switched `ChapterCache.realSize` to `diskCache.size()` and removed redundant `diskCache.flush()` before `commit()`; switched `CoverCache.deleteOldCovers()` to `HashSet` and single-pass `listFiles()` in `deleteCachedCovers()`; added a dirty flag and `androidx.collection.LruCache(256)` to `MangaCoverMetadata`.
 - Optimized SQLite views, queries, and indexes via migration `31.sqm` (`library_view`, `scanlators_view`, `history`, `chapters_date_fetch_index`, `mangas_source_index`, partial `mangas_filtered_scanlators_index`).
+- Eliminated freezes when switching between Library, Recents, and Browse: added persistent tab first-page caching with background DB freshness checks, `queueState.drop(1)`, lazy `DownloadBottomSheet`, memoized `parseAltSourceHints`, and removed per-row `LayoutTransition` in Recents; made `FilterBottomSheet` tag inflation lazy with continue-reading/snapshot diff guards in Library; moved `SourcePresenter.getEnabledSources()` off the main thread with lazy `ExtensionBottomSheet` initialization and cached extension icons in Browse; skipped redundant bottom-nav alpha animations and cached overflow update badges in `MainActivity`; and moved `LibraryUpdateJob.isRunningFlow` onto `Dispatchers.IO`.
+
+### Artifacts & Verification
+- `versionCode`: `12` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.11-arm64-v8a.apk`: `23226729` bytes · SHA-256: `9cb1603d6925847d7ab18ed8741461665c0f0c2a7dc09458aa230c56cfdef233`
+- `YomU-1.0.11-universal.apk`: `65763949` bytes · SHA-256: `2316fb68d623007f9789529a16f00b4c83159eca4cda531183ec2b1b93a196b2`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.10 — 2026-12-27
 

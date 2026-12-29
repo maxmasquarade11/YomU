@@ -38,7 +38,7 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 | **Library** | Grid/list views, categories and hidden categories, redesigned manga header, continue reading card, configurable quick-read button side, customizable update intervals (`1–168 h`), optional extra-source update checks. |
 | **Recents & Updates** | Two-tab History/Updates switcher, expandable sub-chapters, swipe actions, last-updated timestamp. |
 | **Sources & Extensions** | Compact 2/3-column tile grid with long-press menu, better-source suggestions, saved search chips, `index.pb` and JSON repos, one-tap Keiyoushi preset, copy/paste, confirmation for `tachiyomi://add-repo` links. |
-| **Themes & Display** | Material 3 Expressive and MaterialKolor across light, dark, AMOLED, and colored palettes, plus display refresh rate control (`System`, `60 Hz`, `120 Hz`). |
+| **Themes & Display** | Material 3 Expressive and MaterialKolor across light, dark, AMOLED, and colored palettes, selectable interface styles (`Stock`, `Minimal`, `Borderless`), plus display refresh rate control (`System`, `60 Hz`, `120 Hz`). |
 | **Statistics** | Bento grid layout with key reading metrics and breakdown cards. |
 | **Updates** | Silent background/launch GitHub Releases checks, one-time update prompts, ask-before-downloading mode, ABI-aware APK selection, and SHA-256 verification. |
 
@@ -75,17 +75,17 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 
 ## Download
 
-Latest release: **YomU 1.0.10** (`2026-12-27`, `versionCode 11`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
+Latest release: **YomU 1.0.11** (`2026-12-29`, `versionCode 12`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
 
 | File | Size | SHA-256 | Notes |
 |---|---|---|---|
-| `YomU-1.0.10-arm64-v8a.apk` | `26,108,332` bytes | `4bf3d7d107044fda8a4657b189a41c66ba952d46133fdcd634b00ec5360b7ab9` | Recommended for modern 64-bit ARM devices |
-| `YomU-1.0.10-universal.apk` | `68,645,552` bytes | `377b4f20e1765a4d7c4234a09601f5ef99ed8fc549d49dcc2845543511f3d017` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
+| `YomU-1.0.11-arm64-v8a.apk` | `23,226,729` bytes | `9cb1603d6925847d7ab18ed8741461665c0f0c2a7dc09458aa230c56cfdef233` | Recommended for modern 64-bit ARM devices |
+| `YomU-1.0.11-universal.apk` | `65,763,949` bytes | `2316fb68d623007f9789529a16f00b4c83159eca4cda531183ec2b1b93a196b2` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
 
 Verify downloads against `SHA256SUMS.txt` attached to the release and the signing certificate documented in [SECURITY.md](SECURITY.md) (V2 SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`).
 
 ```bash
-adb install -r YomU-1.0.10-universal.apk
+adb install -r YomU-1.0.11-universal.apk
 ```
 
 Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.md)
@@ -130,11 +130,11 @@ Official releases use package ID `app.yomu` and are signed with a single certifi
 | Package | `app.yomu` |
 | Minimum Android | 8.0 (API 26) |
 | Compile SDK | 37.2 |
-| Kotlin / Gradle / AGP | 2.4.21 / 9.9.3 / 9.5.3 |
+| Kotlin / Gradle / AGP | 2.4.21 / 9.9.4 / 9.5.3 |
 | UI | Jetpack Compose (`Material 3 Expressive`, `MaterialKolor 6.1.0`), XML Views |
 | Images | Coil 3 (`coil-compose`) |
 | DI | Koin 4.2.2 |
-| Key AndroidX | `appcompat 1.8.0`, `constraintlayout 2.2.1`, `recyclerview 1.4.0`, `swiperefreshlayout 1.2.0`, `browser 1.10.0`, `window 1.5.1` |
+| Key AndroidX | `appcompat 1.8.0`, `constraintlayout 2.2.2`, `recyclerview 1.4.0`, `swiperefreshlayout 1.2.0`, `browser 1.10.0`, `window 1.5.1` |
 
 </details>
 
