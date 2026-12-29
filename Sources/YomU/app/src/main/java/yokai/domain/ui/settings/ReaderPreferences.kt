@@ -62,7 +62,7 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
 
     fun imageEnhancementAiModel() = preferenceStore.getString("pref_image_enhancement_ai_model", "w2xex-omni-mini-v2")
 
-    fun imageEnhancementTileSize() = preferenceStore.getInt("pref_image_enhancement_tile_size", 192)
+    fun imageEnhancementTileSize() = preferenceStore.getInt("pref_image_enhancement_tile_size", 256)
 
     fun imageEnhancementDenoiseLevel() = preferenceStore.getInt("pref_image_enhancement_denoise_level", 0)
 

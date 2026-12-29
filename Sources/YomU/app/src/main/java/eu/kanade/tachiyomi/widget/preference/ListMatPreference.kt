@@ -46,20 +46,24 @@ open class ListMatPreference @JvmOverloads constructor(
     }
 
     private val indexOfPref: Int
-        get() = tempValue ?: entryValues.indexOf(
-            if (isPersistent || preferenceDataStore != null) {
-                preferenceStore?.get()?.toString()
-                    ?: preferenceDataStore?.getString(key, defValue)
-                    ?: sharedPreferences?.getString(key, defValue)
-            } else {
-                tempEntry
-            } ?: defValue,
+        get() = resolveSelectedIndex(
+            entryValues = entryValues,
+            preferenceStoreValue = preferenceStore?.get()?.toString(),
+            isPersistent = isPersistent,
+            hasDataStore = preferenceDataStore != null,
+            tempValue = tempValue,
+            tempEntry = tempEntry,
+            persistedValue = preferenceDataStore?.getString(key, defValue)
+                ?: sharedPreferences?.getString(key, defValue),
+            defaultValue = defValue,
         )
 
     override var customSummaryProvider: SummaryProvider<MatPreference>? = SummaryProvider<MatPreference> {
         val index = indexOfPref
         if (entries.isEmpty() || index == -1) {
             ""
+        } else if (preferenceStore != null) {
+            entries.getOrNull(index) ?: ""
         } else {
             tempEntry ?: entries.getOrNull(index) ?: ""
         }
@@ -85,13 +89,39 @@ open class ListMatPreference @JvmOverloads constructor(
                         sharedPreferences?.edit { putString(key, value) }
                     }
                 } else {
-                    tempValue = pos
-                    tempEntry = entries.getOrNull(pos)
+                    if (preferenceStore == null) {
+                        tempValue = pos
+                        tempEntry = entries.getOrNull(pos)
+                    }
                     notifyChanged()
                 }
             }
             this@ListMatPreference.setSummary(0)
             dialog.dismiss()
+        }
+    }
+
+    companion object {
+        internal fun resolveSelectedIndex(
+            entryValues: List<String>,
+            preferenceStoreValue: String?,
+            isPersistent: Boolean,
+            hasDataStore: Boolean,
+            tempValue: Int?,
+            tempEntry: String?,
+            persistedValue: String?,
+            defaultValue: String,
+        ): Int {
+            if (preferenceStoreValue != null) {
+                return entryValues.indexOf(preferenceStoreValue)
+            }
+            return tempValue ?: entryValues.indexOf(
+                if (isPersistent || hasDataStore) {
+                    persistedValue
+                } else {
+                    tempEntry
+                } ?: defaultValue,
+            )
         }
     }
 }

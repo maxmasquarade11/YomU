@@ -531,52 +531,64 @@ class SettingsReaderController : SettingsLegacyController() {
                 }
             }
             modePref.setEntriesAndValues(modePref.entries, modePref.entryValues)
+            readerPreferences.imageEnhancementMode().changesIn(viewScope) {
+                modePref.setEntriesAndValues(modePref.entries, modePref.entryValues)
+            }
 
             val cpuScaleValues = listOf("1.5", "2.0", "2.5", "3.0")
-            listPreference(activity) {
+            val cpuScalePref = listPreference(activity) {
                 key = "pref_image_enhancement_cpu_scale_ui"
+                isPersistent = false
                 titleRes = MR.strings.pref_image_enhancement_cpu_scale
                 entries = listOf("1.5×", "2×", "2.5×", "3×")
                 entryValues = cpuScaleValues
                 val current = readerPreferences.imageEnhancementCpuScale().get()
                 val initialValue = cpuScaleValues.minByOrNull { kotlin.math.abs(it.toFloat() - current) } ?: "2.0"
+                val initialIdx = cpuScaleValues.indexOf(initialValue).coerceAtLeast(0)
                 defaultValue = initialValue
-                summary = entries[cpuScaleValues.indexOf(initialValue).coerceAtLeast(0)]
+                tempValue = initialIdx
+                tempEntry = entries[initialIdx]
                 isEnabled = isEligible
-                setOnPreferenceChangeListener { pref, newValue ->
+                setOnPreferenceChangeListener { _, newValue ->
                     val parsed = (newValue as? String)?.toFloatOrNull() ?: return@setOnPreferenceChangeListener false
                     readerPreferences.imageEnhancementCpuScale().set(parsed)
-                    pref.summary = "${if (parsed % 1f == 0f) parsed.toInt().toString() else parsed.toString()}×"
                     true
                 }
                 readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
                     isVisible = isEligible && (mode == ImageEnhancementMode.CPU_LANCZOS3 || mode == ImageEnhancementMode.CPU_CATMULL_ROM)
                 }
             }
+            readerPreferences.imageEnhancementCpuScale().changesIn(viewScope) { value ->
+                val matched = cpuScaleValues.minByOrNull { kotlin.math.abs(it.toFloat() - value) } ?: "2.0"
+                val idx = cpuScaleValues.indexOf(matched).coerceAtLeast(0)
+                cpuScalePref.tempValue = idx
+                cpuScalePref.tempEntry = cpuScalePref.entries.getOrNull(idx)
+                cpuScalePref.setEntriesAndValues(cpuScalePref.entries, cpuScalePref.entryValues)
+            }
 
             val aiModelPref = listPreference(activity) {
                 bindTo(readerPreferences.imageEnhancementAiModel())
                 titleRes = MR.strings.pref_image_enhancement_ai_model
                 isEnabled = isEligible && gpuAvailable
-                val refreshEntries = {
-                    val models = UpscaleModelCatalog.models.filter {
-                        it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
-                    }
-                    entriesRes = models.map { it.titleRes }.toTypedArray()
-                    entryValues = models.map { it.id }
-                    val currentId = readerPreferences.imageEnhancementAiModel().get()
-                    val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
-                        it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
-                    } ?: UpscaleModelCatalog.getOrDefault(UpscaleModelCatalog.DEFAULT_MODEL_ID)
-                    if (active.id != currentId) {
-                        readerPreferences.imageEnhancementAiModel().set(active.id)
-                    }
-                    summary = ctx.getString(active.titleRes)
+                val models = UpscaleModelCatalog.models.filter {
+                    it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
                 }
-                refreshEntries()
+                entriesRes = models.map { it.titleRes }.toTypedArray()
+                entryValues = models.map { it.id }
+                val currentId = readerPreferences.imageEnhancementAiModel().get()
+                val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
+                    it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
+                } ?: UpscaleModelCatalog.getOrDefault(UpscaleModelCatalog.DEFAULT_MODEL_ID)
+                if (active.id != currentId) {
+                    readerPreferences.imageEnhancementAiModel().set(active.id)
+                }
+                setEntriesAndValues(entries, entryValues)
                 readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
                     isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU
                 }
+            }
+            readerPreferences.imageEnhancementAiModel().changesIn(viewScope) {
+                aiModelPref.setEntriesAndValues(aiModelPref.entries, aiModelPref.entryValues)
             }
 
             preference {
@@ -592,8 +604,6 @@ class SettingsReaderController : SettingsLegacyController() {
                         val models = UpscaleModelCatalog.models.filter {
                             it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
                         }
-                        aiModelPref.entriesRes = models.map { it.titleRes }.toTypedArray()
-                        aiModelPref.entryValues = models.map { it.id }
                         val currentId = readerPreferences.imageEnhancementAiModel().get()
                         val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
                             it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
@@ -601,7 +611,10 @@ class SettingsReaderController : SettingsLegacyController() {
                         if (active.id != currentId) {
                             readerPreferences.imageEnhancementAiModel().set(active.id)
                         }
-                        aiModelPref.summary = ctx.getString(active.titleRes)
+                        aiModelPref.setEntriesAndValues(
+                            models.map { ctx.getString(it.titleRes) },
+                            models.map { it.id },
+                        )
                     }
                 }
             }
@@ -609,8 +622,8 @@ class SettingsReaderController : SettingsLegacyController() {
             intListPreference(activity) {
                 bindTo(readerPreferences.imageEnhancementTileSize())
                 titleRes = MR.strings.pref_image_enhancement_tile_size
-                entries = listOf("128 px", "192 px", "256 px")
-                entryValues = listOf(128, 192, 256)
+                entries = listOf("128 px", "192 px", "256 px", "384 px")
+                entryValues = listOf(128, 192, 256, 384)
                 isEnabled = isEligible && gpuAvailable
                 readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
                     isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU
@@ -650,6 +663,10 @@ class SettingsReaderController : SettingsLegacyController() {
                 readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
                     isVisible = isEligible && mode != ImageEnhancementMode.OFF
                 }
+            }
+
+            infoPreference(MR.strings.upscale_settings_help).apply {
+                isVisible = isEligible
             }
         }
     }

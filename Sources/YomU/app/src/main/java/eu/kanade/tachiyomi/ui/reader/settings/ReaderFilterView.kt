@@ -166,21 +166,46 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
         }
         binding.upscaleModeSpinner.setSelection(availableModes.indexOf(currentMode).coerceAtLeast(0))
 
-        val availableModels = UpscaleModelCatalog.models.filter {
+        var availableModels = UpscaleModelCatalog.models.filter {
             it.bundled || UpscaleModelDownloader.isInstalled(context, it)
         }
-        val currentModelId = readerPrefs.imageEnhancementAiModel().get()
-        binding.upscaleModelSpinner.isVisible = currentMode == ImageEnhancementMode.AI_GPU && eligibility.gpuAiAvailable
-        binding.upscaleModelSpinner.setEntries(availableModels.map { context.getString(it.titleRes) })
+        val refreshModelSpinner = {
+            val models = UpscaleModelCatalog.models.filter {
+                it.bundled || UpscaleModelDownloader.isInstalled(context, it)
+            }
+            availableModels = models
+            binding.upscaleModelSpinner.setEntries(models.map { context.getString(it.titleRes) })
+            val modelId = readerPrefs.imageEnhancementAiModel().get()
+            binding.upscaleModelSpinner.setSelection(
+                models.indexOfFirst { it.id == modelId }.coerceAtLeast(0),
+            )
+            binding.upscaleModelSpinner.isVisible =
+                readerPrefs.imageEnhancementMode().get() == ImageEnhancementMode.AI_GPU && eligibility.gpuAiAvailable
+        }
         binding.upscaleModelSpinner.onItemSelectedListener = { pos ->
             val selected = availableModels.getOrNull(pos)
             if (selected != null) {
                 readerPrefs.imageEnhancementAiModel().set(selected.id)
             }
         }
-        binding.upscaleModelSpinner.setSelection(
-            availableModels.indexOfFirst { it.id == currentModelId }.coerceAtLeast(0),
-        )
+        refreshModelSpinner()
+
+        readerPrefs.imageEnhancementMode().changes()
+            .onEach { mode ->
+                val modeIdx = availableModes.indexOf(mode).coerceAtLeast(0)
+                if (binding.upscaleModeSpinner.selectedPosition != modeIdx) {
+                    binding.upscaleModeSpinner.setSelection(modeIdx)
+                }
+                binding.upscaleModelSpinner.isVisible =
+                    mode == ImageEnhancementMode.AI_GPU && eligibility.gpuAiAvailable
+            }
+            .launchIn(activity.scope)
+
+        readerPrefs.imageEnhancementAiModel().changes()
+            .onEach {
+                refreshModelSpinner()
+            }
+            .launchIn(activity.scope)
     }
 
     /**
