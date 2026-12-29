@@ -2,6 +2,22 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.13 (Unreleased)
+
+### Changed
+- Replaced the 4 bundled `1.0.12` upscale models with 3 modern FP16 **SPAN** models: **NomosUni SPAN 2×** (default, ~810 KB, CC BY 4.0, BGR), **ModernSpanimation V1 2×** (~1.4 MB, MIT, RGB), and **HFA2k LUDVAE SPAN 2×** (~810 KB, CC BY 4.0, RGB), shrinking bundled model assets from 3.47 MB to 3.12 MB.
+- Moved all previous `1.0.12` bundled models (`W2xEX AnimeVideo Mini v1.8`, `W2xEX Omni Mini v2`, `W2xEX Omni Turbo v1.5`, `Real-CUGAN Pro 2× Denoise 3×`) to SHA-256-verified on-demand downloads.
+- Added **AnimeJaNai v2 UltraCompact 2×** (~1.2 MB, CC BY-NC-SA 4.0, RGB) and **sudo UltraCompact 2×** (~1.2 MB, CC BY-NC-SA 4.0, BGR) as optional on-demand downloads.
+- Added `ATTRIBUTION.txt` inside bundled model assets and updated `NOTICE`.
+
+### Technical & Security
+- Added `ChannelOrder` (`BGR`/`RGB`) support across `waifu2x_fused_preproc.comp`, `waifu2x_fused_postproc.comp`, `waifu2x.cpp` staged fallback, `waifu2x_jni.cpp`, and `NativeUpscaler.LoadedConfig`.
+- Switched dynamic tensor blob resolution to `net.input_indexes()[0]` and `net.output_indexes()[0]` with startup IO logging.
+- Tightened `UpscaleModelDownloader.isAllowedUrl` to allow only pinned immutable raw commit prefixes, rejecting credentials, query strings, fragments, and `..` path segments.
+- Bumped extracted bundled model cache to `upscale-models/v2` with safe one-time cleanup of `upscale-models/v1`.
+- Added `UpscaleModelCatalogMigration` (version 14) and `UpscaleModelCatalog.resolveAvailableModelId` so upgrades from `1.0.12` automatically fall back to `nomosuni-span-2x` if a legacy model is not downloaded.
+- Added `UpscaleModelCatalogTest` and updated `UpscaleModelDownloaderTest`.
+
 ## 1.0.12 — 2026-12-29
 
 ### Fixed

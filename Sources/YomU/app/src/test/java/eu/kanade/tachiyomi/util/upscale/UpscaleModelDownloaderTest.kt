@@ -24,10 +24,29 @@ class UpscaleModelDownloaderTest {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     @Test
-    fun `allows only https github raw and github hosts`() {
-        assertTrue(UpscaleModelDownloader.isAllowedUrl("https://raw.githubusercontent.com/user/repo/abc/model.bin"))
-        assertTrue(UpscaleModelDownloader.isAllowedUrl("https://github.com/user/repo/releases/download/v1/model.bin"))
-        assertFalse(UpscaleModelDownloader.isAllowedUrl("http://raw.githubusercontent.com/user/repo/abc/model.bin"))
+    fun `allows only pinned https raw github model prefixes`() {
+        assertTrue(
+            UpscaleModelDownloader.isAllowedUrl(
+                "https://raw.githubusercontent.com/HaoweiLi97/mihon_img_upscale/b69635f62bc06add90e9780654a50b6ad3597dc0/app/src/main/assets/realcugan-pro-models/up2x-denoise3x.bin",
+            ),
+        )
+        assertTrue(
+            UpscaleModelDownloader.isAllowedUrl(
+                "https://raw.githubusercontent.com/ruzhe85/MihonSY/de14d9dce62f3d45d80dbd0038906348d642f345/app/src/main/assets/w2xex-esrgan/Omni-MiniV2-W2xEX/Omni-MiniV2-W2xEX.bin",
+            ),
+        )
+        assertTrue(
+            UpscaleModelDownloader.isAllowedUrl(
+                "https://raw.githubusercontent.com/Justin62628/animejanai-ncnn-vulkan/72453df3f2c0316e2c468364e3d1ef0cf756dce3/models/animejanai-v2-ultra-compact-x2/animejanai-v2-ultra-compact-x2.bin",
+            ),
+        )
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("https://raw.githubusercontent.com/user/repo/abc/model.bin"))
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("https://raw.githubusercontent.com/HaoweiLi97/mihon_img_upscale/main/app/src/main/assets/model.bin"))
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("https://github.com/user/repo/releases/download/v1/model.bin"))
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("http://raw.githubusercontent.com/HaoweiLi97/mihon_img_upscale/b69635f62bc06add90e9780654a50b6ad3597dc0/app/src/main/assets/model.bin"))
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("https://raw.githubusercontent.com/HaoweiLi97/mihon_img_upscale/b69635f62bc06add90e9780654a50b6ad3597dc0/app/src/main/assets/../secret.bin"))
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("https://raw.githubusercontent.com/HaoweiLi97/mihon_img_upscale/b69635f62bc06add90e9780654a50b6ad3597dc0/app/src/main/assets/model.bin?x=1"))
+        assertFalse(UpscaleModelDownloader.isAllowedUrl("https://raw.githubusercontent.com/HaoweiLi97/mihon_img_upscale/b69635f62bc06add90e9780654a50b6ad3597dc0/app/src/main/assets/model.bin#frag"))
         assertFalse(UpscaleModelDownloader.isAllowedUrl("https://evil.example.com/model.bin"))
         assertFalse(UpscaleModelDownloader.isAllowedUrl("file:///etc/passwd"))
         assertFalse(UpscaleModelDownloader.isAllowedUrl(""))

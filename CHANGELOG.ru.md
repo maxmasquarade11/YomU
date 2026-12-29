@@ -2,6 +2,22 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.0.13 (в разработке)
+
+### Изменено
+- Заменены 4 встроенные модели апскейла из `1.0.12` на 3 современные FP16 **SPAN**-модели: **NomosUni SPAN 2×** (по умолчанию, ~810 КБ, CC BY 4.0, BGR), **ModernSpanimation V1 2×** (~1,4 МБ, MIT, RGB) и **HFA2k LUDVAE SPAN 2×** (~810 КБ, CC BY 4.0, RGB). Суммарный объём встроенных весов уменьшен с 3,47 МБ до 3,12 МБ.
+- Все прежние встроенные модели из `1.0.12` (`W2xEX AnimeVideo Mini v1.8`, `W2xEX Omni Mini v2`, `W2xEX Omni Turbo v1.5`, `Real-CUGAN Pro 2× Denoise 3×`) переведены в опциональную дозагрузку с проверкой SHA-256.
+- В каталог дозагрузки добавлены быстрые модели **AnimeJaNai v2 UltraCompact 2×** (~1,2 МБ, CC BY-NC-SA 4.0, RGB) и **sudo UltraCompact 2×** (~1,2 МБ, CC BY-NC-SA 4.0, BGR).
+- Добавлен файл `ATTRIBUTION.txt` со сведениями об авторах и лицензиях встроенных моделей; обновлён `NOTICE`.
+
+### Технические изменения и безопасность
+- Добавлена поддержка порядка каналов `RGB`/`BGR` в Vulkan-шейдерах (`waifu2x_fused_preproc.comp`, `waifu2x_fused_postproc.comp`), резервном CPU-пути (`waifu2x.cpp`), `waifu2x_jni.cpp` и `NativeUpscaler.LoadedConfig`.
+- Реализовано динамическое определение входного и выходного тензоров (`net.input_indexes()[0]` / `net.output_indexes()[0]`) с логированием имён при инициализации.
+- Усилена проверка URL в `UpscaleModelDownloader.isAllowedUrl`: разрешены только закреплённые неизменяемые префиксы коммитов `raw.githubusercontent.com` без учётных данных, query-параметров, фрагментов и сегментов `..`.
+- Кэш распакованных встроенных моделей обновлён до `upscale-models/v2` с безопасной одноразовой очисткой старой папки `upscale-models/v1`.
+- Добавлена миграция `UpscaleModelCatalogMigration` (версия 14) и единый резолвер `UpscaleModelCatalog.resolveAvailableModelId`: при обновлении с `1.0.12` нескачанные старые модели автоматически переключаются на `NomosUni SPAN 2×`.
+- Добавлен модульный тест `UpscaleModelCatalogTest` и расширен `UpscaleModelDownloaderTest`.
+
 ## 1.0.12 — 2026-12-29
 
 ### Исправлено
