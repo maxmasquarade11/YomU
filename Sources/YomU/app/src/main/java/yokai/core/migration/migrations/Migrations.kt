@@ -11,4 +11,5 @@ val migrations: ImmutableList<Migration> = persistentListOf(
     SetupExtensionUpdateMigration(),
     SetupLibraryUpdateMigration(),
     LegacySerializationCleanupMigration(),
+    UpscaleModelCatalogMigration(),
 )

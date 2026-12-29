@@ -27,10 +27,7 @@ object UpscaleModelDownloader {
 
     const val MAX_MODEL_FILE_BYTES = 16L * 1024L * 1024L
 
-    private val ALLOWED_HOSTS = setOf(
-        "raw.githubusercontent.com",
-        "github.com",
-    )
+    private val ALLOWED_HOST = "raw.githubusercontent.com"
 
     private val VALID_MODEL_ID_REGEX = Regex("""^[a-z0-9][a-z0-9._-]{0,63}$""")
     private val SHA256_REGEX = Regex("""^[0-9a-f]{64}$""")
@@ -47,7 +44,11 @@ object UpscaleModelDownloader {
     internal fun isAllowedUrl(url: String): Boolean {
         val parsed = url.toHttpUrlOrNull() ?: return false
         if (!parsed.isHttps) return false
-        return parsed.host.lowercase(Locale.ROOT) in ALLOWED_HOSTS
+        if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return false
+        if (parsed.query != null || parsed.fragment != null) return false
+        if (parsed.encodedPath.contains("..")) return false
+        if (parsed.host.lowercase(Locale.ROOT) != ALLOWED_HOST) return false
+        return UpscaleModelCatalog.ALLOWED_DOWNLOAD_URL_PREFIXES.any { url.startsWith(it) }
     }
 
     internal fun isSafeModelId(id: String): Boolean {

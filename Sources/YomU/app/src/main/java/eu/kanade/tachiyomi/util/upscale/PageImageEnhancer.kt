@@ -99,8 +99,12 @@ object PageImageEnhancer {
             ImageEnhancementMode.OFF -> return input
             ImageEnhancementMode.CPU_LANCZOS3, ImageEnhancementMode.CPU_CATMULL_ROM ->
                 prefs.imageEnhancementCpuScale().get().coerceIn(1.5f, 3.0f)
-            ImageEnhancementMode.AI_GPU ->
-                UpscaleModelCatalog.getOrDefault(prefs.imageEnhancementAiModel().get()).scale.toFloat()
+            ImageEnhancementMode.AI_GPU -> {
+                val activeId = UpscaleModelCatalog.resolveAvailableModelId(
+                    prefs.imageEnhancementAiModel().get(),
+                ) { UpscaleModelDownloader.isInstalled(context, it) }
+                UpscaleModelCatalog.getOrDefault(activeId).scale.toFloat()
+            }
         }
 
         val projectedW = (input.width * scale).roundToInt().toLong()
@@ -161,7 +165,10 @@ object PageImageEnhancer {
                     return working
                 }
                 ImageEnhancementMode.AI_GPU -> {
-                    val spec = UpscaleModelCatalog.getOrDefault(prefs.imageEnhancementAiModel().get())
+                    val activeId = UpscaleModelCatalog.resolveAvailableModelId(
+                        prefs.imageEnhancementAiModel().get(),
+                    ) { UpscaleModelDownloader.isInstalled(context, it) }
+                    val spec = UpscaleModelCatalog.getOrDefault(activeId)
                     val tileSize = prefs.imageEnhancementTileSize().get()
                     val grayscaleMask = prefs.imageEnhancementGrayscaleMask().get()
                     when (val result = NativeUpscaler.process(context, working, pageIndex, spec, tileSize, grayscaleMask)) {
