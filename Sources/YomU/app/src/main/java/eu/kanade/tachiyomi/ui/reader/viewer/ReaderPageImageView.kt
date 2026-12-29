@@ -3,17 +3,22 @@ package eu.kanade.tachiyomi.ui.reader.viewer
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.CallSuper
 import androidx.annotation.StyleRes
@@ -35,14 +40,24 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_
 import com.github.chrisbanes.photoview.PhotoView
 import eu.kanade.tachiyomi.data.coil.cropBorders
 import eu.kanade.tachiyomi.data.coil.customDecoder
+import eu.kanade.tachiyomi.data.coil.displayViewport
+import eu.kanade.tachiyomi.data.coil.enhanced
+import eu.kanade.tachiyomi.data.coil.pageIndex
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonSubsamplingImageView
 import eu.kanade.tachiyomi.util.system.DeviceCapabilities
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.upscale.EnhanceTimings
 import okio.BufferedSource
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.CutoutBehaviour
+import yokai.i18n.*
+import yokai.util.lang.getString
 
 /**
  * A wrapper view for showing page image.
@@ -86,6 +101,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
      */
     private var ownedBitmap: Bitmap? = null
 
+    private var enhanceStatusView: TextView? = null
+
     var onImageLoaded: (() -> Unit)? = null
     var onImageLoadError: (() -> Unit)? = null
     var onScaleChanged: ((newScale: Float) -> Unit)? = null
@@ -126,6 +143,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(source: BufferedSource, isAnimated: Boolean, config: Config) {
+        this.config = config
         cancelPendingImageRequest()
         if (isAnimated) {
             prepareAnimatedImageView()
@@ -163,7 +181,48 @@ open class ReaderPageImageView @JvmOverloads constructor(
             if (!bitmap.isRecycled) bitmap.recycle()
         }
         ownedBitmap = null
+        enhanceStatusView?.isVisible = false
         it.isVisible = false
+    }
+
+    private fun updateEnhanceBadge(config: Config) {
+        val prefs = Injekt.get<ReaderPreferences>()
+        if (!config.enhanced || !prefs.imageEnhancementShowBadge().get()) {
+            enhanceStatusView?.isVisible = false
+            return
+        }
+        val entry = EnhanceTimings.get(config.pageIndex)
+        if (entry == null) {
+            enhanceStatusView?.isVisible = false
+            return
+        }
+        val badgeText = when (entry.status) {
+            EnhanceTimings.Status.ENHANCED ->
+                "${entry.engineLabel} · ${entry.inferenceMs} ms · ${entry.outWidth}×${entry.outHeight}"
+            EnhanceTimings.Status.SKIPPED ->
+                context.getString(MR.strings.upscale_badge_skipped)
+            EnhanceTimings.Status.INTERRUPTED -> return
+        }
+        val badge = enhanceStatusView ?: TextView(context).apply {
+            textSize = 10f
+            setTextColor(Color.WHITE)
+            setPadding(8.dpToPx, 3.dpToPx, 8.dpToPx, 3.dpToPx)
+            background = GradientDrawable().apply {
+                setColor(0xB3000000.toInt())
+                cornerRadius = 6.dpToPx.toFloat()
+            }
+            isClickable = false
+            isFocusable = false
+            val lp = LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply {
+                marginStart = 8.dpToPx
+                bottomMargin = 8.dpToPx
+            }
+            addView(this, lp)
+            enhanceStatusView = this
+        }
+        badge.text = badgeText
+        badge.bringToFront()
+        badge.isVisible = true
     }
 
     private fun setOwnedBitmap(bitmap: Bitmap) {
@@ -294,13 +353,18 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 isVisible = true
             }
             is BufferedSource -> {
+                val useCoilForEnhanced = config.enhanced && !ImageUtil.isMaxTextureSizeExceeded(data)
                 // SSIV doesn't tile bitmaps, so if the image exceeded max texture size it won't load regardless.
-                if (!isWebtoon || ImageUtil.isMaxTextureSizeExceeded(data)) {
+                if ((!isWebtoon && !useCoilForEnhanced) || ImageUtil.isMaxTextureSizeExceeded(data)) {
                     setHardwareConfig(!ImageUtil.isHardwareThresholdExceeded(data))
                     setImage(ImageSource.inputStream(data.inputStream()))
+                    enhanceStatusView?.isVisible = false
                     isVisible = true
                     return@apply
                 }
+
+                val viewportW = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                val viewportH = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
 
                 val request = ImageRequest.Builder(context)
                     .data(data)
@@ -311,6 +375,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
                             imageRequestDisposable = null
                             val image = result as BitmapImage
                             setOwnedBitmap(image.bitmap)
+                            updateEnhanceBadge(config)
                             isVisible = true
                         },
                         onError = {
@@ -322,6 +387,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     .precision(Precision.INEXACT)
                     .cropBorders(config.cropBorders)
                     .customDecoder(true)
+                    .enhanced(useCoilForEnhanced)
+                    .pageIndex(config.pageIndex)
+                    .displayViewport(viewportW, viewportH)
                     .crossfade(false)
                     .build()
                 imageRequestDisposable = context.imageLoader.enqueue(request)
@@ -418,6 +486,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
         val insetInfo: InsetInfo? = null,
         val hingeGapSize: Int = 0,
         val debugMode: Boolean = false,
+        val pageIndex: Int = -1,
+        val enhanced: Boolean = false,
     )
 
     data class InsetInfo(

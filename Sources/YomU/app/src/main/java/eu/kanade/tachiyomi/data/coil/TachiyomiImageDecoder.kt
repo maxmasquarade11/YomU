@@ -11,10 +11,13 @@ import coil3.decode.ImageSource
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import coil3.request.bitmapConfig
-import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
+import eu.kanade.tachiyomi.util.upscale.PageImageEnhancer
 import okio.BufferedSource
 import tachiyomi.decoder.ImageDecoder
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import yokai.domain.ui.settings.ReaderPreferences
 
 /**
  * A [Decoder] that uses built-in [ImageDecoder] to decode images that is not supported by the system.
@@ -31,8 +34,20 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
         val srcWidth = decoder.width
         val srcHeight = decoder.height
 
-        val dstWidth = options.size.widthPx(options.scale) { srcWidth }
-        val dstHeight = options.size.heightPx(options.scale) { srcHeight }
+        val rawDstWidth = options.size.widthPx(options.scale) { srcWidth }
+        val rawDstHeight = options.size.heightPx(options.scale) { srcHeight }
+
+        val dstWidth = if (options.enhanced) {
+            rawDstWidth.coerceAtMost(PageImageEnhancer.MAX_ENHANCE_SOURCE_DIMENSION)
+        } else {
+            rawDstWidth
+        }
+        val isTallWebtoonStrip = srcHeight > srcWidth * 3
+        val dstHeight = if (options.enhanced && !isTallWebtoonStrip) {
+            rawDstHeight.coerceAtMost(PageImageEnhancer.MAX_ENHANCE_SOURCE_DIMENSION)
+        } else {
+            rawDstHeight
+        }
 
         val sampleSize = DecodeUtils.calculateInSampleSize(
             srcWidth = srcWidth,
@@ -47,12 +62,32 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
 
         check(bitmap != null) { "Failed to decode image." }
 
+        if (options.enhanced) {
+            val readerPrefs = Injekt.get<ReaderPreferences>()
+            val enhanced = PageImageEnhancer.enhance(
+                context = options.context,
+                input = bitmap,
+                prefs = readerPrefs,
+                pageIndex = options.pageIndex,
+                displayWidth = options.displayViewportWidth,
+                displayHeight = options.displayViewportHeight,
+            )
+            if (enhanced !== bitmap) {
+                if (!bitmap.isRecycled) bitmap.recycle()
+                bitmap = enhanced
+            }
+        }
+
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             options.bitmapConfig == Bitmap.Config.HARDWARE &&
             !ImageUtil.isHardwareThresholdExceeded(bitmap)
         ) {
-            val hwBitmap = bitmap.copy(Bitmap.Config.HARDWARE, false)
+            val hwBitmap = try {
+                bitmap.copy(Bitmap.Config.HARDWARE, false)
+            } catch (_: Throwable) {
+                null
+            }
             if (hwBitmap != null) {
                 bitmap.recycle()
                 bitmap = hwBitmap
@@ -68,7 +103,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
     class Factory : Decoder.Factory {
 
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
-            if (isApplicable(result.source.source()) || options.customDecoder) return TachiyomiImageDecoder(result.source, options)
+            if (isApplicable(result.source.source()) || options.customDecoder || options.enhanced) {
+                return TachiyomiImageDecoder(result.source, options)
+            }
             return null
         }
 

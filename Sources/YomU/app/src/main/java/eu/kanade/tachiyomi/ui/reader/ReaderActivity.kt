@@ -416,6 +416,38 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             .changesIn(lifecycleScope) {
                 SecureActivityDelegate.setSecure(this)
             }
+
+        val enhancementSnapshot = {
+            listOf(
+                readerPreferences.imageEnhancementMode().get(),
+                readerPreferences.imageEnhancementCpuScale().get(),
+                readerPreferences.imageEnhancementAiModel().get(),
+                readerPreferences.imageEnhancementTileSize().get(),
+                readerPreferences.imageEnhancementDenoiseLevel().get(),
+                readerPreferences.imageEnhancementGrayscaleMask().get(),
+                readerPreferences.imageEnhancementShowBadge().get(),
+            )
+        }
+        var lastEnhancementSnapshot = enhancementSnapshot()
+        kotlinx.coroutines.flow.merge(
+            readerPreferences.imageEnhancementMode().changes(),
+            readerPreferences.imageEnhancementCpuScale().changes(),
+            readerPreferences.imageEnhancementAiModel().changes(),
+            readerPreferences.imageEnhancementTileSize().changes(),
+            readerPreferences.imageEnhancementDenoiseLevel().changes(),
+            readerPreferences.imageEnhancementGrayscaleMask().changes(),
+            readerPreferences.imageEnhancementShowBadge().changes(),
+        )
+            .onEach {
+                val current = enhancementSnapshot()
+                if (current != lastEnhancementSnapshot) {
+                    lastEnhancementSnapshot = current
+                    (viewer as? PagerViewer)?.refreshEnhancement()
+                    (viewer as? WebtoonViewer)?.refreshEnhancement()
+                }
+            }
+            .launchIn(lifecycleScope)
+
         reEnableBackPressedCallBack()
 
         viewModel.state
@@ -503,6 +535,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      */
     override fun onDestroy() {
         super.onDestroy()
+        eu.kanade.tachiyomi.util.upscale.EnhanceBurst.reset()
+        eu.kanade.tachiyomi.util.upscale.EnhanceTimings.clear()
+        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.releaseAsync()
         viewer?.destroy()
         viewer = null
         config = null
@@ -515,6 +550,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             binding.chaptersSheet.chaptersBottomSheet.adapter = null
             binding.pageNumber.removeCallbacks(pageNumberFadeRunnable)
             binding.pageNumber.animate().cancel()
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            eu.kanade.tachiyomi.util.upscale.NativeUpscaler.releaseAsync()
         }
     }
 

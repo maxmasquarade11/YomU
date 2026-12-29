@@ -229,6 +229,8 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      * activity of the change and requests the preload of the next chapter if this is the last page.
      */
     private fun onPageSelected(page: ReaderPage, allowPreload: Boolean) {
+        eu.kanade.tachiyomi.util.upscale.EnhanceBurst.onTurn()
+        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.setVisiblePage(page.index)
         val pages = page.chapter.pages ?: return
         Logger.d { "onPageSelected: ${page.number}/${pages.size}" }
         activity.onPageSelected(page, false)
@@ -368,6 +370,10 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      * Notifies adapter of changes around the current page to trigger a relayout in the recycler.
      * Used when an image configuration is changed.
      */
+    internal fun refreshEnhancement() {
+        refreshAdapter()
+    }
+
     private fun refreshAdapter() {
         val position = layoutManager.findLastEndVisibleItemPosition()
         if (position == RecyclerView.NO_POSITION || adapter.itemCount == 0) return

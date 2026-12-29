@@ -36,6 +36,8 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.topCutoutInset
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
+import eu.kanade.tachiyomi.util.upscale.EnhanceTimings
+import eu.kanade.tachiyomi.util.upscale.PageImageEnhancer
 import eu.kanade.tachiyomi.util.view.backgroundColor
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
@@ -54,6 +56,7 @@ import kotlinx.coroutines.withContext
 import okio.Buffer
 import okio.BufferedSource
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.ui.settings.ReaderPreferences
 
 /**
  * View of the ViewPager that contains a page of a chapter.
@@ -117,6 +120,8 @@ class PagerPageHolder(
     private var extraProgress: Int = 0
 
     private var scope = MainScope()
+    private val readerPreferences: ReaderPreferences by injectLazy()
+    private var resumeEnhanceRunnable: Runnable? = null
 
     init {
         addView(progressIndicator)
@@ -168,6 +173,8 @@ class PagerPageHolder(
      */
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        resumeEnhanceRunnable?.let { removeCallbacks(it) }
+        resumeEnhanceRunnable = null
         cancelProgressJob(1)
         cancelLoadJob(1)
         cancelProgressJob(2)
@@ -237,6 +244,17 @@ class PagerPageHolder(
     }
 
     fun onPageSelected(forward: Boolean?) {
+        if (EnhanceTimings.hasInterrupted(page.index) && PageImageEnhancer.isActive(context, readerPreferences)) {
+            resumeEnhanceRunnable?.let { removeCallbacks(it) }
+            val runnable = Runnable {
+                resumeEnhanceRunnable = null
+                if (isAttachedToWindow && EnhanceTimings.consumeInterrupted(page.index)) {
+                    launchLoadJob()
+                }
+            }
+            resumeEnhanceRunnable = runnable
+            postDelayed(runnable, 150L)
+        }
         (pageView as? SubsamplingScaleImageView)?.apply {
             if (isReady) {
                 landscapeZoom(forward)
@@ -545,6 +563,8 @@ class PagerPageHolder(
             ),
             hingeGapSize = viewer.config.hingeGapSize,
             debugMode = viewer.config.debugMode,
+            pageIndex = page.index,
+            enhanced = PageImageEnhancer.isActive(context, readerPreferences),
         )
 
     private suspend fun setBG(stream: InputStream): Drawable {

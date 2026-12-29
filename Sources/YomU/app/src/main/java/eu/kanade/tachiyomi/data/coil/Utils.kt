@@ -51,3 +51,35 @@ fun ImageRequest.Builder.useCustomCover(enable: Boolean) = apply {
 }
 
 private val useCustomCoverKey = Extras.Key(default = true)
+
+fun ImageRequest.Builder.enhanced(enable: Boolean) = apply {
+    extras[enhancedKey] = enable
+}
+
+val Options.enhanced: Boolean
+    get() = getExtra(enhancedKey)
+
+private val enhancedKey = Extras.Key(default = false)
+
+fun ImageRequest.Builder.pageIndex(index: Int) = apply {
+    extras[pageIndexKey] = index
+}
+
+val Options.pageIndex: Int
+    get() = getExtra(pageIndexKey)
+
+private val pageIndexKey = Extras.Key(default = -1)
+
+fun ImageRequest.Builder.displayViewport(width: Int, height: Int) = apply {
+    extras[displayViewportWidthKey] = width
+    extras[displayViewportHeightKey] = height
+}
+
+val Options.displayViewportWidth: Int
+    get() = getExtra(displayViewportWidthKey)
+
+val Options.displayViewportHeight: Int
+    get() = getExtra(displayViewportHeightKey)
+
+private val displayViewportWidthKey = Extras.Key(default = 0)
+private val displayViewportHeightKey = Extras.Key(default = 0)

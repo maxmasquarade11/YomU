@@ -251,6 +251,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
      * activity of the change and requests the preload of the next chapter if this is the last page.
      */
     private fun onReaderPageSelected(page: ReaderPage, allowPreload: Boolean, hasExtraPage: Boolean, forward: Boolean?) {
+        eu.kanade.tachiyomi.util.upscale.EnhanceBurst.onTurn()
+        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.setVisiblePage(page.index)
         activity.onPageSelected(page, hasExtraPage)
 
         // Notify holder of page change
@@ -454,6 +456,10 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
      * Resets the adapter in order to recreate all the views. Used when a image configuration is
      * changed.
      */
+    internal fun refreshEnhancement() {
+        refreshAdapter()
+    }
+
     private fun refreshAdapter() {
         val currentItem = pager.currentItem
         pager.adapter = adapter

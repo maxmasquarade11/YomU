@@ -48,4 +48,25 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
     fun webtoonDoubleTapZoomEnabled() = preferenceStore.getBoolean("pref_enable_double_tap_zoom_webtoon", true)
 
     fun debugMode() = preferenceStore.getBoolean("pref_enable_reader_debug_mode", BuildConfig.DEBUG)
+
+    enum class ImageEnhancementMode(val titleResId: StringResource) {
+        OFF(MR.strings.upscale_mode_off),
+        CPU_LANCZOS3(MR.strings.upscale_mode_cpu_lanczos3),
+        CPU_CATMULL_ROM(MR.strings.upscale_mode_cpu_catmull_rom),
+        AI_GPU(MR.strings.upscale_mode_ai_gpu),
+    }
+
+    fun imageEnhancementMode() = preferenceStore.getEnum("pref_image_enhancement_mode", ImageEnhancementMode.OFF)
+
+    fun imageEnhancementCpuScale() = preferenceStore.getFloat("pref_image_enhancement_cpu_scale", 2.0f)
+
+    fun imageEnhancementAiModel() = preferenceStore.getString("pref_image_enhancement_ai_model", "w2xex-omni-mini-v2")
+
+    fun imageEnhancementTileSize() = preferenceStore.getInt("pref_image_enhancement_tile_size", 192)
+
+    fun imageEnhancementDenoiseLevel() = preferenceStore.getInt("pref_image_enhancement_denoise_level", 0)
+
+    fun imageEnhancementGrayscaleMask() = preferenceStore.getBoolean("pref_image_enhancement_grayscale_mask", true)
+
+    fun imageEnhancementShowBadge() = preferenceStore.getBoolean("pref_image_enhancement_show_badge", false)
 }

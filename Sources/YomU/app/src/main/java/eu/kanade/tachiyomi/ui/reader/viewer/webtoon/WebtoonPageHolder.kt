@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
+import eu.kanade.tachiyomi.util.upscale.PageImageEnhancer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -34,6 +35,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import okio.Buffer
 import okio.BufferedSource
+import uy.kohesive.injekt.injectLazy
+import yokai.domain.ui.settings.ReaderPreferences
 
 /**
  * Holder of the webtoon reader for a single page of a chapter.
@@ -81,6 +84,7 @@ class WebtoonPageHolder(
     private var imageReleased = false
 
     private val scope = MainScope()
+    private val readerPreferences: ReaderPreferences by injectLazy()
 
     /**
      * Job for loading the page.
@@ -243,6 +247,8 @@ class WebtoonPageHolder(
                             if (viewer.hasMargins) { verticalCropBorders } else { webtoonCropBorders }
                         },
                         debugMode = viewer.config.debugMode,
+                        pageIndex = page?.index ?: -1,
+                        enhanced = PageImageEnhancer.isActive(context, readerPreferences),
                     ),
                 )
                 removeErrorLayout()
