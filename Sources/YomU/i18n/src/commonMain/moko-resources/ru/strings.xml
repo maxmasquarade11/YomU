@@ -1279,4 +1279,5 @@
     <string name="upscale_model_not_downloaded">Не загружена (%1$s)</string>
     <string name="upscale_model_download_failed">Ошибка загрузки: %1$s</string>
     <string name="upscale_quick_title">Улучшение изображения</string>
+    <string name="whats_new_1_0_12">• Исправлено смещение верхней панели и обрезание карточек на экране миграции при переходе из Недавних на планшетах\n• Добавлено нативное улучшение изображений (CPU Lanczos3 / Catmull-Rom и GPU Vulkan FP16) в читалке со строгим гейтом только для производительных устройств\n• Встроены модели W2xEX (AnimeVideo Mini, Omni Mini, Omni Turbo) и Real-CUGAN Pro 2× (Denoise 3×), а также безопасная дозагрузка Real-CUGAN Pro Conservative, No-Denoise и Real-ESRGAN Anime v3 с проверкой SHA-256\n• Добавлены защита от перегрузки при быстром листании, маска ч/б скринтонов, шумоподавление, диагностический бейдж и быстрый переключатель в шторке фильтров читалки</string>
 </resources>
