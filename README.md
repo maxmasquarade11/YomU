@@ -34,7 +34,7 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 
 | Area | Summary |
 |---|---|
-| **Reader** | Paged (RTL/LTR/vertical) and webtoon modes, spreads, splitting, border crop, filters, tap zones, dynamic cover-accent slider. |
+| **Reader** | Paged (RTL/LTR/vertical) and webtoon modes, spreads, splitting, border crop, filters, tap zones, dynamic cover-accent slider, optional native CPU/Vulkan GPU image enhancement (`BETA`, high-performance devices only). |
 | **Library** | Grid/list views, categories and hidden categories, redesigned manga header, continue reading card, configurable quick-read button side, customizable update intervals (`1–168 h`), optional extra-source update checks. |
 | **Recents & Updates** | Two-tab History/Updates switcher, expandable sub-chapters, swipe actions, last-updated timestamp. |
 | **Sources & Extensions** | Compact 2/3-column tile grid with long-press menu, better-source suggestions, saved search chips, `index.pb` and JSON repos, one-tap Keiyoushi preset, copy/paste, confirmation for `tachiyomi://add-repo` links. |
@@ -75,17 +75,17 @@ YomU is an Android manga, manhwa, and comics reader built as an independent Tach
 
 ## Download
 
-Latest release: **YomU 1.0.11** (`2026-12-29`, `versionCode 12`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
+Latest release: **YomU 1.0.12** (`2026-12-29`, `versionCode 13`) — [GitHub Releases](https://github.com/maxmasquarade11/YomU/releases/latest)
 
 | File | Size | SHA-256 | Notes |
 |---|---|---|---|
-| `YomU-1.0.11-arm64-v8a.apk` | `23,226,729` bytes | `9cb1603d6925847d7ab18ed8741461665c0f0c2a7dc09458aa230c56cfdef233` | Recommended for modern 64-bit ARM devices |
-| `YomU-1.0.11-universal.apk` | `65,763,949` bytes | `2316fb68d623007f9789529a16f00b4c83159eca4cda531183ec2b1b93a196b2` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
+| `YomU-1.0.12-arm64-v8a.apk` | `36,448,367` bytes | `f9f0dc8437855cb91028e8de5c2da15a4a07d0705d6492bdf4b593e4416dd27f` | Recommended for modern 64-bit ARM devices |
+| `YomU-1.0.12-universal.apk` | `80,018,006` bytes | `f47a3a2afe2400f287de585245b8b2564ed43447b1df84c8e487ad8dcf0592df` | All ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) |
 
 Verify downloads against `SHA256SUMS.txt` attached to the release and the signing certificate documented in [SECURITY.md](SECURITY.md) (V2 SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`).
 
 ```bash
-adb install -r YomU-1.0.11-universal.apk
+adb install -r YomU-1.0.12-universal.apk
 ```
 
 Release history: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.ru.md](CHANGELOG.ru.md)

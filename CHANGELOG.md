@@ -2,17 +2,30 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
-## 1.0.12 (Unreleased)
+## 1.0.12 — 2026-12-29
 
 ### Fixed
 - Fixed tablet app bar positive `translationY` offset and top card clipping when opening Migration from Recents (`ExpandedAppBarLayout`, `ControllerExtensions.liftAppbarWith`, `MigrationListController`), covered by `ExpandedAppBarLayoutClampTest`.
+- Guarded `ExpandedAppBarLayout.setTranslationY` during `View` construction to prevent a launch crash before Kotlin lazy delegates initialize.
+- Fixed image enhancement settings resetting to Off and frozen summaries by prioritizing `preferenceStore` in `ListMatPreference` even when `isPersistent = false`, removing direct `summary` overrides in `SettingsReaderController`, adding live preference change sync in `ReaderFilterView`, and adding `ListMatPreferenceStoreTest`.
 
 ### Added
 - Added native CPU (`Lanczos3`, `Catmull-Rom`, luminance-guided denoise) and Vulkan FP16 GPU (`ncnn`) image enhancement inside the reader for paged and webtoon modes.
 - Added a strict, unified high-performance device gate (`UpscaleCapabilityChecker`) requiring `arm64-v8a`, `>= 8 GB` RAM class, Vulkan `1.1+`, explicit SoC allowlist/denylist (with high-spec fallback for future flagships), and lazy Vulkan FP16 probing. Ineligible devices keep the exact `1.0.11` reader path without loading native upscale libraries.
 - Bundled 4 offline models (`W2xEX AnimeVideo Mini v1.8`, `W2xEX Omni Mini v2`, `W2xEX Omni Turbo v1.5`, `Real-CUGAN Pro 2× Denoise 3×`) and added SHA-256-verified HTTPS-only on-demand downloads for `Real-CUGAN Pro 2× (Conservative)`, `Real-CUGAN Pro 2× (No Denoise)`, and `Real-ESRGAN Anime v3 (2×)` with download/delete management in settings.
-- Added scroll-burst guard (`EnhanceBurst`), per-page timing/skip/resume tracking (`EnhanceTimings`), grayscale screentone protection, optional Gaussian anti-moire downscaling, diagnostic badge, and quick mode/model controls inside the reader filter sheet (EN/RU/UK).
+- Added scroll-burst guard (`EnhanceBurst`), per-page timing/skip/resume tracking (`EnhanceTimings`), grayscale screentone protection, diagnostic badge (with `Original HD` indicator), concise settings help card, and quick mode/model controls inside the reader filter sheet (EN/RU/UK).
 - Removed legacy `BETA` labels from existing settings and display controls, and added a `BETA` label with a confirmation warning dialog before enabling image enhancement.
+
+### Optimized
+- Enabled `-O3` compilation for native `yomu-enhance` and `yomu-upscale-jni` libraries.
+- Switched GPU tiling to balanced 16 px-aligned tiles (`128`, `192`, `256` default, and `384 px` options), raised adaptive Vulkan batching up to 6 tiles with a `120–280 ms` window (starting at batch size 2), removed the unused `bicubic_2x` Vulkan pipeline, and used strided (`stride = 2`) grayscale/alpha pre-scans (skipping alpha scanning on opaque bitmaps).
+- Added a priority prefetch window for adjacent pages/webtoon strips (`NativeUpscaler`, `PagerViewer`, `WebtoonViewer`) with visible-page preemption, skipped redundant 2× AI upscaling on already-HD sources (`width >= 1.5×` viewport width), removed redundant post-GPU CPU downscaling, and restored interrupted webtoon strips after scrolling stops.
+
+### Artifacts & Verification
+- `versionCode`: `13` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.12-arm64-v8a.apk`: `36448367` bytes · SHA-256: `f9f0dc8437855cb91028e8de5c2da15a4a07d0705d6492bdf4b593e4416dd27f`
+- `YomU-1.0.12-universal.apk`: `80018006` bytes · SHA-256: `f47a3a2afe2400f287de585245b8b2564ed43447b1df84c8e487ad8dcf0592df`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.11 — 2026-12-29
 
