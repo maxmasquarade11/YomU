@@ -288,9 +288,33 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:layout_constraintBottom_toBottomOf="parent"
             android:text="@string/pref_inverted_colors"
             app:layout_constraintTop_toBottomOf="@id/grayscale" />
+
+        <LinearLayout
+            android:id="@+id/upscale_quick_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/inverted_colors">
+
+            <eu.kanade.tachiyomi.widget.MaterialSpinnerView
+                android:id="@+id/upscale_mode_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/pref_image_enhancement_mode" />
+
+            <eu.kanade.tachiyomi.widget.MaterialSpinnerView
+                android:id="@+id/upscale_model_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:title="@string/pref_image_enhancement_ai_model" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </eu.kanade.tachiyomi.ui.reader.settings.ReaderFilterView>

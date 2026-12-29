@@ -7,13 +7,23 @@ import android.util.AttributeSet
 import android.view.Window
 import android.view.WindowManager
 import androidx.annotation.ColorInt
+import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.databinding.ReaderColorFilterBinding
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.bindToPreference
+import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker
+import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker.UpscaleEligibility
+import eu.kanade.tachiyomi.util.upscale.UpscaleModelCatalog
+import eu.kanade.tachiyomi.util.upscale.UpscaleModelDownloader
 import eu.kanade.tachiyomi.widget.BaseReaderSettingsView
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import yokai.domain.ui.settings.ReaderPreferences
+import yokai.domain.ui.settings.ReaderPreferences.ImageEnhancementMode
+import yokai.util.lang.getString
 import kotlin.math.max
 
 class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -106,6 +116,52 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
                 preferences.customBrightnessValue().set(value.toInt())
             }
         }
+
+        initUpscaleQuickControls()
+    }
+
+    private fun initUpscaleQuickControls() {
+        val eligibility = UpscaleCapabilityChecker.check(context)
+        if (eligibility !is UpscaleEligibility.Eligible) {
+            binding.upscaleQuickSection.isVisible = false
+            return
+        }
+        val readerPrefs = Injekt.get<ReaderPreferences>()
+        val availableModes = buildList {
+            add(ImageEnhancementMode.OFF)
+            add(ImageEnhancementMode.CPU_LANCZOS3)
+            add(ImageEnhancementMode.CPU_CATMULL_ROM)
+            if (eligibility.gpuAiAvailable) {
+                add(ImageEnhancementMode.AI_GPU)
+            }
+        }
+        val currentMode = readerPrefs.imageEnhancementMode().get()
+        binding.upscaleQuickSection.isVisible = true
+        binding.upscaleModeSpinner.setEntries(availableModes.map { context.getString(it.titleResId) })
+        binding.upscaleModeSpinner.onItemSelectedListener = { pos ->
+            val selected = availableModes.getOrNull(pos)
+            if (selected != null) {
+                readerPrefs.imageEnhancementMode().set(selected)
+                binding.upscaleModelSpinner.isVisible = selected == ImageEnhancementMode.AI_GPU
+            }
+        }
+        binding.upscaleModeSpinner.setSelection(availableModes.indexOf(currentMode).coerceAtLeast(0))
+
+        val availableModels = UpscaleModelCatalog.models.filter {
+            it.bundled || UpscaleModelDownloader.isInstalled(context, it)
+        }
+        val currentModelId = readerPrefs.imageEnhancementAiModel().get()
+        binding.upscaleModelSpinner.isVisible = currentMode == ImageEnhancementMode.AI_GPU && eligibility.gpuAiAvailable
+        binding.upscaleModelSpinner.setEntries(availableModels.map { context.getString(it.titleRes) })
+        binding.upscaleModelSpinner.onItemSelectedListener = { pos ->
+            val selected = availableModels.getOrNull(pos)
+            if (selected != null) {
+                readerPrefs.imageEnhancementAiModel().set(selected.id)
+            }
+        }
+        binding.upscaleModelSpinner.setSelection(
+            availableModels.indexOfFirst { it.id == currentModelId }.coerceAtLeast(0),
+        )
     }
 
     /**

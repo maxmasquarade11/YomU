@@ -2,8 +2,25 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 
 import android.content.ComponentName
 import android.content.Intent
+import android.text.format.Formatter
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.preference.PreferenceScreen
+import com.google.android.material.button.MaterialButton
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.materialAlertDialog
+import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker
+import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker.IneligibleReason
+import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker.UpscaleEligibility
+import eu.kanade.tachiyomi.util.upscale.UpscaleModelCatalog
+import eu.kanade.tachiyomi.util.upscale.UpscaleModelDownloader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import eu.kanade.tachiyomi.data.preference.PreferenceValues
 import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.reader.settings.OrientationType
@@ -30,6 +47,7 @@ import eu.kanade.tachiyomi.util.view.activityBinding
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.CutoutBehaviour
+import yokai.domain.ui.settings.ReaderPreferences.ImageEnhancementMode
 import yokai.domain.ui.settings.ReaderPreferences.LandscapeCutoutBehaviour
 import yokai.i18n.*
 import yokai.util.lang.getString
@@ -424,5 +442,312 @@ class SettingsReaderController : SettingsLegacyController() {
                 summaryRes = MR.strings.create_folders_by_manga_title
             }
         }
+
+        setupImageEnhancementCategory(screen)
+    }
+
+    private fun setupImageEnhancementCategory(screen: PreferenceScreen) = screen.apply {
+        val ctx = activity ?: context
+        val eligibility = UpscaleCapabilityChecker.check(ctx)
+        val isEligible = eligibility is UpscaleEligibility.Eligible
+        val gpuAvailable = (eligibility as? UpscaleEligibility.Eligible)?.gpuAiAvailable == true
+        val vulkanStr = UpscaleCapabilityChecker.formatVulkanVersion(eligibility.profile.vulkanVersion)
+
+        preferenceCategory {
+            titleRes = MR.strings.pref_category_image_enhancement
+
+            preference {
+                key = "pref_upscale_device_status"
+                titleRes = MR.strings.upscale_device_status_title
+                isSelectable = false
+                summary = when (eligibility) {
+                    is UpscaleEligibility.Eligible -> if (eligibility.gpuAiAvailable) {
+                        ctx.getString(
+                            MR.strings.upscale_device_eligible_summary,
+                            eligibility.formattedRamGb,
+                            eligibility.detectedSocLabel,
+                            vulkanStr,
+                        )
+                    } else {
+                        ctx.getString(
+                            MR.strings.upscale_device_eligible_no_gpu_summary,
+                            eligibility.formattedRamGb,
+                            eligibility.detectedSocLabel,
+                            vulkanStr,
+                        )
+                    }
+                    is UpscaleEligibility.Ineligible -> ctx.getString(
+                        MR.strings.upscale_device_ineligible_summary,
+                        reasonText(ctx, eligibility.reason),
+                        eligibility.formattedRamGb,
+                        eligibility.detectedSocLabel,
+                    )
+                }
+            }
+
+            val availableModes = if (isEligible) {
+                buildList {
+                    add(ImageEnhancementMode.OFF)
+                    add(ImageEnhancementMode.CPU_LANCZOS3)
+                    add(ImageEnhancementMode.CPU_CATMULL_ROM)
+                    if (gpuAvailable) add(ImageEnhancementMode.AI_GPU)
+                }
+            } else {
+                listOf(ImageEnhancementMode.OFF)
+            }
+
+            listPreference(activity) {
+                bindTo(readerPreferences.imageEnhancementMode())
+                titleRes = MR.strings.pref_image_enhancement_mode
+                entriesRes = availableModes.map { it.titleResId }.toTypedArray()
+                entryValues = availableModes.map { it.name }
+                isEnabled = isEligible
+            }
+
+            val cpuScaleValues = listOf("1.5", "2.0", "2.5", "3.0")
+            listPreference(activity) {
+                key = "pref_image_enhancement_cpu_scale_ui"
+                titleRes = MR.strings.pref_image_enhancement_cpu_scale
+                entries = listOf("1.5×", "2×", "2.5×", "3×")
+                entryValues = cpuScaleValues
+                val current = readerPreferences.imageEnhancementCpuScale().get()
+                val initialValue = cpuScaleValues.minByOrNull { kotlin.math.abs(it.toFloat() - current) } ?: "2.0"
+                defaultValue = initialValue
+                summary = entries[cpuScaleValues.indexOf(initialValue).coerceAtLeast(0)]
+                isEnabled = isEligible
+                setOnPreferenceChangeListener { pref, newValue ->
+                    val parsed = (newValue as? String)?.toFloatOrNull() ?: return@setOnPreferenceChangeListener false
+                    readerPreferences.imageEnhancementCpuScale().set(parsed)
+                    pref.summary = "${if (parsed % 1f == 0f) parsed.toInt().toString() else parsed.toString()}×"
+                    true
+                }
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && (mode == ImageEnhancementMode.CPU_LANCZOS3 || mode == ImageEnhancementMode.CPU_CATMULL_ROM)
+                }
+            }
+
+            val aiModelPref = listPreference(activity) {
+                bindTo(readerPreferences.imageEnhancementAiModel())
+                titleRes = MR.strings.pref_image_enhancement_ai_model
+                isEnabled = isEligible && gpuAvailable
+                val refreshEntries = {
+                    val models = UpscaleModelCatalog.models.filter {
+                        it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
+                    }
+                    entriesRes = models.map { it.titleRes }.toTypedArray()
+                    entryValues = models.map { it.id }
+                    val currentId = readerPreferences.imageEnhancementAiModel().get()
+                    val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
+                        it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
+                    } ?: UpscaleModelCatalog.getOrDefault(UpscaleModelCatalog.DEFAULT_MODEL_ID)
+                    if (active.id != currentId) {
+                        readerPreferences.imageEnhancementAiModel().set(active.id)
+                    }
+                    summary = ctx.getString(active.titleRes)
+                }
+                refreshEntries()
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU
+                }
+            }
+
+            preference {
+                key = "pref_image_enhancement_manage_models"
+                titleRes = MR.strings.pref_image_enhancement_manage_models
+                summaryRes = MR.strings.pref_image_enhancement_manage_models_summary
+                isEnabled = isEligible && gpuAvailable
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU
+                }
+                onClick {
+                    showManageModelsDialog(ctx) {
+                        val models = UpscaleModelCatalog.models.filter {
+                            it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
+                        }
+                        aiModelPref.entriesRes = models.map { it.titleRes }.toTypedArray()
+                        aiModelPref.entryValues = models.map { it.id }
+                        val currentId = readerPreferences.imageEnhancementAiModel().get()
+                        val active = UpscaleModelCatalog.findById(currentId)?.takeIf {
+                            it.bundled || UpscaleModelDownloader.isInstalled(ctx, it)
+                        } ?: UpscaleModelCatalog.getOrDefault(UpscaleModelCatalog.DEFAULT_MODEL_ID)
+                        if (active.id != currentId) {
+                            readerPreferences.imageEnhancementAiModel().set(active.id)
+                        }
+                        aiModelPref.summary = ctx.getString(active.titleRes)
+                    }
+                }
+            }
+
+            intListPreference(activity) {
+                bindTo(readerPreferences.imageEnhancementTileSize())
+                titleRes = MR.strings.pref_image_enhancement_tile_size
+                entries = listOf("128 px", "192 px", "256 px")
+                entryValues = listOf(128, 192, 256)
+                isEnabled = isEligible && gpuAvailable
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU
+                }
+            }
+
+            switchPreference {
+                bindTo(readerPreferences.imageEnhancementGrayscaleMask())
+                titleRes = MR.strings.pref_image_enhancement_grayscale_mask
+                summaryRes = MR.strings.pref_image_enhancement_grayscale_mask_summary
+                isEnabled = isEligible && gpuAvailable
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU
+                }
+            }
+
+            intListPreference(activity) {
+                bindTo(readerPreferences.imageEnhancementDenoiseLevel())
+                titleRes = MR.strings.pref_image_enhancement_denoise_level
+                entriesRes = arrayOf(
+                    MR.strings.upscale_denoise_off,
+                    MR.strings.upscale_denoise_light,
+                    MR.strings.upscale_denoise_medium,
+                )
+                entryValues = listOf(0, 1, 2)
+                isEnabled = isEligible
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && mode != ImageEnhancementMode.OFF
+                }
+            }
+
+            switchPreference {
+                bindTo(readerPreferences.imageEnhancementShowBadge())
+                titleRes = MR.strings.pref_image_enhancement_show_badge
+                summaryRes = MR.strings.pref_image_enhancement_show_badge_summary
+                isEnabled = isEligible
+                readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
+                    isVisible = isEligible && mode != ImageEnhancementMode.OFF
+                }
+            }
+        }
+    }
+
+    private fun reasonText(ctx: android.content.Context, reason: IneligibleReason): String = when (reason) {
+        IneligibleReason.UNSUPPORTED_ABI -> ctx.getString(MR.strings.upscale_reason_abi)
+        IneligibleReason.LOW_RAM_DEVICE -> ctx.getString(MR.strings.upscale_reason_low_ram)
+        IneligibleReason.INSUFFICIENT_RAM -> ctx.getString(MR.strings.upscale_reason_ram)
+        IneligibleReason.NO_VULKAN_SUPPORT -> ctx.getString(MR.strings.upscale_reason_vulkan)
+        IneligibleReason.LOW_PERFORMANCE_SOC -> ctx.getString(MR.strings.upscale_reason_soc)
+        IneligibleReason.NO_VULKAN_FP16 -> ctx.getString(MR.strings.upscale_reason_vulkan_fp16)
+    }
+
+    private fun showManageModelsDialog(ctx: android.content.Context, onChanged: () -> Unit) {
+        val activeJobs = mutableMapOf<String, Job>()
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = 16.dpToPx
+            setPadding(pad, 8.dpToPx, pad, 8.dpToPx)
+        }
+
+        UpscaleModelCatalog.downloadableModels.forEach { spec ->
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, 8.dpToPx, 0, 8.dpToPx)
+            }
+            val title = TextView(ctx).apply {
+                text = ctx.getString(spec.titleRes)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+            }
+            val summary = TextView(ctx).apply {
+                text = ctx.getString(spec.summaryRes)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+            }
+            val status = TextView(ctx).apply {
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelSmall)
+            }
+            val progress = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                isVisible = false
+            }
+            val actionButton = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+
+            fun bindState() {
+                val installed = UpscaleModelDownloader.isInstalled(ctx, spec)
+                val sizeStr = Formatter.formatShortFileSize(
+                    ctx,
+                    if (installed) UpscaleModelDownloader.installedSizeBytes(ctx, spec) else spec.approxSizeBytes,
+                )
+                status.text = if (installed) {
+                    ctx.getString(MR.strings.upscale_model_installed, sizeStr)
+                } else {
+                    ctx.getString(MR.strings.upscale_model_not_downloaded, sizeStr)
+                }
+                actionButton.isEnabled = true
+                actionButton.text = ctx.getString(
+                    if (installed) MR.strings.upscale_model_delete else MR.strings.upscale_model_download,
+                )
+                progress.isVisible = false
+            }
+
+            actionButton.setOnClickListener {
+                if (UpscaleModelDownloader.isInstalled(ctx, spec)) {
+                    UpscaleModelDownloader.deleteModel(ctx, spec)
+                    if (readerPreferences.imageEnhancementAiModel().get() == spec.id) {
+                        readerPreferences.imageEnhancementAiModel().set(UpscaleModelCatalog.DEFAULT_MODEL_ID)
+                    }
+                    bindState()
+                    onChanged()
+                    return@setOnClickListener
+                }
+                if (activeJobs[spec.id]?.isActive == true) {
+                    activeJobs.remove(spec.id)?.cancel()
+                    bindState()
+                    return@setOnClickListener
+                }
+                progress.progress = 0
+                progress.isVisible = true
+                actionButton.text = ctx.getString(MR.strings.cancel)
+                val job = viewScope.launch {
+                    try {
+                        val result = UpscaleModelDownloader.downloadModel(
+                            context = ctx,
+                            spec = spec,
+                            onProgress = { done, total ->
+                                val pct = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
+                                actionButton.post {
+                                    progress.progress = pct
+                                    status.text = ctx.getString(MR.strings.upscale_model_downloading, pct)
+                                }
+                            },
+                        )
+                        result.onSuccess {
+                            onChanged()
+                        }.onFailure { err ->
+                            ctx.toast(ctx.getString(MR.strings.upscale_model_download_failed, err.message ?: "error"))
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } finally {
+                        activeJobs.remove(spec.id)
+                        bindState()
+                    }
+                }
+                activeJobs[spec.id] = job
+            }
+
+            bindState()
+            row.addView(title)
+            row.addView(summary)
+            row.addView(status)
+            row.addView(progress)
+            row.addView(actionButton)
+            container.addView(row)
+        }
+
+        val scroll = android.widget.ScrollView(ctx).apply { addView(container) }
+        val dialog = ctx.materialAlertDialog()
+            .setTitle(ctx.getString(MR.strings.pref_image_enhancement_manage_models))
+            .setView(scroll)
+            .setPositiveButton(ctx.getString(MR.strings.close), null)
+            .create()
+        dialog.setOnDismissListener {
+            activeJobs.values.forEach { it.cancel() }
+            activeJobs.clear()
+        }
+        dialog.show()
     }
 }
