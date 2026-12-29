@@ -42,13 +42,14 @@ object UpscaleModelDownloader {
     }
 
     internal fun isAllowedUrl(url: String): Boolean {
+        if (url.contains("..") || url.contains("%2e", ignoreCase = true)) return false
         val parsed = url.toHttpUrlOrNull() ?: return false
         if (!parsed.isHttps) return false
         if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return false
         if (parsed.query != null || parsed.fragment != null) return false
-        if (parsed.encodedPath.contains("..")) return false
         if (parsed.host.lowercase(Locale.ROOT) != ALLOWED_HOST) return false
-        return UpscaleModelCatalog.ALLOWED_DOWNLOAD_URL_PREFIXES.any { url.startsWith(it) }
+        val canonical = parsed.toString()
+        return UpscaleModelCatalog.ALLOWED_DOWNLOAD_URL_PREFIXES.any { canonical.startsWith(it) }
     }
 
     internal fun isSafeModelId(id: String): Boolean {
