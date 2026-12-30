@@ -330,6 +330,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun initializeReader(savedInstanceState: Bundle?) {
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        eu.kanade.tachiyomi.util.upscale.NativeUpscaler.prewarmAsync(applicationContext, readerPreferences)
         val initialTheme = preferences.readerTheme().get()
         val fallbackContentColor = getResourceColor(R.attr.colorOnBackground)
         val initialReaderBg = ThemeUtil.readerBackgroundColor(initialTheme, getResourceColor(R.attr.background))

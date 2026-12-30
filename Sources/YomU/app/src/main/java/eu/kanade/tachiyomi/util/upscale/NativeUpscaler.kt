@@ -8,6 +8,8 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
+import yokai.domain.ui.settings.ReaderPreferences
+import yokai.domain.ui.settings.ReaderPreferences.ImageEnhancementMode
 
 object NativeUpscaler {
 
@@ -70,8 +72,9 @@ object NativeUpscaler {
         return kotlin.math.abs(pageIndex - visibleIndex) <= radius
     }
 
-    private val releaseExecutor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "yomu-upscale-release").apply { isDaemon = true }
+    // Single-threaded daemon executor so prewarmAsync and releaseAsync run strictly in FIFO order.
+    private val lifecycleExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "yomu-upscale-lifecycle").apply { isDaemon = true }
     }
 
     private fun ensureLibraryLoaded(): Boolean {
@@ -194,6 +197,41 @@ object NativeUpscaler {
         }
     }
 
+    fun prewarmAsync(context: Context, prefs: ReaderPreferences) {
+        if (prefs.imageEnhancementMode().get() != ImageEnhancementMode.AI_GPU) return
+        val appContext = context.applicationContext
+        if (!UpscaleCapabilityChecker.isSoftwareEligible(appContext)) return
+        lifecycleExecutor.execute {
+            try {
+                // Run full check (including Vulkan probe) off the main thread.
+                if (!PageImageEnhancer.isActive(appContext, prefs)) return@execute
+                if (!ensureLibraryLoaded()) return@execute
+                val activeId = UpscaleModelCatalog.resolveAvailableModelId(
+                    prefs.imageEnhancementAiModel().get(),
+                ) { UpscaleModelDownloader.isInstalled(appContext, it) }
+                val spec = UpscaleModelCatalog.getOrDefault(activeId)
+                val resolved = resolveModelFiles(appContext, spec) ?: return@execute
+                val tileSize = prefs.imageEnhancementTileSize().get().coerceIn(64, 512)
+                val grayscaleCheck = prefs.imageEnhancementGrayscaleMask().get()
+                if (!inferenceLock.tryLock()) return@execute
+                try {
+                    val ok = ensureInitializedLocked(
+                        spec = resolved.spec,
+                        paramFile = resolved.paramFile,
+                        binFile = resolved.binFile,
+                        tileSize = tileSize,
+                        grayscaleCheck = grayscaleCheck,
+                    )
+                    Logger.i { "$TAG: prewarmAsync completed model=${resolved.spec.id} ok=$ok" }
+                } finally {
+                    inferenceLock.unlock()
+                }
+            } catch (e: Throwable) {
+                Logger.w(e) { "$TAG: prewarmAsync failed" }
+            }
+        }
+    }
+
     fun releaseAsync() {
         if (!libraryLoaded) return
         try {
@@ -201,7 +239,7 @@ object NativeUpscaler {
         } catch (_: Throwable) {
             // Best-effort abort signal before queueing background release.
         }
-        releaseExecutor.execute { release() }
+        lifecycleExecutor.execute { release() }
     }
 
     private fun ensureInitializedLocked(
