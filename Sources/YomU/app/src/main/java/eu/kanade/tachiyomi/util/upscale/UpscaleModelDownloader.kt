@@ -14,6 +14,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
@@ -31,6 +32,7 @@ object UpscaleModelDownloader {
 
     private val VALID_MODEL_ID_REGEX = Regex("""^[a-z0-9][a-z0-9._-]{0,63}$""")
     private val SHA256_REGEX = Regex("""^[0-9a-f]{64}$""")
+    private val installedCache = ConcurrentHashMap<String, Boolean>()
 
     private val defaultClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -77,10 +79,22 @@ object UpscaleModelDownloader {
 
     fun isInstalled(context: Context, spec: UpscaleModelSpec): Boolean {
         if (spec.bundled) return true
+        return installedCache.getOrPut(spec.id) { checkInstalledOnDisk(context, spec) }
+    }
+
+    internal fun checkInstalledOnDisk(context: Context, spec: UpscaleModelSpec): Boolean {
         val dir = modelDir(modelsRootDir(context), spec.id) ?: return false
         val param = File(dir, PARAM_FILE_NAME)
         val bin = File(dir, BIN_FILE_NAME)
         return param.isFile && param.length() > 0L && bin.isFile && bin.length() > 0L
+    }
+
+    internal fun markInstalledForTests(modelId: String, installed: Boolean) {
+        installedCache[modelId] = installed
+    }
+
+    internal fun clearInstalledCacheForTests() {
+        installedCache.clear()
     }
 
     fun installedSizeBytes(context: Context, spec: UpscaleModelSpec): Long {
@@ -94,7 +108,9 @@ object UpscaleModelDownloader {
     fun deleteModel(context: Context, spec: UpscaleModelSpec): Boolean {
         if (spec.bundled) return false
         val dir = modelDir(modelsRootDir(context), spec.id) ?: return false
-        return if (dir.exists()) dir.deleteRecursively() else true
+        val deleted = if (dir.exists()) dir.deleteRecursively() else true
+        installedCache[spec.id] = false
+        return deleted
     }
 
     fun resolveDownloadedFiles(context: Context, spec: UpscaleModelSpec): Pair<File, File>? {
@@ -103,8 +119,10 @@ object UpscaleModelDownloader {
         val param = File(dir, PARAM_FILE_NAME)
         val bin = File(dir, BIN_FILE_NAME)
         if (!param.isFile || param.length() <= 0L || !bin.isFile || bin.length() <= 0L) {
+            installedCache[spec.id] = false
             return null
         }
+        installedCache[spec.id] = true
         return param to bin
     }
 
@@ -124,13 +142,17 @@ object UpscaleModelDownloader {
         val targetDir = modelDir(modelsRootDir(context), spec.id)
             ?: return@withContext Result.failure(SecurityException("Invalid model id: ${spec.id}"))
 
-        downloadModelToDir(
+        val result = downloadModelToDir(
             targetDir = targetDir,
             paramSpec = paramSpec,
             binSpec = binSpec,
             onProgress = onProgress,
             client = client,
         )
+        if (result.isSuccess) {
+            installedCache[spec.id] = true
+        }
+        result
     }
 
     internal suspend fun downloadModelToDir(

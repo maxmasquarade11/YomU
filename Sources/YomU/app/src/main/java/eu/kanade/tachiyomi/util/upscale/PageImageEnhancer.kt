@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.util.upscale.UpscaleCapabilityChecker.UpscaleEligibil
 import kotlinx.coroutines.CancellationException
 import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.ImageEnhancementMode
+import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import kotlin.system.measureTimeMillis
 
@@ -21,6 +22,33 @@ object PageImageEnhancer {
 
     private const val KERNEL_LANCZOS3 = 0
     private const val KERNEL_CATMULL_ROM = 1
+    internal const val LOW_MEMORY_CACHE_TTL_MS = 1000L
+
+    internal var clockMs: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) }
+    internal var lowMemoryProbeOverride: ((Context) -> Boolean)? = null
+
+    @Volatile
+    private var lastLowMemoryCheckMs: Long = Long.MIN_VALUE / 2
+    @Volatile
+    private var cachedLowMemory: Boolean = false
+    @Volatile
+    private var trimLowMemoryFlag: Boolean = false
+
+    fun onTrimMemory(low: Boolean) {
+        trimLowMemoryFlag = low
+        if (low) {
+            cachedLowMemory = true
+            lastLowMemoryCheckMs = clockMs()
+        }
+    }
+
+    internal fun resetLowMemoryCacheForTests() {
+        lastLowMemoryCheckMs = Long.MIN_VALUE / 2
+        cachedLowMemory = false
+        trimLowMemoryFlag = false
+        lowMemoryProbeOverride = null
+        clockMs = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) }
+    }
 
     private val libraryLock = Any()
     @Volatile
@@ -93,16 +121,19 @@ object PageImageEnhancer {
             return input
         }
 
+        val aiSpec = if (mode == ImageEnhancementMode.AI_GPU) {
+            val activeId = UpscaleModelCatalog.resolveAvailableModelId(
+                prefs.imageEnhancementAiModel().get(),
+            ) { UpscaleModelDownloader.isInstalled(context, it) }
+            UpscaleModelCatalog.getOrDefault(activeId)
+        } else {
+            null
+        }
         val scale = when (mode) {
             ImageEnhancementMode.OFF -> return input
             ImageEnhancementMode.CPU_LANCZOS3, ImageEnhancementMode.CPU_CATMULL_ROM ->
                 prefs.imageEnhancementCpuScale().get().coerceIn(1.5f, 3.0f)
-            ImageEnhancementMode.AI_GPU -> {
-                val activeId = UpscaleModelCatalog.resolveAvailableModelId(
-                    prefs.imageEnhancementAiModel().get(),
-                ) { UpscaleModelDownloader.isInstalled(context, it) }
-                UpscaleModelCatalog.getOrDefault(activeId).scale.toFloat()
-            }
+            ImageEnhancementMode.AI_GPU -> requireNotNull(aiSpec).scale.toFloat()
         }
 
         val projectedW = (input.width * scale).roundToInt().toLong()
@@ -163,10 +194,7 @@ object PageImageEnhancer {
                     return working
                 }
                 ImageEnhancementMode.AI_GPU -> {
-                    val activeId = UpscaleModelCatalog.resolveAvailableModelId(
-                        prefs.imageEnhancementAiModel().get(),
-                    ) { UpscaleModelDownloader.isInstalled(context, it) }
-                    val spec = UpscaleModelCatalog.getOrDefault(activeId)
+                    val spec = requireNotNull(aiSpec)
                     val tileSize = prefs.imageEnhancementTileSize().get()
                     val grayscaleMask = prefs.imageEnhancementGrayscaleMask().get()
                     when (val result = NativeUpscaler.process(context, working, pageIndex, spec, tileSize, grayscaleMask)) {
@@ -202,11 +230,26 @@ object PageImageEnhancer {
         }
     }
 
-    private fun isSystemLowMemory(context: Context): Boolean {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
-        val info = ActivityManager.MemoryInfo()
-        am.getMemoryInfo(info)
-        return info.lowMemory
+    internal fun isSystemLowMemory(context: Context): Boolean {
+        val now = clockMs()
+        if (now - lastLowMemoryCheckMs < LOW_MEMORY_CACHE_TTL_MS) {
+            return cachedLowMemory
+        }
+        val probe = lowMemoryProbeOverride
+        val isLow = if (probe != null) {
+            probe(context)
+        } else {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+            val info = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(info)
+            info.lowMemory
+        }
+        if (!isLow) {
+            trimLowMemoryFlag = false
+        }
+        cachedLowMemory = isLow || trimLowMemoryFlag
+        lastLowMemoryCheckMs = now
+        return cachedLowMemory
     }
 
     private external fun nativeResample(bitmap: Bitmap, scale: Float, kernel: Int): Bitmap
