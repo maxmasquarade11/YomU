@@ -240,10 +240,10 @@ int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
 
   net.opt.num_threads = num_threads;
 
-  net.opt.use_subgroup_ops =
-      vkdev && (vkdev->info.support_subgroup_ops() != 0);
-  LOGD("Vulkan subgroup ops enabled=%d (mask=0x%x)",
-       net.opt.use_subgroup_ops ? 1 : 0,
+  // Kept disabled: enabling use_subgroup_ops slowed nativeInit (+377 ms) and
+  // inference (+0.8-4.3%) during on-device Vulkan benchmarking.
+  net.opt.use_subgroup_ops = false;
+  LOGD("Vulkan subgroup ops disabled (supported mask=0x%x)",
        vkdev ? vkdev->info.support_subgroup_ops() : 0u);
 
   net.set_vulkan_device(vkdev);
