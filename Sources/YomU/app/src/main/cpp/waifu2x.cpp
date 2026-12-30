@@ -303,6 +303,7 @@ int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
 
 int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
                          int out_stride, bool input_has_alpha,
+                         bool is_grayscale,
                          std::atomic<int> *progress_ptr) const {
   if (!gpu_pipeline_available || !vkdev || packed_input.empty() ||
       packed_input.elemsize != 4u) {
@@ -315,29 +316,6 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
   const int target_h = h * scale;
   if (out_stride != target_w * 4)
     return -1;
-
-  bool is_grayscale = !disable_grayscale_check;
-  if (is_grayscale) {
-    const unsigned char *pixels =
-        static_cast<const unsigned char *>(packed_input.data);
-    int color_pixels = 0;
-    const int sampled_w = (w + 1) / 2;
-    const int sampled_h = (h + 1) / 2;
-    const int color_threshold = (sampled_w * sampled_h) / 200;
-    for (int y = 0; y < h && is_grayscale; y += 2) {
-      const unsigned char *row = pixels + static_cast<size_t>(y) * w * 4;
-      for (int x = 0; x < w; x += 2) {
-        const unsigned char *pixel = row + x * 4;
-        if (std::abs((int)pixel[0] - (int)pixel[1]) > 5 ||
-            std::abs((int)pixel[0] - (int)pixel[2]) > 5) {
-          if (++color_pixels > color_threshold) {
-            is_grayscale = false;
-            break;
-          }
-        }
-      }
-    }
-  }
 
   if (!blob_allocator) blob_allocator = vkdev->acquire_blob_allocator();
   if (!staging_allocator) staging_allocator = vkdev->acquire_staging_allocator();
@@ -620,7 +598,7 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
   return 0;
 }
 
-int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride, bool input_has_alpha, std::atomic<int> *progress_ptr) const {
+int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride, bool input_has_alpha, bool is_grayscale, std::atomic<int> *progress_ptr) const {
   // Input: planar RGBA float Mat with values 0-255 from from_pixels
   // inimage has dims=3, w=width, h=height, c=4 (RGBA)
 
@@ -640,7 +618,6 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
 
   // Normalization using work_img
   ncnn::Mat rgb_normalized(w, h, 3);
-  bool is_grayscale = true;
 
   // Channel mapping from work_img
   const float *in_r = work_img.channel(0);
@@ -652,22 +629,9 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
   float *out_c2 = rgb_normalized.channel(2);
 
   const float norm = 1.0f / 255.0f;
-
-  // Robust grayscale detection: allow up to 0.5% of pixels to be "colorful"
-  // (noise tolerance)
-  int color_pixel_count = 0;
-  int color_threshold_count = w * h / 200; // 0.5%
-  const bool detect_grayscale = !disable_grayscale_check;
   const bool rgb_order = is_rgb;
 
   for (int i = 0; i < w * h; i++) {
-    // Detect if pixel has significant color
-    if (detect_grayscale &&
-        (std::abs(in_r[i] - in_g[i]) > 5.0f ||
-         std::abs(in_r[i] - in_b[i]) > 5.0f)) {
-      color_pixel_count++;
-    }
-
     if (rgb_order) {
       out_c0[i] = in_r[i] * norm;
       out_c1[i] = in_g[i] * norm;
@@ -677,10 +641,6 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
       out_c1[i] = in_g[i] * norm;
       out_c2[i] = in_r[i] * norm;
     }
-  }
-
-  if (!detect_grayscale || color_pixel_count > color_threshold_count) {
-    is_grayscale = false;
   }
 
   if (is_grayscale)

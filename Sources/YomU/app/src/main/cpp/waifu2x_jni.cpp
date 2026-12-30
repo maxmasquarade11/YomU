@@ -10,9 +10,14 @@
 #include <string>
 
 #include "bitmap_guard.h"
+#include "bitmap_jni_cache.h"
 #include "gpu.h"
 #include "waifu2x.h"
 #include "yomu_log.h"
+
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+#include <arm_neon.h>
+#endif
 
 #define TAG "YomUUpscalerJNI"
 
@@ -69,14 +74,91 @@ void releaseEngineLocked() {
   g_progress.store(0);
 }
 
-bool hasNonOpaqueAlpha(const uint8_t *rgba, int width, int height, size_t stride) {
-  for (int y = 0; y < height; y += 2) {
+// Single-pass scan for non-opaque alpha and grayscale detection with NEON
+// acceleration and early exit as soon as both requested flags are decided.
+void analyzeInputPixels(const uint8_t *rgba, int width, int height,
+                        size_t stride, bool check_alpha, bool check_grayscale,
+                        bool &out_has_alpha, bool &out_is_grayscale) {
+  out_has_alpha = false;
+  out_is_grayscale = check_grayscale;
+  if (!check_alpha && !check_grayscale) {
+    return;
+  }
+
+  const int sampled_h = (height + 1) / 2;
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+  const int color_threshold = (width * sampled_h) / 200;
+  const uint8x8_t v_five = vdup_n_u8(5);
+  const uint8x8_t v_one = vdup_n_u8(1);
+#else
+  const int sampled_w = (width + 1) / 2;
+  const int color_threshold = (sampled_w * sampled_h) / 200;
+#endif
+  int color_pixels = 0;
+
+  bool need_alpha = check_alpha;
+  bool need_gray = check_grayscale;
+
+  for (int y = 0; y < height && (need_alpha || need_gray); y += 2) {
     const uint8_t *row = rgba + static_cast<size_t>(y) * stride;
-    for (int x = 0; x < width; x += 2) {
-      if (row[x * 4 + 3] != 255) return true;
+    int x = 0;
+
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+    for (; x + 8 <= width && (need_alpha || need_gray); x += 8) {
+      const uint8x8x4_t px = vld4_u8(row + static_cast<size_t>(x) * 4u);
+      if (need_alpha) {
+#if defined(__aarch64__)
+        if (vminv_u8(px.val[3]) < 255) {
+          out_has_alpha = true;
+          need_alpha = false;
+        }
+#else
+        uint8x8_t m = vmin_u8(px.val[3], vrev64_u8(px.val[3]));
+        m = vpmin_u8(m, m);
+        m = vpmin_u8(m, m);
+        if (vget_lane_u8(m, 0) < 255) {
+          out_has_alpha = true;
+          need_alpha = false;
+        }
+#endif
+      }
+      if (need_gray) {
+        const uint8x8_t diff_rg = vabd_u8(px.val[0], px.val[1]);
+        const uint8x8_t diff_rb = vabd_u8(px.val[0], px.val[2]);
+        const uint8x8_t is_color =
+            vorr_u8(vcgt_u8(diff_rg, v_five), vcgt_u8(diff_rb, v_five));
+        const uint8x8_t masked = vand_u8(is_color, v_one);
+#if defined(__aarch64__)
+        color_pixels += static_cast<int>(vaddlv_u8(masked));
+#else
+        const uint16x4_t s1 = vpaddl_u8(masked);
+        const uint32x2_t s2 = vpaddl_u16(s1);
+        color_pixels += static_cast<int>(vget_lane_u32(s2, 0) + vget_lane_u32(s2, 1));
+#endif
+        if (color_pixels > color_threshold) {
+          out_is_grayscale = false;
+          need_gray = false;
+        }
+      }
+    }
+#endif
+
+    for (; x < width && (need_alpha || need_gray); ++x) {
+      const uint8_t *p = row + static_cast<size_t>(x) * 4u;
+      if (need_alpha && p[3] != 255) {
+        out_has_alpha = true;
+        need_alpha = false;
+      }
+      if (need_gray &&
+          (std::abs(static_cast<int>(p[0]) - static_cast<int>(p[1])) > 5 ||
+           std::abs(static_cast<int>(p[0]) - static_cast<int>(p[2])) > 5)) {
+        if (++color_pixels > color_threshold) {
+          out_is_grayscale = false;
+          need_gray = false;
+        }
+      }
     }
   }
-  return false;
 }
 
 }  // namespace
@@ -140,6 +222,7 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeInit(
     return JNI_FALSE;
   }
 
+  const auto init_start = std::chrono::steady_clock::now();
   Waifu2x *engine = new Waifu2x(gpu_id, 0, 0, info.support_fp16_arithmetic());
   engine->scale = static_cast<int>(scale);
   engine->prepadding = std::clamp(static_cast<int>(prepadding), 0, 48);
@@ -156,10 +239,15 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeInit(
   }
 
   g_engine = engine;
-  YOMU_LOGI(TAG, "nativeInit ok: scale=%d pad=%d tile=%d gray=%d rgb=%d",
+  const int64_t init_ms =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now() - init_start)
+          .count();
+  YOMU_LOGI(TAG, "nativeInit ok: scale=%d pad=%d tile=%d gray=%d rgb=%d in %lld ms",
             engine->scale, engine->prepadding, engine->tilesize,
             engine->disable_grayscale_check ? 0 : 1,
-            engine->is_rgb ? 1 : 0);
+            engine->is_rgb ? 1 : 0,
+            static_cast<long long>(init_ms));
   return JNI_TRUE;
 }
 
@@ -230,46 +318,45 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
 
   const auto *src_bytes = static_cast<const uint8_t *>(in_guard.pixels);
   const size_t src_stride = info.stride;
-  const bool has_alpha =
-      (bitmap_has_alpha == JNI_TRUE) && hasNonOpaqueAlpha(src_bytes, w, h, src_stride);
-
-  // Copy packed RGBA before creating/locking output bitmap.
-  ncnn::Mat packed_input(w, h, static_cast<size_t>(4u), 1);
-  if (packed_input.empty()) {
-    YOMU_LOGE(TAG, "nativeProcess: failed to allocate packed input buffer");
-    g_active_page_id.store(-1);
-    return nullptr;
-  }
-  auto *packed_bytes = static_cast<uint8_t *>(packed_input.data);
   const size_t row_bytes = static_cast<size_t>(w) * 4u;
-  for (int y = 0; y < h; ++y) {
-    std::memcpy(packed_bytes + static_cast<size_t>(y) * row_bytes,
-                src_bytes + static_cast<size_t>(y) * src_stride,
-                row_bytes);
-  }
-  in_guard.unlock();
+  const bool check_alpha = (bitmap_has_alpha == JNI_TRUE);
+  const bool check_grayscale = !g_engine->disable_grayscale_check;
 
-  jclass bitmap_class = env->FindClass("android/graphics/Bitmap");
-  jclass config_class = env->FindClass("android/graphics/Bitmap$Config");
-  if (!bitmap_class || !config_class) {
-    g_active_page_id.store(-1);
-    return nullptr;
+  bool has_alpha = false;
+  bool is_grayscale = false;
+  analyzeInputPixels(src_bytes, w, h, src_stride, check_alpha, check_grayscale,
+                     has_alpha, is_grayscale);
+
+  // Zero-copy path when input bitmap is tightly packed RGBA_8888: keep in_guard
+  // locked through GPU upload/inference (or CPU fallback) instead of allocating
+  // and copying the entire page.
+  ncnn::Mat packed_owner;
+  ncnn::Mat input_view;
+  const uint8_t *packed_bytes = nullptr;
+  if (src_stride == row_bytes) {
+    input_view = ncnn::Mat(w, h, in_guard.pixels, static_cast<size_t>(4u), 1);
+    packed_bytes = src_bytes;
+  } else {
+    packed_owner.create(w, h, static_cast<size_t>(4u), 1);
+    if (packed_owner.empty()) {
+      YOMU_LOGE(TAG, "nativeProcess: failed to allocate packed input buffer");
+      g_active_page_id.store(-1);
+      return nullptr;
+    }
+    auto *dst_packed = static_cast<uint8_t *>(packed_owner.data);
+    for (int y = 0; y < h; ++y) {
+      std::memcpy(dst_packed + static_cast<size_t>(y) * row_bytes,
+                  src_bytes + static_cast<size_t>(y) * src_stride,
+                  row_bytes);
+    }
+    input_view = packed_owner;
+    packed_bytes = dst_packed;
+    in_guard.unlock();
   }
-  jmethodID create_bitmap = env->GetStaticMethodID(
-      bitmap_class, "createBitmap",
-      "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;");
-  jfieldID argb8888_field = env->GetStaticFieldID(
-      config_class, "ARGB_8888", "Landroid/graphics/Bitmap$Config;");
-  if (!create_bitmap || !argb8888_field) {
-    g_active_page_id.store(-1);
-    return nullptr;
-  }
-  jobject argb8888 = env->GetStaticObjectField(config_class, argb8888_field);
-  jobject out_bitmap = env->CallStaticObjectMethod(
-      bitmap_class, create_bitmap,
-      static_cast<jint>(out_w), static_cast<jint>(out_h), argb8888);
-  if (env->ExceptionCheck() || !out_bitmap) {
-    env->ExceptionClear();
+
+  jobject out_bitmap = yomu::BitmapJniCache::createArgb8888Bitmap(
+      env, static_cast<jint>(out_w), static_cast<jint>(out_h));
+  if (!out_bitmap) {
     YOMU_LOGE(TAG, "nativeProcess: Bitmap.createBitmap failed");
     g_active_page_id.store(-1);
     return nullptr;
@@ -278,16 +365,14 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
   AndroidBitmapInfo out_info;
   if (AndroidBitmap_getInfo(env, out_bitmap, &out_info) != ANDROID_BITMAP_RESULT_SUCCESS ||
       out_info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
-    jmethodID recycle_method = env->GetMethodID(bitmap_class, "recycle", "()V");
-    if (recycle_method) env->CallVoidMethod(out_bitmap, recycle_method);
+    yomu::BitmapJniCache::recycleBitmap(env, out_bitmap);
     g_active_page_id.store(-1);
     return nullptr;
   }
 
   BitmapLockGuard out_guard;
   if (!out_guard.lock(env, out_bitmap)) {
-    jmethodID recycle_method = env->GetMethodID(bitmap_class, "recycle", "()V");
-    if (recycle_method) env->CallVoidMethod(out_bitmap, recycle_method);
+    yomu::BitmapJniCache::recycleBitmap(env, out_bitmap);
     g_active_page_id.store(-1);
     return nullptr;
   }
@@ -297,8 +382,8 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
   if (g_engine->has_gpu_pipeline() &&
       out_info.stride == static_cast<uint32_t>(out_w * 4)) {
     ret = g_engine->process_gpu(
-        packed_input, out_guard.pixels, static_cast<int>(out_info.stride),
-        has_alpha, &g_progress);
+        input_view, out_guard.pixels, static_cast<int>(out_info.stride),
+        has_alpha, is_grayscale, &g_progress);
   }
   if (ret != 0 && !g_abort_requested.load()) {
     ncnn::Mat planar_in = ncnn::Mat::from_pixels(
@@ -306,7 +391,7 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
     if (!planar_in.empty()) {
       ret = g_engine->process(
           planar_in, out_guard.pixels, static_cast<int>(out_info.stride),
-          has_alpha, &g_progress);
+          has_alpha, is_grayscale, &g_progress);
     }
   }
   const int64_t elapsed_ms =
@@ -316,6 +401,7 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
   g_last_inference_ms.store(elapsed_ms);
 
   out_guard.unlock();
+  in_guard.unlock();
 
   const bool was_aborted = g_abort_requested.load();
   g_active_page_id.store(-1);
@@ -329,8 +415,7 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeProcess(
       YOMU_LOGE(TAG, "nativeProcess failed: page=%d after %lld ms",
                 page_id, static_cast<long long>(elapsed_ms));
     }
-    jmethodID recycle_method = env->GetMethodID(bitmap_class, "recycle", "()V");
-    if (recycle_method) env->CallVoidMethod(out_bitmap, recycle_method);
+    yomu::BitmapJniCache::recycleBitmap(env, out_bitmap);
     return nullptr;
   }
 

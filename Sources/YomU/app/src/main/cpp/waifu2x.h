@@ -21,10 +21,10 @@ public:
   int load(const std::string &parampath, const std::string &modelpath);
 
   int process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
-              bool input_has_alpha,
+              bool input_has_alpha, bool is_grayscale,
               std::atomic<int> *progress_ptr = nullptr) const;
   int process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
-                  int out_stride, bool input_has_alpha,
+                  int out_stride, bool input_has_alpha, bool is_grayscale,
                   std::atomic<int> *progress_ptr = nullptr) const;
   bool has_gpu_pipeline() const { return gpu_pipeline_available; }
 
