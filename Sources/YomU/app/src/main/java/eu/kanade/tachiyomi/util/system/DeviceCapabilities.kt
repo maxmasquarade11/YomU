@@ -12,16 +12,27 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Single place where the app decides how much work it is willing to do in parallel.
  *
- * Every one of these numbers used to be a hardcoded constant picked for a mid-range phone from
- * several years ago, which left a modern 8-core device idling: page downloads ran strictly one at a
- * time, and image tile decoding was capped at four threads by the shared [android.os.AsyncTask]
- * pool. The values below scale with the actual core count and memory class instead, while still
- * degrading to the old conservative behaviour on low-RAM devices.
+ * Values scale with the actual core count, heap ceiling, and total RAM while degrading to
+ * conservative limits on low-RAM or <6 GB devices.
  *
  * [init] must be called once from `Application.onCreate`; before that the memory-dependent values
  * fall back to the conservative branch.
  */
 object DeviceCapabilities {
+
+    private const val MIB = 1024L * 1024L
+    internal const val RAM_6GB_CLASS_BYTES = 5_000L * MIB
+    internal const val RAM_8GB_CLASS_BYTES = 7_200L * MIB
+    internal const val RAM_12GB_CLASS_BYTES = 10_500L * MIB
+
+    internal data class Profile(
+        val readerPageWorkers: Int,
+        val coilFetchParallelism: Int,
+        val coilDecodeParallelism: Int,
+        val tileDecodeThreads: Int,
+        val webtoonExtraLayoutScreens: Float,
+        val webtoonViewCacheSize: Int,
+    )
 
     /** Logical CPU count. Never below 1, even if the runtime reports something nonsensical. */
     val cpuCount: Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
@@ -29,65 +40,110 @@ object DeviceCapabilities {
     @Volatile
     private var lowRamDevice = false
 
-    /**
-     * Heap ceiling in MB the app may grow to (`largeMemoryClass`, since the manifest requests a
-     * large heap). This is what actually decides how many full-size manga pages can be decoded
-     * concurrently before the allocator starts thrashing.
-     */
     @Volatile
     private var heapSizeMb = 128
 
+    @Volatile
+    private var detectedTotalRamBytes = 0L
+
+    @Volatile
+    private var profile: Profile = computeProfile(
+        isLowRam = false,
+        heapSizeMb = 128,
+        totalRamBytes = 0L,
+        cpuCount = cpuCount,
+    )
+
     fun init(context: Context) {
         val activityManager = context.getSystemService<ActivityManager>() ?: return
+        val memInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memInfo)
         lowRamDevice = activityManager.isLowRamDevice
         heapSizeMb = activityManager.largeMemoryClass
+        detectedTotalRamBytes = memInfo.totalMem
+        profile = computeProfile(
+            isLowRam = lowRamDevice,
+            heapSizeMb = heapSizeMb,
+            totalRamBytes = detectedTotalRamBytes,
+            cpuCount = cpuCount,
+        )
+    }
+
+    internal fun computeProfile(
+        isLowRam: Boolean,
+        heapSizeMb: Int,
+        totalRamBytes: Long,
+        cpuCount: Int,
+    ): Profile {
+        val isConstrained = isLowRam ||
+            heapSizeMb < 192 ||
+            (totalRamBytes in 1L until RAM_6GB_CLASS_BYTES)
+        if (isConstrained) {
+            return Profile(
+                readerPageWorkers = 2,
+                coilFetchParallelism = 2,
+                coilDecodeParallelism = 1,
+                tileDecodeThreads = 1,
+                webtoonExtraLayoutScreens = 0.25f,
+                webtoonViewCacheSize = 1,
+            )
+        }
+        val is12GbClass = totalRamBytes >= RAM_12GB_CLASS_BYTES
+        val is8GbClass = totalRamBytes >= RAM_8GB_CLASS_BYTES
+        return when {
+            is12GbClass && cpuCount >= 8 -> Profile(
+                readerPageWorkers = 3,
+                coilFetchParallelism = 6,
+                coilDecodeParallelism = 4,
+                tileDecodeThreads = 4,
+                webtoonExtraLayoutScreens = 1.0f,
+                webtoonViewCacheSize = 4,
+            )
+            is8GbClass && cpuCount >= 6 -> Profile(
+                readerPageWorkers = 3,
+                coilFetchParallelism = 6,
+                coilDecodeParallelism = 3,
+                tileDecodeThreads = 4,
+                webtoonExtraLayoutScreens = 0.75f,
+                webtoonViewCacheSize = 3,
+            )
+            else -> Profile(
+                readerPageWorkers = 2,
+                coilFetchParallelism = 4,
+                coilDecodeParallelism = 2,
+                tileDecodeThreads = 2,
+                webtoonExtraLayoutScreens = 0.5f,
+                webtoonViewCacheSize = 2,
+            )
+        }
+    }
+
+    internal fun configureForTests(
+        isLowRam: Boolean,
+        heapSizeMb: Int,
+        totalRamBytes: Long,
+        cpuCount: Int = this.cpuCount,
+    ) {
+        lowRamDevice = isLowRam
+        this.heapSizeMb = heapSizeMb
+        detectedTotalRamBytes = totalRamBytes
+        profile = computeProfile(isLowRam, heapSizeMb, totalRamBytes, cpuCount)
     }
 
     val isLowRam: Boolean get() = lowRamDevice
+    val totalRamBytes: Long get() = detectedTotalRamBytes
 
-    /**
-     * How many pages the reader downloads at once.
-     *
-     * Capped at two: one foreground request can overlap with one prefetch without a burst of
-     * parallel decodes. Extension renderers (e.g. text overlays) decode a full page per request,
-     * so a wider pool multiplies peak bitmap memory and CPU wake time while barely improving
-     * perceived load time.
-     */
     val readerPageWorkers: Int
-        get() = 2
+        get() = profile.readerPageWorkers
 
-    /**
-     * Parallelism for Coil's network fetches (cover grids, mostly). Kept modest to avoid radio and
-     * CPU bursts on large grids; covers are small and cached to disk.
-     */
     val coilFetchParallelism: Int
-        get() = if (lowRamDevice) 2 else 4
+        get() = profile.coilFetchParallelism
 
-    /**
-     * Parallelism for Coil's decoders.
-     *
-     * Deliberately much lower than [coilFetchParallelism]: each concurrent decode holds a complete
-     * bitmap, so this trades directly against peak memory rather than against CPU time.
-     */
     val coilDecodeParallelism: Int
-        get() = if (lowRamDevice || heapSizeMb < 192) 1 else 2
+        get() = profile.coilDecodeParallelism
 
-    /**
-     * Dedicated pool for `SubsamplingScaleImageView` tile decoding.
-     *
-     * The library defaults to [android.os.AsyncTask.THREAD_POOL_EXECUTOR], whose core pool size is
-     * `max(2, min(cores - 1, 4))` behind a 128-deep queue — meaning it effectively never grows past
-     * four threads no matter how many cores the device has, and those four are shared with every
-     * other AsyncTask in the process. A dedicated pool lets tiles for several pages decode at once.
-     *
-     * Caveat worth knowing: the library's tasks are real `AsyncTask`s, and `AsyncTask` demotes its
-     * own thread to `THREAD_PRIORITY_BACKGROUND` at the start of every task, which on most devices
-     * confines it to the background cgroup. That was equally true before this change, so this only
-     * lifts the thread-count ceiling — it does not (and cannot, from here) change the scheduling
-     * class the tiles decode at.
-     */
     val tileDecodeExecutor: Executor by lazy {
-        val threads = if (lowRamDevice) 1 else 2
+        val threads = profile.tileDecodeThreads
         val counter = AtomicInteger()
         ThreadPoolExecutor(
             threads,
@@ -97,36 +153,16 @@ object DeviceCapabilities {
             LinkedBlockingQueue(),
         ) { runnable -> Thread(runnable, "TileDecode #${counter.incrementAndGet()}") }
             .apply {
-                // Reading is bursty: let the pool shrink back to nothing between chapters instead
-                // of parking idle threads for the whole session.
                 allowCoreThreadTimeOut(true)
             }
     }
 
-    /**
-     * Multiplier applied to the webtoon viewer's extra layout space (in screen heights).
-     *
-     * Extra layout space binds (and decodes) offscreen pages ahead of the scroll; half a screen is
-     * enough to hide decode latency on a normal fling while avoiding several extra full-size
-     * bitmaps resident at once, which matters most on long-strip pages.
-     */
     val webtoonExtraLayoutScreens: Float
-        get() = if (lowRamDevice || heapSizeMb < 192) 0.25f else 0.5f
+        get() = profile.webtoonExtraLayoutScreens
 
-    /**
-     * Offscreen holders RecyclerView keeps bound (and therefore already decoded) in its view cache.
-     * Each cached webtoon holder holds a full-size decoded bitmap until evicted to the recycled
-     * pool, so keep this small; pages outside this window are released and re-decoded on return.
-     */
     val webtoonViewCacheSize: Int
-        get() = if (lowRamDevice || heapSizeMb < 192) 1 else 2
+        get() = profile.webtoonViewCacheSize
 
-    /**
-     * `ViewPager.offscreenPageLimit` for the paged reader.
-     *
-     * Neighbours only: each extra offscreen page is another full-page bitmap resident while
-     * reading, so keeping two on each side is not worth the memory cost.
-     */
     val pagerOffscreenLimit: Int
         get() = 1
 

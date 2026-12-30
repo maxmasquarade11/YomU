@@ -480,10 +480,10 @@ class PagerPageHolder(
 
         try {
             val (source, isAnimated) = withIOContext {
-                streamFn().buffered(16).use { source1 ->
+                streamFn().buffered().use { source1 ->
                     if (extraPage != null) {
                         streamFn2?.invoke()
-                            ?.buffered(16)
+                            ?.buffered()
                     } else {
                         null
                     }.use { source2 ->
@@ -509,18 +509,27 @@ class PagerPageHolder(
                         }
                         // if the user switches to automatic when pages are already cached, the bg needs to be loaded
                         else {
-                            val background =
-                                try {
-                                    setBG(source.peek().inputStream())
-                                } catch (e: Exception) {
-                                    Logger.e(e) { e.localizedMessage?.toString() ?: "" }
-                                    ColorDrawable(Color.WHITE)
-                                }
+                            val bgSource = if (source is Buffer) {
+                                source.clone()
+                            } else {
+                                Buffer().apply { writeAll(source.peek()) }
+                            }
                             setImage(source, false, imageConfig)
-
-                            pageView?.background = background
-                            page.bg = pageView?.background
-                            page.bgType = bgType
+                            scope.launch {
+                                val background =
+                                    try {
+                                        setBG(bgSource)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Logger.e(e) { e.localizedMessage?.toString() ?: "" }
+                                        ColorDrawable(Color.WHITE)
+                                    }
+                                if (!isAttachedToWindow) return@launch
+                                pageView?.background = background
+                                page.bg = background
+                                page.bgType = bgType
+                            }
                         }
                     } else {
                         setImage(source, false, imageConfig)
@@ -568,11 +577,26 @@ class PagerPageHolder(
             chapterId = if (extraPage == null) (page.chapter.chapter.id ?: -1L) else -1L,
         )
 
-    private suspend fun setBG(stream: InputStream): Drawable {
+    private suspend fun setBG(source: BufferedSource): Drawable {
         return withContext(Default) {
             val preferences by injectLazy<PreferencesHelper>()
-            val bitmap = BitmapFactory.decodeStream(stream)
-                ?: return@withContext ColorDrawable(Color.TRANSPARENT)
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            source.peek().inputStream().use { BitmapFactory.decodeStream(it, null, boundsOpts) }
+            var sampleSize = 1
+            while (
+                sampleSize < MAX_BG_SAMPLE_SIZE &&
+                boundsOpts.outWidth / (sampleSize * 2) >= MIN_BG_SAMPLE_DIMENSION &&
+                boundsOpts.outHeight / (sampleSize * 2) >= MIN_BG_SAMPLE_DIMENSION
+            ) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val bitmap = source.inputStream().use {
+                BitmapFactory.decodeStream(it, null, decodeOpts)
+            } ?: return@withContext ColorDrawable(Color.TRANSPARENT)
             try {
                 ImageUtil.autoSetBackground(
                     bitmap,
@@ -583,6 +607,11 @@ class PagerPageHolder(
                 bitmap.recycle()
             }
         }
+    }
+
+    private companion object {
+        const val MAX_BG_SAMPLE_SIZE = 8
+        const val MIN_BG_SAMPLE_DIMENSION = 100
     }
 
     /**
