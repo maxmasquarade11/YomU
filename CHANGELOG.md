@@ -2,6 +2,16 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
+## 1.0.14 (Unreleased)
+
+### Optimized
+- **Native Vulkan/CPU upscaler**: added zero-copy tightly packed RGBA input (skipping full-page `memcpy`), cached global `Bitmap`/`Bitmap$Config` JNI refs, combined NEON alpha and grayscale pre-scan with early exit, reused `VkMat` input/output buffers with lazy tile-slot allocation, hoisted per-tile binding/constant vectors out of the tile loop, enabled Vulkan subgroup ops when supported, added a shared lazy `nice +10` thread pool (`EnhanceThreadPool`), reused per-worker scratch planes and switched vertical `boxBlur` to row-major accumulation in `guided.cpp`, added NEON `resizeOpaque`/`isFullyOpaque` in `lanczos3.cpp`, and removed unused `nativeAreaDownscaleTo`.
+- **Reader enhancement pipeline**: added async Vulkan prewarming on `ReaderActivity` entry (moving Vulkan probing and `nativeInit` off the first page), bounded byte-budgeted `UpscaledPageCache` (64–96 MB on 8–12 GB+ devices using `ImageSource.cachedBitmap` with no manual recycle on eviction), idle resume of interrupted webtoon strips (`SCROLL_STATE_IDLE` + 180 ms), progressive preview-to-enhanced swap in paged mode preserving zoom/pan state, in-memory installed model caching, single model lookup per page, and 1000 ms cached low-memory checks.
+- **Whole-app startup, scroll, and reader**: added ART Baseline Profile and Startup Profile, scaled `DeviceCapabilities` parallelism by RAM and core count, switched `PagerPageHolder` stream buffering from 16 B to 8192 B and moved downsampled `RGB_565` smart background calculation off the `setImage` critical path, cached theme stroke attributes and removed unconditional `title.post {}` churn in library/manga holders, throttled non-library cover `setLastModified` writes to once every 6 hours, and cached sanitized `defaultUserAgent` with a precompiled `Regex`.
+
+### Tests
+- Added `UpscaledPageCacheTest`, `DeviceCapabilitiesTest`, `PageImageEnhancerLowMemoryTest`, and installed-cache coverage in `UpscaleModelDownloaderTest`.
+
 ## 1.0.13 — 2026-12-29
 
 ### Changed

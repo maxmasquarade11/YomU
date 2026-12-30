@@ -141,4 +141,34 @@ class UpscaleModelDownloaderTest {
         assertTrue(cancelled)
         assertFalse(tmp.exists())
     }
+
+    @Test
+    fun `caches installed status and invalidates on delete`() {
+        val filesRoot = File(tempDir.toFile(), "files").apply { mkdirs() }
+        val context = io.mockk.mockk<android.content.Context>(relaxed = true)
+        io.mockk.every { context.filesDir } returns filesRoot
+
+        val spec = UpscaleModelCatalog.downloadableModels.first()
+        UpscaleModelDownloader.clearInstalledCacheForTests()
+
+        // Initially absent -> cached false.
+        assertFalse(UpscaleModelDownloader.isInstalled(context, spec))
+
+        // Create files on disk without updating cache: cached value still returns false.
+        val dir = requireNotNull(UpscaleModelDownloader.modelDir(UpscaleModelDownloader.modelsRootDir(context), spec.id))
+        dir.mkdirs()
+        File(dir, "model.param").writeText("p")
+        File(dir, "model.bin").writeBytes(byteArrayOf(1, 2, 3))
+        assertFalse(UpscaleModelDownloader.isInstalled(context, spec))
+
+        // resolveDownloadedFiles refreshes cache to true.
+        UpscaleModelDownloader.resolveDownloadedFiles(context, spec)
+        assertTrue(UpscaleModelDownloader.isInstalled(context, spec))
+
+        // deleteModel invalidates cache back to false.
+        assertTrue(UpscaleModelDownloader.deleteModel(context, spec))
+        assertFalse(UpscaleModelDownloader.isInstalled(context, spec))
+
+        UpscaleModelDownloader.clearInstalledCacheForTests()
+    }
 }
