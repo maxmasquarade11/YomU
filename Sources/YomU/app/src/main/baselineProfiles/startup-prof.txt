@@ -1,0 +1,27 @@
+# YomU ART Startup Profile (HRF)
+# Classes executed on cold start through initial main-screen frame.
+
+Leu/kanade/tachiyomi/App;
+HSPLeu/kanade/tachiyomi/App;->onCreate()V
+HSPLeu/kanade/tachiyomi/App;->newImageLoader(Landroid/content/Context;)Lcoil3/ImageLoader;
+HSPLeu/kanade/tachiyomi/App;->initializeMigrator()V
+Leu/kanade/tachiyomi/util/system/DeviceCapabilities;
+HSPLeu/kanade/tachiyomi/util/system/DeviceCapabilities;->init(Landroid/content/Context;)V
+Leu/kanade/tachiyomi/ui/main/MainActivity;
+HSPLeu/kanade/tachiyomi/ui/main/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Leu/kanade/tachiyomi/ui/base/activity/BaseThemedActivity;
+Leu/kanade/tachiyomi/ui/base/activity/BaseActivity;
+Leu/kanade/tachiyomi/util/system/ThemeUtil;
+Leu/kanade/tachiyomi/ui/recents/RecentsController;
+Leu/kanade/tachiyomi/ui/recents/RecentsPresenter;
+Leu/kanade/tachiyomi/ui/recents/RecentMangaAdapter;
+Leu/kanade/tachiyomi/ui/recents/RecentMangaHolder;
+Leu/kanade/tachiyomi/ui/library/LibraryController;
+Leu/kanade/tachiyomi/ui/library/LibraryPresenter;
+Leu/kanade/tachiyomi/ui/library/LibraryCategoryAdapter;
+Leu/kanade/tachiyomi/ui/library/LibraryGridHolder;
+Leu/kanade/tachiyomi/network/NetworkHelper;
+Leu/kanade/tachiyomi/data/coil/MangaCoverFetcher;
+Lapp/cash/sqldelight/driver/android/AndroidSqliteDriver;
+Lcoil3/RealImageLoader;
+Lokhttp3/OkHttpClient;
