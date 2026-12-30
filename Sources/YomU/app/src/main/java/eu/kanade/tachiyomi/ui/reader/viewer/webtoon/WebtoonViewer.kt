@@ -24,6 +24,7 @@ import kotlin.math.min
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.ui.settings.ReaderPreferences
 
 /**
  * Implementation of a [BaseViewer] to display pages with a [RecyclerView].
@@ -31,8 +32,24 @@ import uy.kohesive.injekt.injectLazy
 class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = false) : BaseViewer {
 
     val downloadManager: DownloadManager by injectLazy()
+    private val readerPreferences: ReaderPreferences by injectLazy()
 
     private val scope = MainScope()
+
+    private val resumeIdleRunnable = Runnable {
+        if (!eu.kanade.tachiyomi.util.upscale.PageImageEnhancer.isActive(activity, readerPreferences)) {
+            return@Runnable
+        }
+        val first = layoutManager.findFirstVisibleItemPosition()
+        val last = layoutManager.findLastEndVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION || last == RecyclerView.NO_POSITION || last < first) {
+            return@Runnable
+        }
+        for (pos in first..last) {
+            (recycler.findViewHolderForAdapterPosition(pos) as? WebtoonPageHolder)
+                ?.resumeInterruptedEnhancement()
+        }
+    }
 
     /**
      * Recycler view used by this viewer.
@@ -95,6 +112,13 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
         recycler.adapter = adapter
         recycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    recyclerView.removeCallbacks(resumeIdleRunnable)
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        recyclerView.postDelayed(resumeIdleRunnable, IDLE_RESUME_DELAY_MS)
+                    }
+                }
+
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     // Single traversal of the layout manager per frame — this used to be
                     // computed twice (once inside onScrolled(), once again below), doubling
@@ -216,6 +240,7 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      * Destroys this viewer. Called when leaving the reader or swapping viewers.
      */
     override fun destroy() {
+        recycler.removeCallbacks(resumeIdleRunnable)
         recycler.stopScroll()
         adapter.recycleAll()
         recycler.adapter = null
@@ -383,6 +408,10 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
         val from = max(0, position - 3)
         val to = min(position + 3, adapter.itemCount - 1)
         adapter.notifyItemRangeChanged(from, to - from + 1)
+    }
+
+    private companion object {
+        const val IDLE_RESUME_DELAY_MS = 180L
     }
 }
 

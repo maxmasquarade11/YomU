@@ -140,6 +140,19 @@ class WebtoonPageHolder(
         }
     }
 
+    internal fun resumeInterruptedEnhancement() {
+        val currentPage = page ?: return
+        if (imageReleased) return
+        if (EnhanceTimings.hasInterrupted(currentPage.index) &&
+            PageImageEnhancer.isActive(context, readerPreferences) &&
+            EnhanceTimings.consumeInterrupted(currentPage.index)
+        ) {
+            Logger.d { "WebtoonPageHolder idle resume page=${currentPage.index}" }
+            loadJob?.cancel()
+            loadJob = scope.launch { loadPageAndProcessStatus() }
+        }
+    }
+
     private fun refreshLayoutParams() {
         // Keep RecyclerView.LayoutParams when the item view is already attached: replacing them
         // with FrameLayout.LayoutParams makes RecyclerView.measureChildWithMargins throw a
