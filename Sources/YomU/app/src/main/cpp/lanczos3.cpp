@@ -180,6 +180,18 @@ inline unsigned char clampByte(int v) {
 }
 
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
+inline int32x4_t roundToS32(float32x4_t v) {
+#if defined(__aarch64__)
+  return vcvtnq_s32_f32(v);
+#else
+  const float32x4_t half = vbslq_f32(
+      vcltq_f32(v, vdupq_n_f32(0.0f)),
+      vdupq_n_f32(-0.5f),
+      vdupq_n_f32(0.5f));
+  return vcvtq_s32_f32(vaddq_f32(v, half));
+#endif
+}
+
 inline uint8x8_t int32ToU8(int32x4_t lo, int32x4_t hi) {
   const int16x4_t lo16 = vqmovn_s32(lo);
   const int16x4_t hi16 = vqmovn_s32(hi);
@@ -219,7 +231,7 @@ void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, 
           acc = vmlaq_n_s32(acc, s32, w);
         }
         const float32x4_t inv = vdupq_n_f32(1.0f / static_cast<float>(denom));
-        const int32x4_t rounded = vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(acc), inv));
+        const int32x4_t rounded = roundToS32(vmulq_f32(vcvtq_f32_s32(acc), inv));
         const int32x4_t clamped = vmaxq_s32(vdupq_n_s32(0), vminq_s32(vdupq_n_s32(255), rounded));
         t[0] = static_cast<unsigned char>(vgetq_lane_s32(clamped, 0));
         t[1] = static_cast<unsigned char>(vgetq_lane_s32(clamped, 1));
@@ -281,12 +293,12 @@ void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, 
           bHi = vmlal_n_s16(bHi, vget_high_s16(b16), w);
         }
         uint8x8x4_t out;
-        out.val[0] = int32ToU8(vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(rLo), inv)),
-                               vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(rHi), inv)));
-        out.val[1] = int32ToU8(vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(gLo), inv)),
-                               vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(gHi), inv)));
-        out.val[2] = int32ToU8(vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(bLo), inv)),
-                               vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(bHi), inv)));
+        out.val[0] = int32ToU8(roundToS32(vmulq_f32(vcvtq_f32_s32(rLo), inv)),
+                               roundToS32(vmulq_f32(vcvtq_f32_s32(rHi), inv)));
+        out.val[1] = int32ToU8(roundToS32(vmulq_f32(vcvtq_f32_s32(gLo), inv)),
+                               roundToS32(vmulq_f32(vcvtq_f32_s32(gHi), inv)));
+        out.val[2] = int32ToU8(roundToS32(vmulq_f32(vcvtq_f32_s32(bLo), inv)),
+                               roundToS32(vmulq_f32(vcvtq_f32_s32(bHi), inv)));
         out.val[3] = alpha255;
         vst4_u8(drow + xOffset, out);
       }
