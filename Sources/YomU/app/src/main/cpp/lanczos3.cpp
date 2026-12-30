@@ -1,18 +1,25 @@
 #include <android/bitmap.h>
 #include "bitmap_guard.h"
+#include "bitmap_jni_cache.h"
+#include "enhance_pool.h"
 #include "yomu_log.h"
 #include <jni.h>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <functional>
-#include <array>
-#include <thread>
 #include <vector>
+
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+#include <arm_neon.h>
+#endif
 
 #define TAG "YomUEnhance"
 #define LOGE(...) YOMU_LOGE(TAG, __VA_ARGS__)
+#define LOGD(...) YOMU_LOGD(TAG, __VA_ARGS__)
 
 namespace {
 
@@ -162,25 +169,8 @@ struct ResamplePlan {
 };
 
 template <typename F>
-void parallelRows(int n, F&& fn) {
-  unsigned int hw = std::thread::hardware_concurrency();
-  int threads = static_cast<int>(std::max(1u, std::min(hw, 4u)));
-  if (n <= threads * 2) threads = 1;
-  if (threads <= 1) {
-    fn(0, n);
-    return;
-  }
-
-  std::vector<std::thread> pool;
-  pool.reserve(static_cast<size_t>(threads));
-  const int chunk = (n + threads - 1) / threads;
-  for (int t = 0; t < threads; ++t) {
-    const int s = t * chunk;
-    const int e = std::min(n, s + chunk);
-    if (s >= e) break;
-    pool.emplace_back(fn, s, e);
-  }
-  for (auto &th : pool) th.join();
+void parallelRows(int n, F &&fn) {
+  yomu::EnhanceThreadPool::instance().parallelFor(n, std::forward<F>(fn));
 }
 
 inline unsigned char clampByte(int v) {
@@ -189,10 +179,17 @@ inline unsigned char clampByte(int v) {
   return static_cast<unsigned char>(v);
 }
 
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+inline uint8x8_t int32ToU8(int32x4_t lo, int32x4_t hi) {
+  const int16x4_t lo16 = vqmovn_s32(lo);
+  const int16x4_t hi16 = vqmovn_s32(hi);
+  return vqmovun_s16(vcombine_s16(lo16, hi16));
+}
+#endif
+
 // Fast path for the overwhelmingly common manga case: fully opaque RGBA_8888.
-// This removes alphaQ8(), premultiplication and unpremultiplication from every tap.
-// The final division by the precomputed kernel sum preserves the same normalization
-// principle as the straight-alpha path.
+// Uses NEON SIMD for vertical resampling (8 pixels/iteration) and integer vector
+// accumulation for horizontal resampling when available.
 void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, int dw,
                   int dh, const ResamplePlan &xPlan, const ResamplePlan &yPlan) {
   std::vector<unsigned char> tmp(static_cast<size_t>(dw) * sh * 4);
@@ -204,6 +201,31 @@ void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, 
 
       for (int x = 0; x < dw; ++x) {
         const int base = x * xPlan.taps;
+        const int32_t denom = xPlan.weightSums[x];
+        unsigned char *t = trow + static_cast<size_t>(x) * 4;
+        if (denom == 0) {
+          t[0] = t[1] = t[2] = t[3] = 0;
+          continue;
+        }
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+        int32x4_t acc = vdupq_n_s32(0);
+        for (int k = 0; k < xPlan.taps; ++k) {
+          const int32_t w = xPlan.weights[base + k];
+          if (w == 0) continue;
+          const unsigned char *p = srow + static_cast<size_t>(xPlan.indices[base + k]) * 4;
+          const uint8x8_t u8 = vld1_u8(p);
+          const uint16x8_t u16 = vmovl_u8(u8);
+          const int32x4_t s32 = vreinterpretq_s32_u32(vmovl_u16(vget_low_u16(u16)));
+          acc = vmlaq_n_s32(acc, s32, w);
+        }
+        const float32x4_t inv = vdupq_n_f32(1.0f / static_cast<float>(denom));
+        const int32x4_t rounded = vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(acc), inv));
+        const int32x4_t clamped = vmaxq_s32(vdupq_n_s32(0), vminq_s32(vdupq_n_s32(255), rounded));
+        t[0] = static_cast<unsigned char>(vgetq_lane_s32(clamped, 0));
+        t[1] = static_cast<unsigned char>(vgetq_lane_s32(clamped, 1));
+        t[2] = static_cast<unsigned char>(vgetq_lane_s32(clamped, 2));
+        t[3] = 255;
+#else
         int32_t r = 0, g = 0, b = 0;
         for (int k = 0; k < xPlan.taps; ++k) {
           const int16_t w = xPlan.weights[base + k];
@@ -213,17 +235,12 @@ void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, 
           g += static_cast<int32_t>(p[1]) * w;
           b += static_cast<int32_t>(p[2]) * w;
         }
-        const int32_t denom = xPlan.weightSums[x];
-        unsigned char *t = trow + static_cast<size_t>(x) * 4;
-        if (denom == 0) {
-          t[0] = t[1] = t[2] = t[3] = 0;
-        } else {
-          const int32_t half = denom / 2;
-          t[0] = clampByte((r + half) / denom);
-          t[1] = clampByte((g + half) / denom);
-          t[2] = clampByte((b + half) / denom);
-          t[3] = 255;
-        }
+        const int32_t half = denom / 2;
+        t[0] = clampByte((r + half) / denom);
+        t[1] = clampByte((g + half) / denom);
+        t[2] = clampByte((b + half) / denom);
+        t[3] = 255;
+#endif
       }
     }
   });
@@ -231,9 +248,52 @@ void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, 
   parallelRows(dh, [&](int y0, int y1) {
     for (int y = y0; y < y1; ++y) {
       const int baseY = y * yPlan.taps;
+      const int32_t denom = yPlan.weightSums[y];
       unsigned char *drow = dst + static_cast<size_t>(y) * dw * 4;
+      if (denom == 0) {
+        std::fill_n(drow, static_cast<size_t>(dw) * 4, static_cast<unsigned char>(0));
+        continue;
+      }
 
-      for (int x = 0; x < dw; ++x) {
+      int x = 0;
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+      const float32x4_t inv = vdupq_n_f32(1.0f / static_cast<float>(denom));
+      const uint8x8_t alpha255 = vdup_n_u8(255);
+      for (; x + 8 <= dw; x += 8) {
+        int32x4_t rLo = vdupq_n_s32(0), rHi = vdupq_n_s32(0);
+        int32x4_t gLo = vdupq_n_s32(0), gHi = vdupq_n_s32(0);
+        int32x4_t bLo = vdupq_n_s32(0), bHi = vdupq_n_s32(0);
+        const size_t xOffset = static_cast<size_t>(x) * 4;
+        for (int k = 0; k < yPlan.taps; ++k) {
+          const int16_t w = yPlan.weights[baseY + k];
+          if (w == 0) continue;
+          const int sy = yPlan.indices[baseY + k];
+          const unsigned char *p = tmp.data() + (static_cast<size_t>(sy) * dw * 4) + xOffset;
+          const uint8x8x4_t px = vld4_u8(p);
+          const int16x8_t r16 = vreinterpretq_s16_u16(vmovl_u8(px.val[0]));
+          const int16x8_t g16 = vreinterpretq_s16_u16(vmovl_u8(px.val[1]));
+          const int16x8_t b16 = vreinterpretq_s16_u16(vmovl_u8(px.val[2]));
+          rLo = vmlal_n_s16(rLo, vget_low_s16(r16), w);
+          rHi = vmlal_n_s16(rHi, vget_high_s16(r16), w);
+          gLo = vmlal_n_s16(gLo, vget_low_s16(g16), w);
+          gHi = vmlal_n_s16(gHi, vget_high_s16(g16), w);
+          bLo = vmlal_n_s16(bLo, vget_low_s16(b16), w);
+          bHi = vmlal_n_s16(bHi, vget_high_s16(b16), w);
+        }
+        uint8x8x4_t out;
+        out.val[0] = int32ToU8(vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(rLo), inv)),
+                               vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(rHi), inv)));
+        out.val[1] = int32ToU8(vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(gLo), inv)),
+                               vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(gHi), inv)));
+        out.val[2] = int32ToU8(vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(bLo), inv)),
+                               vcvtnq_s32_f32(vmulq_f32(vcvtq_f32_s32(bHi), inv)));
+        out.val[3] = alpha255;
+        vst4_u8(drow + xOffset, out);
+      }
+#endif
+
+      const int32_t half = denom / 2;
+      for (; x < dw; ++x) {
         int32_t r = 0, g = 0, b = 0;
         const size_t xOffset = static_cast<size_t>(x) * 4;
         for (int k = 0; k < yPlan.taps; ++k) {
@@ -246,17 +306,11 @@ void resizeOpaque(const unsigned char *src, int sw, int sh, unsigned char *dst, 
           g += static_cast<int32_t>(p[1]) * w;
           b += static_cast<int32_t>(p[2]) * w;
         }
-        const int32_t denom = yPlan.weightSums[y];
         unsigned char *d = drow + xOffset;
-        if (denom == 0) {
-          d[0] = d[1] = d[2] = d[3] = 0;
-        } else {
-          const int32_t half = denom / 2;
-          d[0] = clampByte((r + half) / denom);
-          d[1] = clampByte((g + half) / denom);
-          d[2] = clampByte((b + half) / denom);
-          d[3] = 255;
-        }
+        d[0] = clampByte((r + half) / denom);
+        d[1] = clampByte((g + half) / denom);
+        d[2] = clampByte((b + half) / denom);
+        d[3] = 255;
       }
     }
   });
@@ -353,10 +407,21 @@ void resizeGeneric(const unsigned char *src, int sw, int sh, unsigned char *dst,
 
 bool isFullyOpaque(const unsigned char *src, int width, int height) {
   const size_t pixels = static_cast<size_t>(width) * height;
-  // Full scan is intentional: the opaque fast path must never be selected when
-  // any alpha differs from 255. For a 720x2000 page this is only ~1.4M bytes of
-  // alpha reads and is much cheaper than running the alpha path for every tap.
-  for (size_t i = 0; i < pixels; ++i) {
+  size_t i = 0;
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+  for (; i + 8 <= pixels; i += 8) {
+    const uint8x8x4_t px = vld4_u8(src + i * 4);
+#if defined(__aarch64__)
+    if (vminv_u8(px.val[3]) < 255) return false;
+#else
+    uint8x8_t m = vmin_u8(px.val[3], vrev64_u8(px.val[3]));
+    m = vpmin_u8(m, m);
+    m = vpmin_u8(m, m);
+    if (vget_lane_u8(m, 0) < 255) return false;
+#endif
+  }
+#endif
+  for (; i < pixels; ++i) {
     if (src[i * 4 + 3] != 255) return false;
   }
   return true;
@@ -416,27 +481,6 @@ Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeResample(
   return nativeResampleImpl(env, bitmap, scale, kernel);
 }
 
-// Downscale AI 2x output to explicit target dimensions using Gaussian anti-moire filter.
-extern "C" JNIEXPORT jobject JNICALL
-Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeAreaDownscaleTo(
-    JNIEnv *env, jobject thiz, jobject bitmap, jint dstWidth, jint dstHeight, jfloat strength) {
-  AndroidBitmapInfo info;
-  if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS) {
-    LOGE("AndroidBitmap_getInfo failed");
-    return bitmap;
-  }
-  if (info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
-    LOGE("Unsupported bitmap format %d", info.format);
-    return bitmap;
-  }
-  const int sw = static_cast<int>(info.width);
-  const int sh = static_cast<int>(info.height);
-  const int dw = std::max(1, std::min(sw, dstWidth));
-  const int dh = std::max(1, std::min(sh, dstHeight));
-  if (dw == sw && dh == sh) return bitmap;
-  return resampleBitmapTo(env, bitmap, dw, dh, 5, 0.5f * std::max(0.5f, std::min(3.0f, strength)));
-}
-
 static jobject nativeResampleImpl(JNIEnv *env, jobject bitmap, jfloat scale, jint kernel) {
   if (scale <= 0.0f || scale == 1.0f) return bitmap;
 
@@ -476,21 +520,8 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
     return bitmap;
   }
 
-  jclass bitmapClass = env->FindClass("android/graphics/Bitmap");
-  if (!bitmapClass) return bitmap;
-  jmethodID createBitmapMethod = env->GetStaticMethodID(
-      bitmapClass, "createBitmap",
-      "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;");
-  jclass configClass = env->FindClass("android/graphics/Bitmap$Config");
-  if (!createBitmapMethod || !configClass) return bitmap;
-  jfieldID configField =
-      env->GetStaticFieldID(configClass, "ARGB_8888", "Landroid/graphics/Bitmap$Config;");
-  if (!configField) return bitmap;
-  jobject config = env->GetStaticObjectField(configClass, configField);
-  jobject outBitmap =
-      env->CallStaticObjectMethod(bitmapClass, createBitmapMethod, dw, dh, config);
-  if (env->ExceptionCheck() || !outBitmap) {
-    env->ExceptionClear();
+  jobject outBitmap = yomu::BitmapJniCache::createArgb8888Bitmap(env, dw, dh);
+  if (!outBitmap) {
     LOGE("Failed to create output bitmap");
     return bitmap;
   }
@@ -498,15 +529,13 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
   BitmapLockGuard inGuard;
   if (!inGuard.lock(env, bitmap)) {
     LOGE("Failed to lock input pixels");
-    jmethodID recycleMethod = env->GetMethodID(bitmapClass, "recycle", "()V");
-    if (recycleMethod) env->CallVoidMethod(outBitmap, recycleMethod);
+    yomu::BitmapJniCache::recycleBitmap(env, outBitmap);
     return bitmap;
   }
   BitmapLockGuard outGuard;
   if (!outGuard.lock(env, outBitmap)) {
     LOGE("Failed to lock output pixels");
-    jmethodID recycleMethod = env->GetMethodID(bitmapClass, "recycle", "()V");
-    if (recycleMethod) env->CallVoidMethod(outBitmap, recycleMethod);
+    yomu::BitmapJniCache::recycleBitmap(env, outBitmap);
     return bitmap;
   }
 
@@ -515,19 +544,17 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
       outInfo.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
     outGuard.unlock();
     inGuard.unlock();
-    jmethodID recycleMethod = env->GetMethodID(bitmapClass, "recycle", "()V");
-    if (recycleMethod) env->CallVoidMethod(outBitmap, recycleMethod);
+    yomu::BitmapJniCache::recycleBitmap(env, outBitmap);
     LOGE("Failed to get output bitmap info");
     return bitmap;
   }
 
+  const auto start = std::chrono::steady_clock::now();
   const size_t srcStride = info.stride;
   const size_t dstStride = outInfo.stride;
   const unsigned char *srcPixels = static_cast<const unsigned char *>(inGuard.pixels);
   unsigned char *dstPixels = static_cast<unsigned char *>(outGuard.pixels);
 
-  // The resampler expects tightly packed RGBA rows. Avoid an input copy in the
-  // common case, but make a compact source only when Android supplied padding.
   std::vector<unsigned char> packedSrc;
   if (srcStride != static_cast<size_t>(sw) * 4) {
     packedSrc.resize(static_cast<size_t>(sw) * sh * 4);
@@ -539,9 +566,6 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
     srcPixels = packedSrc.data();
   }
 
-  // createBitmap() normally gives a tightly packed ARGB_8888 bitmap on Android,
-  // but keep the stride-safe path for completeness. If the destination has padding,
-  // render into a compact buffer and copy rows back after the resample.
   std::vector<unsigned char> packedDst;
   unsigned char *resampleDst = dstPixels;
   if (dstStride != static_cast<size_t>(dw) * 4) {
@@ -551,10 +575,6 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
 
   resizeWithKernel(srcPixels, sw, sh, resampleDst, dw, dh, kernel, kparam);
 
-  // Defensive blank-output check — run against the REAL render target
-  // (resampleDst). When dstStride != dw*4 Android gave a padded output bitmap,
-  // resampleDst points at a compact scratch buffer; the check must not read the
-  // (still unwritten) dstPixels. We copy rows back to dstPixels only after this.
   {
     const unsigned char *checkPixels = resampleDst;
     const size_t rowBytes = static_cast<size_t>(dw) * 4;
@@ -576,15 +596,11 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
            nonZeroRgb, nonZeroAlpha);
       outGuard.unlock();
       inGuard.unlock();
-
-      jmethodID recycleMethod = env->GetMethodID(bitmapClass, "recycle", "()V");
-      if (recycleMethod) env->CallVoidMethod(outBitmap, recycleMethod);
+      yomu::BitmapJniCache::recycleBitmap(env, outBitmap);
       return bitmap;
     }
   }
 
-  // Only after the blank check: blit the compact result into the (possibly
-  // padded) output bitmap if Android handed us a non-tightly-packed destination.
   if (!packedDst.empty()) {
     for (int y = 0; y < dh; ++y) {
       std::copy_n(packedDst.data() + static_cast<size_t>(y) * dw * 4,
@@ -595,5 +611,11 @@ static jobject resampleBitmapTo(JNIEnv *env, jobject bitmap, jint dw, jint dh, j
 
   outGuard.unlock();
   inGuard.unlock();
+  const auto ms =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now() - start)
+          .count();
+  LOGD("resampled %dx%d -> %dx%d kernel=%d in %lldms", sw, sh, dw, dh, kernel,
+       static_cast<long long>(ms));
   return outBitmap;
 }

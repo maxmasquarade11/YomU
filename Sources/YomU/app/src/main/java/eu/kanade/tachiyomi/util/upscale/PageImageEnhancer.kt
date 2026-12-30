@@ -18,11 +18,9 @@ object PageImageEnhancer {
 
     const val MAX_ENHANCE_OUTPUT_PIXELS = 36_000_000L
     const val MAX_ENHANCE_SOURCE_DIMENSION = 2048
-    const val AREA_DOWNSCALE_TRIGGER = 0.85f
 
     private const val KERNEL_LANCZOS3 = 0
     private const val KERNEL_CATMULL_ROM = 1
-    private const val AREA_DOWNSCALE_STRENGTH = 1.0f
 
     private val libraryLock = Any()
     @Volatile
@@ -212,13 +210,6 @@ object PageImageEnhancer {
     }
 
     private external fun nativeResample(bitmap: Bitmap, scale: Float, kernel: Int): Bitmap
-
-    private external fun nativeAreaDownscaleTo(
-        bitmap: Bitmap,
-        dstWidth: Int,
-        dstHeight: Int,
-        strength: Float,
-    ): Bitmap
 
     private external fun nativeGuidedDenoise(bitmap: Bitmap, radius: Int, eps: Float): Bitmap
 }

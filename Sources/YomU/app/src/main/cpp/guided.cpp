@@ -1,47 +1,31 @@
 // Luminance-guided filter denoiser (He et al., ECCV 2010) — CPU implementation.
 //
-// 为什么不是 NLM：Fast NLM 实测 3.1MP 弱档单页 ~11s（真机 log 实锤，
-// 算量 = 像素 × 441 搜索偏移 ≈ 79G ops/页，NLM 固有代价），远超实时阅读红线，
-// 判定「实时阅读不值得」→ 换 guided filter（He et al., ECCV 2010）。
-// Guided filter 的代价与窗口大小无关（box filter 滑动窗口 O(1)/像素），
-// 3.1MP 单页 ~100-200ms。
+// Banded luminance-guided smoothing that preserves hue by scaling all three RGB
+// channels by the same factor (qL / max(I, 1)). Uses a pre-smoothed guide plane
+// so noise variance does not inflate a = cov(gI, I) / (var(gI) + eps).
 //
-// 去噪原理（亮度引导的强度缩放，色相守恒）：
-//   1) 只平滑「亮度」：qL = guided_filter(I, guide=预平滑亮度 gI)，保边去颗粒；
-//      a = cov(gI,I)/(var(gI)+eps), b = mean(I) − a·mean(gI), qL = a·I + b（重建用原始 I）。
-//   2) 保留色相：out_c = p_c · (qL / pL)，三通道同乘一个因子 → R:G:B 比例不变，永不色偏。
-// 平坦区 var(gI) << eps → a≈0 → qL≈局部均值 → 因子≈局部均值/原值 → 颗粒被抹掉；
-// 线稿/文字区 var(gI) 大 → a≈1 → qL≈I → 因子≈1 → 边缘清晰（保边）。
-// ⚠️ 引导图必须先预平滑（GUIDE_SMOOTH_R）：含噪亮度直接当引导时，噪声方差顶高
-// var(gI) → 噪区 a 偏大 → 噪声被当「结构」保留（早期开强档也看不出降噪的根因）。
-// ⚠️ 为什么不能「逐通道独立 guided filter」（早期版本）：每个通道各自算 a/b，弱档 eps
-// 小时通道与亮度相关性差的区块 a 放大甚至变号、各通道窗口常量 meanB 互不相同 → 整体色相
-// 漂移（弱档图片变色）；中档 eps 适中时薄笔画边缘被逐通道重建平均掉 → 字体糊。
-// 强度缩放法只用亮度算单一因子、色相由同因子守恒，从根上消除这两类失真。
-// eps 越大 a 越小、平滑越强（a = var(gI)/(var(gI)+eps)），但过大会软化中等对比细节 ——
-// 三档由 Kotlin 侧映射 (radius, eps)：弱 (4, 8) / 中 (8, 24) / 强 (12, 64)，真机实测再调。
-// 预平滑后平坦区 var(gI) ≈ σ²/49（7×7 box），σ²≈100 → var(gI)≈2：
-//   弱 a≈0.2 / 中 a≈0.08 / 强 a≈0.03，约保留 80%/92%/97% 亮度平滑。
-//
-// 内存：按 band 处理（band 高 64 行 + r 边界），中间平面只活在一个 band 里，
-// 峰值 ~30MB，不随页高增长（对比：全图 float 平面方案要 100MB+）。
-// 并行：band 间并行（min(4, cores) 个 worker，各拿各的 band、无锁无线程池）；
-// box filter 用可分离滑动窗口 O(1)/像素。
-// 失败语义：任何一步失败返回入参 bitmap（Kotlin 回落原图），绝不出黑屏/空图。
+// Optimizations:
+// - Reuses a shared lazy thread pool (nice +10) instead of spawning threads per page.
+// - Allocates all band scratch planes once per worker instead of per 64-row band.
+// - Vertical boxBlur pass iterates row-major with a 1-row column accumulator for
+//   sequential memory access and NEON auto-vectorization.
+// - Horizontal boxBlur splits border and interior loops to remove per-pixel clamps.
+// - Caches Bitmap/Config JNI refs via BitmapJniCache.
 
-#include <jni.h>
 #include <android/bitmap.h>
-#include "bitmap_guard.h"
-#include "yomu_log.h"
+#include <jni.h>
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <cstring>
-#include <thread>
 #include <vector>
+
+#include "bitmap_guard.h"
+#include "bitmap_jni_cache.h"
+#include "enhance_pool.h"
+#include "yomu_log.h"
 
 #define LOG_TAG "YomUGuidedDenoise"
 #define LOGE(...) YOMU_LOGE(LOG_TAG, __VA_ARGS__)
@@ -51,94 +35,143 @@ namespace {
 
 inline int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
-// 可分离滑动窗口 box filter（O(1)/像素）。src/dst 均为 W×H float 行紧致平面，
-// tmp 为调用方提供的同尺寸工作缓冲。边界按复制（clamp）处理。
-void boxBlur(const float *src, float *dst, float *tmp, int W, int H, int r) {
+// Separable sliding-window box filter (O(1)/pixel).
+// src/dst/tmp are tightly packed W x H float planes; col_sum has at least W floats.
+void boxBlur(const float *src, float *dst, float *tmp, float *col_sum, int W, int H, int r) {
     const int win = 2 * r + 1;
-    // 水平：tmp[y][x] = Σ_{v=-r..r} src[y][clamp(x+v)]
+    // Horizontal pass: tmp[y][x] = sum_{k=-r..r} src[y][clamp(x+k)]
     for (int y = 0; y < H; ++y) {
         const float *row = src + static_cast<size_t>(y) * W;
         float *out = tmp + static_cast<size_t>(y) * W;
         float sum = 0.0f;
-        for (int k = -r; k <= r; ++k) sum += row[clampi(k, 0, W - 1)];
-        for (int x = 0; x < W; ++x) {
-            out[x] = sum;
-            sum += row[clampi(x + r + 1, 0, W - 1)] - row[clampi(x - r, 0, W - 1)];
+        for (int k = -r; k <= r; ++k) {
+            sum += row[clampi(k, 0, W - 1)];
+        }
+        if (W <= win) {
+            for (int x = 0; x < W; ++x) {
+                out[x] = sum;
+                sum += row[clampi(x + r + 1, 0, W - 1)] - row[clampi(x - r, 0, W - 1)];
+            }
+        } else {
+            const float first_px = row[0];
+            const float last_px = row[W - 1];
+            const int left_end = std::min(r, W);
+            for (int x = 0; x < left_end; ++x) {
+                out[x] = sum;
+                sum += row[x + r + 1] - first_px;
+            }
+            const int mid_end = W - r - 1;
+            for (int x = left_end; x < mid_end; ++x) {
+                out[x] = sum;
+                sum += row[x + r + 1] - row[x - r];
+            }
+            for (int x = mid_end; x < W; ++x) {
+                out[x] = sum;
+                sum += last_px - row[x - r];
+            }
         }
     }
-    // 垂直：dst[y][x] = tmp 按列滑动窗口 / win²
+
+    // Vertical pass (row-major): sequential access over x with one column accumulator row.
     const float invArea = 1.0f / (static_cast<float>(win) * static_cast<float>(win));
-    for (int x = 0; x < W; ++x) {
-        float sum = 0.0f;
-        for (int k = -r; k <= r; ++k) sum += tmp[static_cast<size_t>(clampi(k, 0, H - 1)) * W + x];
-        for (int y = 0; y < H; ++y) {
-            dst[static_cast<size_t>(y) * W + x] = sum * invArea;
-            sum += tmp[static_cast<size_t>(clampi(y + r + 1, 0, H - 1)) * W + x] -
-                   tmp[static_cast<size_t>(clampi(y - r, 0, H - 1)) * W + x];
+    std::fill_n(col_sum, W, 0.0f);
+    for (int k = -r; k <= r; ++k) {
+        const float *trow = tmp + static_cast<size_t>(clampi(k, 0, H - 1)) * W;
+        for (int x = 0; x < W; ++x) {
+            col_sum[x] += trow[x];
+        }
+    }
+    for (int y = 0; y < H; ++y) {
+        float *drow = dst + static_cast<size_t>(y) * W;
+        const float *add_row = tmp + static_cast<size_t>(clampi(y + r + 1, 0, H - 1)) * W;
+        const float *sub_row = tmp + static_cast<size_t>(clampi(y - r, 0, H - 1)) * W;
+        for (int x = 0; x < W; ++x) {
+            drow[x] = col_sum[x] * invArea;
+            col_sum[x] += add_row[x] - sub_row[x];
         }
     }
 }
 
-// 对一个 ext band 跑完整 guided 流程，把输出（按 ext 行存）写进 outR/outG/outB。
-// I 为亮度，pR/pG/pB 为原始 RGB（调用方从源位图提取，ext 范围）。
-//
-// ⚠️ 缓冲管理纪律（早期版本在此崩过）：所有平面在进入循环前**一次性分配**，
-// 全函数只用不再归还 —— 空向量 .data() 是 nullptr，boxBlur 直接写 0x0 必 SEGV。
-// 约 11 个 ext 平面 × ~0.72MB（64+2r 行 × 2048 宽）≈ 8MB/worker，可接受。
-void guidedBand(const float *I, const float *pR, const float *pG, const float *pB, int W, int Hb,
-                int r, float eps, float *outR, float *outG, float *outB) {
+struct GuidedScratch {
+    std::vector<float> col_sum;
+    std::vector<float> I, pR, pG, pB;
+    std::vector<float> qR, qG, qB;
+    std::vector<float> work;
+    std::vector<float> gI, meanI, sq, varI;
+    std::vector<float> meanP, IP, corrIP;
+    std::vector<float> a, b, meanA, meanB;
+    std::vector<float> qL;
+
+    void allocate(int width, int max_hb) {
+        const size_t plane = static_cast<size_t>(width) * max_hb;
+        col_sum.resize(static_cast<size_t>(width));
+        I.resize(plane);
+        pR.resize(plane);
+        pG.resize(plane);
+        pB.resize(plane);
+        qR.resize(plane);
+        qG.resize(plane);
+        qB.resize(plane);
+        work.resize(plane);
+        gI.resize(plane);
+        meanI.resize(plane);
+        sq.resize(plane);
+        varI.resize(plane);
+        meanP.resize(plane);
+        IP.resize(plane);
+        corrIP.resize(plane);
+        a.resize(plane);
+        b.resize(plane);
+        meanA.resize(plane);
+        meanB.resize(plane);
+        qL.resize(plane);
+    }
+};
+
+void guidedBand(GuidedScratch &s, int W, int Hb, int r, float eps) {
     constexpr int GUIDE_SMOOTH_R = 3;
     const size_t plane = static_cast<size_t>(W) * Hb;
-    auto mk = [&]() { return std::vector<float>(plane); };
-    std::vector<float> work = mk();   // boxBlur 的可分离工作缓冲
-    std::vector<float> gI = mk(), meanI = mk(), sq = mk(), varI = mk();
-    std::vector<float> meanP = mk(), IP = mk(), corrIP = mk();
-    std::vector<float> a = mk(), b = mk(), meanA = mk(), meanB = mk();
-    std::vector<float> qL = mk();     // 平滑后的亮度
+    float *col = s.col_sum.data();
+    float *work = s.work.data();
 
-    // 引导图 = 预平滑亮度（固定小半径，与档位 radius 无关）。
-    boxBlur(I, gI.data(), work.data(), W, Hb, GUIDE_SMOOTH_R);
+    boxBlur(s.I.data(), s.gI.data(), work, col, W, Hb, GUIDE_SMOOTH_R);
 
-    // 引导统计：mean_gI、分母 var_gI + eps = box(gI²) − mean_gI² + eps
-    boxBlur(gI.data(), meanI.data(), work.data(), W, Hb, r);
-    for (size_t i = 0; i < plane; ++i) sq[i] = gI[i] * gI[i];
-    boxBlur(sq.data(), varI.data(), work.data(), W, Hb, r);
+    boxBlur(s.gI.data(), s.meanI.data(), work, col, W, Hb, r);
+    for (size_t i = 0; i < plane; ++i) s.sq[i] = s.gI[i] * s.gI[i];
+    boxBlur(s.sq.data(), s.varI.data(), work, col, W, Hb, r);
     for (size_t i = 0; i < plane; ++i) {
-        const float mi = meanI[i];
-        varI[i] = varI[i] - mi * mi + eps;
+        const float mi = s.meanI[i];
+        s.varI[i] = s.varI[i] - mi * mi + eps;
     }
 
-    // 信号 = 亮度 I；统计用引导 gI。
-    boxBlur(I, meanP.data(), work.data(), W, Hb, r);
-    for (size_t i = 0; i < plane; ++i) IP[i] = gI[i] * I[i];
-    boxBlur(IP.data(), corrIP.data(), work.data(), W, Hb, r);
+    boxBlur(s.I.data(), s.meanP.data(), work, col, W, Hb, r);
+    for (size_t i = 0; i < plane; ++i) s.IP[i] = s.gI[i] * s.I[i];
+    boxBlur(s.IP.data(), s.corrIP.data(), work, col, W, Hb, r);
     for (size_t i = 0; i < plane; ++i) {
-        const float cov = corrIP[i] - meanI[i] * meanP[i];
-        a[i] = cov / varI[i];
-        b[i] = meanP[i] - a[i] * meanI[i];
+        const float cov = s.corrIP[i] - s.meanI[i] * s.meanP[i];
+        s.a[i] = cov / s.varI[i];
+        s.b[i] = s.meanP[i] - s.a[i] * s.meanI[i];
     }
-    boxBlur(a.data(), meanA.data(), work.data(), W, Hb, r);
-    boxBlur(b.data(), meanB.data(), work.data(), W, Hb, r);
-    // 重建用原始亮度 I（保边）：qL 是平滑后的亮度。
+    boxBlur(s.a.data(), s.meanA.data(), work, col, W, Hb, r);
+    boxBlur(s.b.data(), s.meanB.data(), work, col, W, Hb, r);
     for (size_t i = 0; i < plane; ++i) {
-        qL[i] = meanA[i] * I[i] + meanB[i];
+        s.qL[i] = s.meanA[i] * s.I[i] + s.meanB[i];
     }
 
-    // 强度缩放：三通道同乘 factor = qL / max(I,1)，色相（R:G:B 比）严格守恒。
-    const float *srcCh[3] = {pR, pG, pB};
-    float *dstCh[3] = {outR, outG, outB};
-    for (int c = 0; c < 3; ++c) {
-        for (size_t i = 0; i < plane; ++i) {
-            const float denom = I[i] > 1.0f ? I[i] : 1.0f;
-            dstCh[c][i] = srcCh[c][i] * (qL[i] / denom);
-        }
+    for (size_t i = 0; i < plane; ++i) {
+        const float denom = s.I[i] > 1.0f ? s.I[i] : 1.0f;
+        const float factor = s.qL[i] / denom;
+        s.qR[i] = s.pR[i] * factor;
+        s.qG[i] = s.pG[i] * factor;
+        s.qB[i] = s.pB[i] * factor;
     }
 }
 
 }  // namespace
 
 extern "C" JNIEXPORT jobject JNICALL
-Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeGuidedDenoise(JNIEnv *env, jobject thiz, jobject bitmap, jint radius, jfloat eps) {
+Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeGuidedDenoise(
+    JNIEnv *env, jobject /*thiz*/, jobject bitmap, jint radius, jfloat eps) {
     AndroidBitmapInfo info;
     if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS) {
         LOGE("AndroidBitmap_getInfo failed");
@@ -150,7 +183,7 @@ Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeGuidedDenoise(JNIE
     }
     const int W = static_cast<int>(info.width);
     const int H = static_cast<int>(info.height);
-    const int r = std::max(1, radius);
+    const int r = std::max(1, static_cast<int>(radius));
     if (W <= 0 || H <= 0 || static_cast<int64_t>(W) * H > YOMU_MAX_BITMAP_PIXELS) return bitmap;
 
     BitmapLockGuard inGuard;
@@ -163,26 +196,14 @@ Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeGuidedDenoise(JNIE
 
     const auto start = std::chrono::steady_clock::now();
 
-    jclass bitmapClass = env->FindClass("android/graphics/Bitmap");
-    if (!bitmapClass) return bitmap;
-    jmethodID createBitmapMethod = env->GetStaticMethodID(
-        bitmapClass, "createBitmap", "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;");
-    jclass configClass = env->FindClass("android/graphics/Bitmap$Config");
-    if (!createBitmapMethod || !configClass) return bitmap;
-    jfieldID configField =
-        env->GetStaticFieldID(configClass, "ARGB_8888", "Landroid/graphics/Bitmap$Config;");
-    if (!configField) return bitmap;
-    jobject config = env->GetStaticObjectField(configClass, configField);
-    jobject outBitmap = env->CallStaticObjectMethod(bitmapClass, createBitmapMethod, W, H, config);
-    if (env->ExceptionCheck() || !outBitmap) {
-        env->ExceptionClear();
+    jobject outBitmap = yomu::BitmapJniCache::createArgb8888Bitmap(env, W, H);
+    if (!outBitmap) {
         LOGE("Failed to create output bitmap");
         return bitmap;
     }
     BitmapLockGuard outGuard;
     if (!outGuard.lock(env, outBitmap)) {
-        jmethodID recycleMethod = env->GetMethodID(bitmapClass, "recycle", "()V");
-        if (recycleMethod) env->CallVoidMethod(outBitmap, recycleMethod);
+        yomu::BitmapJniCache::recycleBitmap(env, outBitmap);
         LOGE("Failed to lock output pixels");
         return bitmap;
     }
@@ -191,46 +212,45 @@ Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeGuidedDenoise(JNIE
     if (AndroidBitmap_getInfo(env, outBitmap, &outInfo) != ANDROID_BITMAP_RESULT_SUCCESS) {
         outGuard.unlock();
         inGuard.unlock();
-        jmethodID recycleMethod = env->GetMethodID(bitmapClass, "recycle", "()V");
-        if (recycleMethod) env->CallVoidMethod(outBitmap, recycleMethod);
+        yomu::BitmapJniCache::recycleBitmap(env, outBitmap);
         LOGE("Failed to get output bitmap info");
         return bitmap;
     }
     const size_t dstStride = outInfo.stride;
 
-    // band 划分：band 高 64 行，上下各留 r 行边界（box 支撑半径），边界 clamp 到整图。
-    const int bandH = 64;
-    int nWorkers = static_cast<int>(std::thread::hardware_concurrency());
-    if (nWorkers <= 0) nWorkers = 1;
-    nWorkers = std::min(nWorkers, 4);
+    constexpr int bandH = 64;
     const int nBands = (H + bandH - 1) / bandH;
-    nWorkers = std::min(nWorkers, nBands);
+    auto &pool = yomu::EnhanceThreadPool::instance();
+    const int nWorkers = std::min(pool.maxWorkers(), nBands);
+    const int maxHb = std::min(H, bandH + 2 * r);
 
-    // band 间并行：每个 worker 独立取 band，互不共享中间缓冲。
     std::atomic<int> nextBand{0};
-    auto worker = [&]() {
+    pool.parallelTasks(nWorkers, [&](int /*worker_id*/) {
+        GuidedScratch scratch;
+        scratch.allocate(W, maxHb);
         for (;;) {
-            const int band = nextBand.fetch_add(1);
+            const int band = nextBand.fetch_add(1, std::memory_order_relaxed);
             if (band >= nBands) return;
             const int y0 = band * bandH;
             const int y1 = std::min(y0 + bandH, H);
             const int n = y1 - y0;
-            const int e0 = clampi(y0 - r, 0, H - 1);  // ext 起点（clamp 后可能不足 2r，够了）
+            const int e0 = clampi(y0 - r, 0, H - 1);
             const int e1 = clampi(y1 + r - 1, 0, H - 1);
             const int Hb = e1 - e0 + 1;
-            const int off = y0 - e0;  // band 首行在 ext 中的偏移
+            const int off = y0 - e0;
 
-            // 提取 ext band：I（亮度）+ R/G/B（float 0..255），行紧致。
-            std::vector<float> I(static_cast<size_t>(W) * Hb), pR(I.size()), pG(I.size()), pB(I.size());
             for (int y = 0; y < Hb; ++y) {
                 const uint8_t *row =
                     src + static_cast<size_t>(clampi(e0 + y, 0, H - 1)) * srcStride;
-                float *iRow = &I[static_cast<size_t>(y) * W];
-                float *rRow = &pR[static_cast<size_t>(y) * W];
-                float *gRow = &pG[static_cast<size_t>(y) * W];
-                float *bRow = &pB[static_cast<size_t>(y) * W];
+                const size_t base = static_cast<size_t>(y) * W;
+                float *iRow = scratch.I.data() + base;
+                float *rRow = scratch.pR.data() + base;
+                float *gRow = scratch.pG.data() + base;
+                float *bRow = scratch.pB.data() + base;
                 for (int x = 0; x < W; ++x) {
-                    const int ri = row[x * 4 + 0], gi = row[x * 4 + 1], bi = row[x * 4 + 2];
+                    const int ri = row[x * 4 + 0];
+                    const int gi = row[x * 4 + 1];
+                    const int bi = row[x * 4 + 2];
                     iRow[x] = 0.299f * ri + 0.587f * gi + 0.114f * bi;
                     rRow[x] = static_cast<float>(ri);
                     gRow[x] = static_cast<float>(gi);
@@ -238,35 +258,30 @@ Java_eu_kanade_tachiyomi_util_upscale_PageImageEnhancer_nativeGuidedDenoise(JNIE
                 }
             }
 
-            std::vector<float> qR(I.size()), qG(I.size()), qB(I.size());
-            guidedBand(I.data(), pR.data(), pG.data(), pB.data(), W, Hb, r, eps, qR.data(),
-                       qG.data(), qB.data());
+            guidedBand(scratch, W, Hb, r, eps);
 
-            // 写回 band 行（不含 ext 边界），alpha 从源行拷贝。
             for (int y = 0; y < n; ++y) {
                 const int srcY = clampi(y0 + y, 0, H - 1);
                 const uint8_t *srow = src + static_cast<size_t>(srcY) * srcStride;
                 uint8_t *drow = dst + static_cast<size_t>(srcY) * dstStride;
                 const size_t extBase = static_cast<size_t>(off + y) * W;
                 for (int x = 0; x < W; ++x) {
-                    drow[x * 4 + 0] = static_cast<uint8_t>(clampi(static_cast<int>(qR[extBase + x] + 0.5f), 0, 255));
-                    drow[x * 4 + 1] = static_cast<uint8_t>(clampi(static_cast<int>(qG[extBase + x] + 0.5f), 0, 255));
-                    drow[x * 4 + 2] = static_cast<uint8_t>(clampi(static_cast<int>(qB[extBase + x] + 0.5f), 0, 255));
+                    const size_t idx = extBase + x;
+                    drow[x * 4 + 0] = static_cast<uint8_t>(clampi(static_cast<int>(scratch.qR[idx] + 0.5f), 0, 255));
+                    drow[x * 4 + 1] = static_cast<uint8_t>(clampi(static_cast<int>(scratch.qG[idx] + 0.5f), 0, 255));
+                    drow[x * 4 + 2] = static_cast<uint8_t>(clampi(static_cast<int>(scratch.qB[idx] + 0.5f), 0, 255));
                     drow[x * 4 + 3] = srow[x * 4 + 3];
                 }
             }
         }
-    };
-    std::vector<std::thread> threads;
-    for (int i = 1; i < nWorkers; ++i) threads.emplace_back(worker);
-    worker();
-    for (auto &th : threads) th.join();
+    });
 
     outGuard.unlock();
     inGuard.unlock();
 
     const auto ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start)
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - start)
             .count();
     LOGI("denoised %dx%d r=%d eps=%.0f workers=%d in %lldms", W, H, r, eps, nWorkers,
          static_cast<long long>(ms));
