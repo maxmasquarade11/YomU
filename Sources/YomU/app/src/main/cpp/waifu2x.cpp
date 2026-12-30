@@ -148,7 +148,21 @@ Waifu2x::Waifu2x(int gpuid, int _num_threads, int _precision_mode, bool _fp16_ar
   progress_ptr = nullptr;
 }
 
+void Waifu2x::clearCachedGpuBuffers() const {
+  cached_input_gpu.release();
+  cached_in_w = 0;
+  cached_in_h = 0;
+  cached_output_gpu.release();
+  cached_out_w = 0;
+  cached_out_h = 0;
+  cached_input_tile_slots.clear();
+  cached_tile_w = 0;
+  cached_tile_h = 0;
+  cached_tile_elemsize = 0;
+}
+
 Waifu2x::~Waifu2x() {
+  clearCachedGpuBuffers();
   delete waifu2x_preproc;
   delete waifu2x_postproc;
   // Reclaim persistent Vulkan allocators once no VkMat remains alive.
@@ -165,6 +179,8 @@ Waifu2x::~Waifu2x() {
 }
 
 int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
+  // Release cached GPU buffers before reloading network/allocators.
+  clearCachedGpuBuffers();
   // Reset adaptive batching state when switching models.
   batch_target_hint = 0;
   batch_target_ceiling = 0;
@@ -224,9 +240,11 @@ int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
 
   net.opt.num_threads = num_threads;
 
-  // Hardware-specific optimizations are already set in constructor
-  // (use_subgroup_ops, use_cooperative_matrix, num_threads)
-  // No need to override them here
+  net.opt.use_subgroup_ops =
+      vkdev && (vkdev->info.support_subgroup_ops() != 0);
+  LOGD("Vulkan subgroup ops enabled=%d (mask=0x%x)",
+       net.opt.use_subgroup_ops ? 1 : 0,
+       vkdev ? vkdev->info.support_subgroup_ops() : 0u);
 
   net.set_vulkan_device(vkdev);
 
@@ -331,17 +349,32 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
   opt.workspace_vkallocator = blob_vkallocator;
   opt.staging_vkallocator = staging_vkallocator;
 
-  ncnn::VkMat input_gpu;
-  input_gpu.create(w, h, (size_t)4u, 1, blob_vkallocator);
-  if (input_gpu.empty()) {
-    LOGE("Fused input allocation failed");
-    return -1;
+  if (cached_input_gpu.empty() || cached_in_w != w || cached_in_h != h) {
+    cached_input_gpu.release();
+    cached_input_gpu.create(w, h, static_cast<size_t>(4u), 1, blob_vkallocator);
+    if (cached_input_gpu.empty()) {
+      cached_in_w = 0;
+      cached_in_h = 0;
+      LOGE("Fused input allocation failed");
+      return -1;
+    }
+    cached_in_w = w;
+    cached_in_h = h;
   }
+  ncnn::VkMat &input_gpu = cached_input_gpu;
 
-  ncnn::VkMat output_gpu;
-  output_gpu.create(target_w, target_h, (size_t)4u, 1, blob_vkallocator);
-  if (output_gpu.empty())
-    return -1;
+  if (cached_output_gpu.empty() || cached_out_w != target_w || cached_out_h != target_h) {
+    cached_output_gpu.release();
+    cached_output_gpu.create(target_w, target_h, static_cast<size_t>(4u), 1, blob_vkallocator);
+    if (cached_output_gpu.empty()) {
+      cached_out_w = 0;
+      cached_out_h = 0;
+      return -1;
+    }
+    cached_out_w = target_w;
+    cached_out_h = target_h;
+  }
+  ncnn::VkMat &output_gpu = cached_output_gpu;
 
   ncnn::Mat packed_output(target_w, target_h, out_pixels, (size_t)4u, 1);
 
@@ -382,15 +415,25 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
 
   const int input_tile_w = eff_tile_w + prepadding * 2;
   const int input_tile_h = eff_tile_h + prepadding * 2;
-  std::vector<ncnn::VkMat> input_tile_slots(batch_capacity);
+  if (cached_tile_w != input_tile_w || cached_tile_h != input_tile_h ||
+      cached_tile_elemsize != tile_elemsize) {
+    cached_input_tile_slots.clear();
+    cached_tile_w = input_tile_w;
+    cached_tile_h = input_tile_h;
+    cached_tile_elemsize = tile_elemsize;
+  }
+  cached_input_tile_slots.reserve(static_cast<size_t>(batch_capacity));
+  const int prealloc_slots = std::min(batch_target, batch_capacity);
+  while (static_cast<int>(cached_input_tile_slots.size()) < prealloc_slots) {
+    ncnn::VkMat slot;
+    slot.create(input_tile_w, input_tile_h, 3, tile_elemsize, 1, blob_vkallocator);
+    if (slot.empty()) return -1;
+    cached_input_tile_slots.push_back(std::move(slot));
+  }
   const ncnn::Extractor empty_extractor = net.create_extractor();
   std::vector<ncnn::Extractor> extractor_slots;
   extractor_slots.reserve(batch_capacity);
   for (int i = 0; i < batch_capacity; i++) {
-    input_tile_slots[i].create(input_tile_w, input_tile_h, 3, tile_elemsize,
-                               1, blob_vkallocator);
-    if (input_tile_slots[i].empty())
-      return -1;
     extractor_slots.push_back(empty_extractor);
   }
 
@@ -406,6 +449,33 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
   const int input_index = net.input_indexes()[0];
   const int output_index = net.output_indexes()[0];
 
+  // Hoist per-tile binding and push-constant vectors out of the inner loop.
+  std::vector<ncnn::VkMat> preproc_bindings(2);
+  preproc_bindings[0] = input_gpu;
+  std::vector<ncnn::vk_constant_type> preproc_constants(14);
+  preproc_constants[0].i = input_gpu.w;
+  preproc_constants[1].i = input_gpu.h;
+  preproc_constants[2].i = input_gpu.cstep;
+  preproc_constants[6].i = prepadding;
+  preproc_constants[7].i = prepadding;
+  preproc_constants[10].i = 4;
+  preproc_constants[11].i = 0;
+  preproc_constants[12].i = 0;
+  preproc_constants[13].i = is_rgb ? 1 : 0;
+
+  std::vector<ncnn::VkMat> postproc_bindings(3);
+  postproc_bindings[1] = output_gpu;
+  postproc_bindings[2] = input_gpu;
+  std::vector<ncnn::vk_constant_type> postproc_constants(17);
+  postproc_constants[3].i = output_gpu.w;
+  postproc_constants[4].i = output_gpu.h;
+  postproc_constants[11].i = 4;
+  postproc_constants[12].i = input_gpu.w;
+  postproc_constants[13].i = input_gpu.h;
+  postproc_constants[14].i = input_has_alpha ? 1 : 0;
+  postproc_constants[15].i = is_grayscale ? 1 : 0;
+  postproc_constants[16].i = is_rgb ? 1 : 0;
+
   for (int yi = 0; yi < ytiles; yi++) {
     for (int xi = 0; xi < xtiles; xi++) {
       
@@ -416,33 +486,27 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
       const int y = yi * eff_tile_h;
       const int tile_w = std::min(eff_tile_w, w - x);
       const int tile_h = std::min(eff_tile_h, h - y);
-      ncnn::VkMat &input_tile_gpu = input_tile_slots[batch_size];
+      if (batch_size >= static_cast<int>(cached_input_tile_slots.size())) {
+        ncnn::VkMat slot;
+        slot.create(input_tile_w, input_tile_h, 3, tile_elemsize, 1, blob_vkallocator);
+        if (slot.empty()) return -1;
+        cached_input_tile_slots.push_back(std::move(slot));
+      }
+      ncnn::VkMat &input_tile_gpu = cached_input_tile_slots[batch_size];
 
       {
-        std::vector<ncnn::VkMat> bindings(2);
-        bindings[0] = input_gpu;
-        bindings[1] = input_tile_gpu;
-        std::vector<ncnn::vk_constant_type> constants(14);
-        constants[0].i = input_gpu.w;
-        constants[1].i = input_gpu.h;
-        constants[2].i = input_gpu.cstep;
-        constants[3].i = input_tile_gpu.w;
-        constants[4].i = input_tile_gpu.h;
-        constants[5].i = input_tile_gpu.cstep;
-        constants[6].i = prepadding;
-        constants[7].i = prepadding;
-        constants[8].i = x;
-        constants[9].i = y;
-        constants[10].i = 4;
-        constants[11].i = 0;
-        constants[12].i = 0;
-        constants[13].i = is_rgb ? 1 : 0;
+        preproc_bindings[1] = input_tile_gpu;
+        preproc_constants[3].i = input_tile_gpu.w;
+        preproc_constants[4].i = input_tile_gpu.h;
+        preproc_constants[5].i = input_tile_gpu.cstep;
+        preproc_constants[8].i = x;
+        preproc_constants[9].i = y;
         ncnn::VkMat dispatcher;
         dispatcher.w = input_tile_gpu.w;
         dispatcher.h = input_tile_gpu.h;
         dispatcher.c = 3;
-        command.record_pipeline(waifu2x_preproc, bindings, constants,
-                                dispatcher);
+        command.record_pipeline(waifu2x_preproc, preproc_bindings,
+                                preproc_constants, dispatcher);
       }
 
       ncnn::VkMat output_tile_gpu;
@@ -502,34 +566,22 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
       }
 
       {
-        std::vector<ncnn::VkMat> bindings(3);
-        bindings[0] = output_tile_gpu;
-        bindings[1] = output_gpu;
-        bindings[2] = input_gpu;
-        std::vector<ncnn::vk_constant_type> constants(17);
-        constants[0].i = output_tile_gpu.w;
-        constants[1].i = output_tile_gpu.h;
-        constants[2].i = output_tile_gpu.cstep;
-        constants[3].i = output_gpu.w;
-        constants[4].i = output_gpu.h;
-        constants[5].i = source_offset_x;
-        constants[6].i = source_offset_y;
-        constants[7].i = x * scale;
-        constants[8].i = y * scale;
-        constants[9].i = copy_w;
-        constants[10].i = copy_h;
-        constants[11].i = 4;
-        constants[12].i = input_gpu.w;
-        constants[13].i = input_gpu.h;
-        constants[14].i = input_has_alpha ? 1 : 0;
-        constants[15].i = is_grayscale ? 1 : 0;
-        constants[16].i = is_rgb ? 1 : 0;
+        postproc_bindings[0] = output_tile_gpu;
+        postproc_constants[0].i = output_tile_gpu.w;
+        postproc_constants[1].i = output_tile_gpu.h;
+        postproc_constants[2].i = output_tile_gpu.cstep;
+        postproc_constants[5].i = source_offset_x;
+        postproc_constants[6].i = source_offset_y;
+        postproc_constants[7].i = x * scale;
+        postproc_constants[8].i = y * scale;
+        postproc_constants[9].i = copy_w;
+        postproc_constants[10].i = copy_h;
         ncnn::VkMat dispatcher;
         dispatcher.w = copy_w;
         dispatcher.h = copy_h;
         dispatcher.c = 1;
-        command.record_pipeline(waifu2x_postproc, bindings, constants,
-                                dispatcher);
+        command.record_pipeline(waifu2x_postproc, postproc_bindings,
+                                postproc_constants, dispatcher);
       }
 
       retained_mats.push_back(output_tile_gpu);

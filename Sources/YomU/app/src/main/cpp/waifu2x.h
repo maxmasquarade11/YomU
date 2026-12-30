@@ -4,6 +4,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "gpu.h"
 #include "layer.h"
@@ -44,6 +45,8 @@ public:
   mutable int batch_target_ceiling = 0;
 
 private:
+  void clearCachedGpuBuffers() const;
+
   ncnn::VulkanDevice *vkdev = nullptr;
   ncnn::Net net;
   ncnn::Pipeline *waifu2x_preproc = nullptr;
@@ -52,6 +55,17 @@ private:
 
   mutable ncnn::VkAllocator *blob_allocator = nullptr;
   mutable ncnn::VkAllocator *staging_allocator = nullptr;
+
+  mutable ncnn::VkMat cached_input_gpu;
+  mutable int cached_in_w = 0;
+  mutable int cached_in_h = 0;
+  mutable ncnn::VkMat cached_output_gpu;
+  mutable int cached_out_w = 0;
+  mutable int cached_out_h = 0;
+  mutable std::vector<ncnn::VkMat> cached_input_tile_slots;
+  mutable int cached_tile_w = 0;
+  mutable int cached_tile_h = 0;
+  mutable size_t cached_tile_elemsize = 0;
 };
 
 #endif  // YOMU_WAIFU2X_H
