@@ -35,6 +35,10 @@ class LibraryListHolder(
     private var lastBlankState: Boolean? = null
     private var boundCoverKey: MangaCover? = null
     private var coverLoadSucceeded = false
+    private var pendingSubtitleRunnable: Runnable? = null
+    private var lastSubtitleTitle: CharSequence? = null
+    private var lastSubtitleAuthor: String? = null
+    private var lastSubtitleFilter: String? = null
 
     /**
      * Method called from [LibraryCategoryAdapter.onBindViewHolder]. It updates the data for this
@@ -103,14 +107,41 @@ class LibraryListHolder(
 
         binding.subtitle.text = authorArtist.highlightText(item.filter, color)
         binding.title.maxLines = 2
+        pendingSubtitleRunnable?.let {
+            binding.title.removeCallbacks(it)
+            pendingSubtitleRunnable = null
+        }
         if (authorArtist.isBlank()) {
             binding.subtitle.isVisible = false
+            lastSubtitleTitle = null
+            lastSubtitleAuthor = null
+            lastSubtitleFilter = null
         } else {
-            binding.title.post {
-                val hasAuthorInFilter =
-                    item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
-                binding.subtitle.isVisible = binding.title.lineCount <= 1 || hasAuthorInFilter
-                binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
+            val hasAuthorInFilter =
+                item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
+            if (hasAuthorInFilter) {
+                binding.subtitle.isVisible = true
+                binding.title.maxLines = 1
+            } else {
+                val titleText = binding.title.text
+                val changed = titleText != lastSubtitleTitle ||
+                    authorArtist != lastSubtitleAuthor ||
+                    item.filter != lastSubtitleFilter
+                if (binding.title.layout != null) {
+                    binding.subtitle.isVisible = binding.title.lineCount <= 1
+                    binding.title.maxLines = 2
+                } else if (changed) {
+                    val runnable = Runnable {
+                        pendingSubtitleRunnable = null
+                        binding.subtitle.isVisible = binding.title.lineCount <= 1
+                        binding.title.maxLines = 2
+                    }
+                    pendingSubtitleRunnable = runnable
+                    binding.title.post(runnable)
+                }
+                lastSubtitleTitle = titleText
+                lastSubtitleAuthor = authorArtist
+                lastSubtitleFilter = item.filter
             }
         }
 

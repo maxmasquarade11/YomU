@@ -64,6 +64,15 @@ class MangaHeaderHolder(
     } catch (e: Exception) {
         null
     }
+    private val noBorders: Boolean = run {
+        val tv = TypedValue()
+        view.context.theme.resolveAttribute(R.attr.yomuNoBorders, tv, true) && tv.data != 0
+    }
+    private val outlineVariantColor = view.context.getResourceColor(R.attr.colorOutlineVariant)
+    private val surfaceContainerLowColor = view.context.getResourceColor(R.attr.colorSurfaceContainerLow)
+    private val themeBackgroundColor = view.context.getResourceColor(R.attr.background)
+    private val themeSecondaryColor = view.context.getResourceColor(R.attr.colorSecondary)
+    private val outlineStrokePx = (1 * view.context.resources.displayMetrics.density).toInt()
     private val chapterBinding: ChapterHeaderItemBinding? = try {
         ChapterHeaderItemBinding.bind(view)
     } catch (e: Exception) {
@@ -274,10 +283,7 @@ class MangaHeaderHolder(
             binding.mangaSummary.text = when {
                 desc.isNullOrBlank() -> itemView.context.getString(MR.strings.no_description)
                 binding.mangaSummary.maxLines != Int.MAX_VALUE -> desc.replace(
-                    Regex(
-                        "[\\r\\n\\s*]{2,}",
-                        setOf(RegexOption.MULTILINE),
-                    ),
+                    COLLAPSED_DESC_REGEX,
                     "\n",
                 )
                 else -> desc.trim()
@@ -554,31 +560,28 @@ class MangaHeaderHolder(
             stateListAnimator = AnimatorInflater.loadStateListAnimator(context, R.animator.icon_btn_state_list_anim)
             backgroundTintList = ColorStateList.valueOf(
                 ColorUtils.blendARGB(
-                    adapter.delegate.accentColor() ?: context.getResourceColor(R.attr.colorSecondary),
-                    context.getResourceColor(R.attr.background),
+                    adapter.delegate.accentColor() ?: themeSecondaryColor,
+                    themeBackgroundColor,
                     0.85f,
                 ),
             )
             strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
         } else {
             stateListAnimator = null
-            val tv = TypedValue()
-            val noBorders = context.theme.resolveAttribute(R.attr.yomuNoBorders, tv, true) && tv.data != 0
             if (noBorders) {
                 strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
                 strokeWidth = 0
                 backgroundTintList = ColorStateList.valueOf(
                     ColorUtils.blendARGB(
-                        context.getResourceColor(R.attr.background),
-                        context.getResourceColor(R.attr.colorSecondary),
+                        themeBackgroundColor,
+                        themeSecondaryColor,
                         0.08f,
                     ),
                 )
             } else {
-                strokeColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
-                strokeWidth = (1 * context.resources.displayMetrics.density).toInt()
-                backgroundTintList =
-                    ColorStateList.valueOf(context.getResourceColor(R.attr.colorSurfaceContainerLow))
+                strokeColor = ColorStateList.valueOf(outlineVariantColor)
+                strokeWidth = outlineStrokePx
+                backgroundTintList = ColorStateList.valueOf(surfaceContainerLowColor)
             }
         }
     }
@@ -756,5 +759,9 @@ class MangaHeaderHolder(
     override fun onLongClick(view: View?): Boolean {
         super.onLongClick(view)
         return false
+    }
+
+    private companion object {
+        val COLLAPSED_DESC_REGEX = Regex("[\\r\\n\\s*]{2,}", setOf(RegexOption.MULTILINE))
     }
 }

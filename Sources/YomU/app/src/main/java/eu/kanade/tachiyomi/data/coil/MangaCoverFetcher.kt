@@ -110,7 +110,10 @@ class MangaCoverFetcher(
         val coverFile = coverFileLazy.value
         if (coverFile?.exists() == true && options.diskCachePolicy.readEnabled) {
             if (!isInLibrary) {
-                coverFile.setLastModified(Date().time)
+                val now = System.currentTimeMillis()
+                if (now - coverFile.lastModified() >= COVER_TOUCH_INTERVAL_MS) {
+                    coverFile.setLastModified(now)
+                }
             }
             setRatioAndColorsInScope(mangaId, url, isInLibrary, UniFile.fromFile(coverFile))
             return fileLoader(coverFile)
@@ -385,5 +388,6 @@ class MangaCoverFetcher(
         private val CACHE_CONTROL_FORCE_NETWORK_NO_CACHE = CacheControl.Builder().noCache().noStore().build()
         private val CACHE_CONTROL_NO_NETWORK_NO_CACHE = CacheControl.Builder().noCache().onlyIfCached().build()
         private const val MAX_COVER_CACHE_BYTES = 20L * 1024L * 1024L
+        private const val COVER_TOUCH_INTERVAL_MS = 6L * 60L * 60L * 1000L
     }
 }

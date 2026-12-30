@@ -64,6 +64,22 @@ class NetworkHelper(
     @Suppress("UNUSED")
     val cloudflareClient: OkHttpClient = client
 
-    val defaultUserAgent
-        get() = preferences.defaultUserAgent().get().replace(Regex("[\\r\\n]+"), " ").trim()
+    @Volatile
+    private var cachedRawUserAgent: String? = null
+    @Volatile
+    private var cachedSanitizedUserAgent: String = ""
+
+    val defaultUserAgent: String
+        get() {
+            val raw = preferences.defaultUserAgent().get()
+            if (raw == cachedRawUserAgent) return cachedSanitizedUserAgent
+            val sanitized = raw.replace(USER_AGENT_NEWLINE_REGEX, " ").trim()
+            cachedRawUserAgent = raw
+            cachedSanitizedUserAgent = sanitized
+            return sanitized
+        }
+
+    private companion object {
+        val USER_AGENT_NEWLINE_REGEX = Regex("[\\r\\n]+")
+    }
 }

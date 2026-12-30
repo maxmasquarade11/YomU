@@ -47,8 +47,16 @@ class LibraryGridHolder(
     private val isCompact = compact
     private val defaultBgColor = view.context.getResourceColor(R.attr.background)
     private val defaultTextColor = view.context.getResourceColor(R.attr.colorOnBackground)
+    private val noBorders: Boolean
+    private val styleStrokePx: Int
+    private val selectedStrokePx = 3.dpToPx
+    private val outlineStrokePx = 1.dpToPx
     private var lastShowOutline: Boolean? = null
     private var lastPlayGravity: Int = -1
+    private var pendingSubtitleRunnable: Runnable? = null
+    private var lastSubtitleTitle: CharSequence? = null
+    private var lastSubtitleAuthor: String? = null
+    private var lastSubtitleFilter: String? = null
 
     /**
      * Cover identity whose request is currently attached to the thumbnail, and whether it
@@ -61,6 +69,14 @@ class LibraryGridHolder(
     private var coverLoadSucceeded = false
 
     init {
+        val tv = TypedValue()
+        val theme = binding.card.context.theme
+        noBorders = theme.resolveAttribute(R.attr.yomuNoBorders, tv, true) && tv.data != 0
+        styleStrokePx = if (!noBorders && theme.resolveAttribute(R.attr.yomuCoverStrokeWidth, tv, true)) {
+            TypedValue.complexToDimensionPixelSize(tv.data, binding.card.resources.displayMetrics)
+        } else {
+            0
+        }
         binding.playLayout.setOnClickListener { playButtonClicked() }
         binding.playLayout.setOnLongClickListener { itemView.performLongClick() }
         if (compact) {
@@ -113,17 +129,44 @@ class LibraryGridHolder(
         }
         binding.subtitle.text = authorArtist.highlightText(item.filter, color)
 
+        pendingSubtitleRunnable?.let {
+            binding.title.removeCallbacks(it)
+            pendingSubtitleRunnable = null
+        }
         if (isCompact) {
             binding.compactTitle.text = binding.title.text?.toString()?.highlightText(item.filter, color)
         } else if (authorArtist.isBlank()) {
             binding.subtitle.isVisible = false
             binding.title.maxLines = 2
+            lastSubtitleTitle = null
+            lastSubtitleAuthor = null
+            lastSubtitleFilter = null
         } else {
-            binding.title.post {
-                val hasAuthorInFilter =
-                    item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
-                binding.subtitle.isVisible = binding.title.lineCount <= 1 || hasAuthorInFilter
-                binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
+            val hasAuthorInFilter =
+                item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
+            if (hasAuthorInFilter) {
+                binding.subtitle.isVisible = true
+                binding.title.maxLines = 1
+            } else {
+                val titleText = binding.title.text
+                val changed = titleText != lastSubtitleTitle ||
+                    authorArtist != lastSubtitleAuthor ||
+                    item.filter != lastSubtitleFilter
+                if (binding.title.layout != null) {
+                    binding.subtitle.isVisible = binding.title.lineCount <= 1
+                    binding.title.maxLines = 2
+                } else if (changed) {
+                    val runnable = Runnable {
+                        pendingSubtitleRunnable = null
+                        binding.subtitle.isVisible = binding.title.lineCount <= 1
+                        binding.title.maxLines = 2
+                    }
+                    pendingSubtitleRunnable = runnable
+                    binding.title.post(runnable)
+                }
+                lastSubtitleTitle = titleText
+                lastSubtitleAuthor = authorArtist
+                lastSubtitleFilter = item.filter
             }
         }
 
@@ -155,18 +198,10 @@ class LibraryGridHolder(
 
     fun setSelected(isSelected: Boolean) {
         with(binding) {
-            val tv = TypedValue()
-            val theme = card.context.theme
-            val noBorders = theme.resolveAttribute(R.attr.yomuNoBorders, tv, true) && tv.data != 0
-            val styleStrokePx = if (!noBorders && theme.resolveAttribute(R.attr.yomuCoverStrokeWidth, tv, true)) {
-                TypedValue.complexToDimensionPixelSize(tv.data, card.resources.displayMetrics)
-            } else {
-                0
-            }
             val targetStrokeWidth = when {
-                isSelected -> 3.dpToPx
+                isSelected -> selectedStrokePx
                 noBorders -> 0
-                adapter.showOutline -> 1.dpToPx
+                adapter.showOutline -> outlineStrokePx
                 styleStrokePx > 0 -> styleStrokePx
                 else -> 0
             }
