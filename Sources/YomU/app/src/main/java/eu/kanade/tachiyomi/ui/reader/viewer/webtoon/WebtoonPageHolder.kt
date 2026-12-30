@@ -260,6 +260,7 @@ class WebtoonPageHolder(
                         debugMode = viewer.config.debugMode,
                         pageIndex = page?.index ?: -1,
                         enhanced = PageImageEnhancer.isActive(context, readerPreferences),
+                        chapterId = page?.chapter?.chapter?.id ?: -1L,
                     ),
                 )
                 removeErrorLayout()

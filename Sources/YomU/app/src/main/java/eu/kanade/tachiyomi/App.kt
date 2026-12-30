@@ -245,6 +245,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
     override fun onLowMemory() {
         super.onLowMemory()
+        eu.kanade.tachiyomi.util.upscale.UpscaledPageCache.clear()
         LibraryPresenter.onLowMemory()
         RecentsPresenter.onLowMemory()
         SourcePresenter.onLowMemory()

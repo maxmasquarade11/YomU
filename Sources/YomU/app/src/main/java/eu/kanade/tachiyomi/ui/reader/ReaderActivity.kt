@@ -443,6 +443,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 val current = enhancementSnapshot()
                 if (current != lastEnhancementSnapshot) {
                     lastEnhancementSnapshot = current
+                    eu.kanade.tachiyomi.util.upscale.UpscaledPageCache.clear()
+                    eu.kanade.tachiyomi.util.upscale.EnhanceTimings.clear()
                     (viewer as? PagerViewer)?.refreshEnhancement()
                     (viewer as? WebtoonViewer)?.refreshEnhancement()
                 }
@@ -538,6 +540,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         super.onDestroy()
         eu.kanade.tachiyomi.util.upscale.EnhanceBurst.reset()
         eu.kanade.tachiyomi.util.upscale.EnhanceTimings.clear()
+        eu.kanade.tachiyomi.util.upscale.UpscaledPageCache.clear()
         eu.kanade.tachiyomi.util.upscale.NativeUpscaler.releaseAsync()
         viewer?.destroy()
         viewer = null
@@ -557,6 +560,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            eu.kanade.tachiyomi.util.upscale.PageImageEnhancer.onTrimMemory(true)
+            eu.kanade.tachiyomi.util.upscale.UpscaledPageCache.clear()
             eu.kanade.tachiyomi.util.upscale.NativeUpscaler.releaseAsync()
         }
     }
@@ -1487,6 +1492,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         intentPageNumber?.let { moveToPageIndex(it) }
         intentPageNumber = null
         val chapter = viewerChapters.currChapter.chapter
+        val currChapterId = chapter.id ?: -1L
+        if (currChapterId >= 0L) {
+            eu.kanade.tachiyomi.util.upscale.UpscaledPageCache.clearExceptChapter(currChapterId)
+        }
         binding.toolbar.subtitle =
             chapter.preferredChapterName(this, viewModel.manga!!, preferences)
 

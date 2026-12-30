@@ -565,6 +565,7 @@ class PagerPageHolder(
             debugMode = viewer.config.debugMode,
             pageIndex = page.index,
             enhanced = PageImageEnhancer.isActive(context, readerPreferences),
+            chapterId = if (extraPage == null) (page.chapter.chapter.id ?: -1L) else -1L,
         )
 
     private suspend fun setBG(stream: InputStream): Drawable {

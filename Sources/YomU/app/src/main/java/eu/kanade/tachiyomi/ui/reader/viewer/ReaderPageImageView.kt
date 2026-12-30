@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.upscale.EnhanceTimings
+import eu.kanade.tachiyomi.util.upscale.UpscaledPageCache
 import okio.BufferedSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -239,6 +240,16 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
+    private fun setCachedBitmap(bitmap: Bitmap) {
+        val previous = ownedBitmap
+        ownedBitmap = null
+        Logger.d { "ReaderPageImageView cached ${bitmap.width}x${bitmap.height} ${bitmap.config}" }
+        (pageView as? SubsamplingScaleImageView)?.setImage(ImageSource.cachedBitmap(bitmap))
+        if (previous != null && previous !== bitmap && !previous.isRecycled) {
+            previous.recycle()
+        }
+    }
+
     private fun prepareNonAnimatedImageView() {
         if (pageView is SubsamplingScaleImageView) return
         removeView(pageView)
@@ -369,6 +380,27 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
                 val viewportW = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
                 val viewportH = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+                val cacheKey = if (useCoilForEnhanced && config.chapterId >= 0L) {
+                    val readerPrefs = Injekt.get<ReaderPreferences>()
+                    UpscaledPageCache.buildKey(
+                        context = context,
+                        prefs = readerPrefs,
+                        chapterId = config.chapterId,
+                        pageIndex = config.pageIndex,
+                        cropBorders = config.cropBorders,
+                    )
+                } else {
+                    null
+                }
+                if (cacheKey != null) {
+                    val cached = UpscaledPageCache.get(context, cacheKey)
+                    if (cached != null && !cached.isRecycled) {
+                        setCachedBitmap(cached)
+                        updateEnhanceBadge(config)
+                        isVisible = true
+                        return@apply
+                    }
+                }
 
                 val request = ImageRequest.Builder(context)
                     .data(data)
@@ -378,7 +410,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
                         onSuccess = { result ->
                             imageRequestDisposable = null
                             val image = result as BitmapImage
-                            setOwnedBitmap(image.bitmap)
+                            val shouldCache = cacheKey != null &&
+                                EnhanceTimings.get(config.pageIndex)?.status == EnhanceTimings.Status.ENHANCED
+                            if (shouldCache) {
+                                UpscaledPageCache.put(context, cacheKey, image.bitmap)
+                                setCachedBitmap(image.bitmap)
+                            } else {
+                                setOwnedBitmap(image.bitmap)
+                            }
                             updateEnhanceBadge(config)
                             isVisible = true
                         },
@@ -492,6 +531,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         val debugMode: Boolean = false,
         val pageIndex: Int = -1,
         val enhanced: Boolean = false,
+        val chapterId: Long = -1L,
     )
 
     data class InsetInfo(
