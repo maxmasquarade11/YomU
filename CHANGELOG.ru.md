@@ -2,7 +2,7 @@
 
 English version: [CHANGELOG.md](CHANGELOG.md)
 
-## 1.0.14 (в разработке)
+## 1.0.14 — 2026-12-31
 
 ### Оптимизация
 - **Нативный движок улучшения изображений (Vulkan/CPU)**: добавлен zero-copy вход для плотно упакованных RGBA-битмапов без копирования всей страницы, кэширование глобальных JNI-ссылок `Bitmap`/`Bitmap$Config`, объединённый NEON-проход проверки alpha и ч/б с ранним выходом, постоянный Vulkan `PipelineCache` на время жизни процесса (с пропуском при `bug_corrupted_online_pipeline_cache`), переиспользование `VkMat`-буферов с ограничением 32 МБ и ленивым выделением слотов тайлов, автовыбор размера тайла GPU (`0` по умолчанию: `384`/`256`/`192 px` по бюджету памяти и размеру страницы), вынос векторов привязок и push-констант из цикла по тайлам, оставлено выключенным `use_subgroup_ops` (по замерам замедляло компиляцию шейдеров и инференс), общий ленивый пул потоков `EnhanceThreadPool` (`nice +10`), переиспользование рабочих буферов и построчный вертикальный `boxBlur` в `guided.cpp`, NEON-ускорение `resizeOpaque`/`isFullyOpaque` в `lanczos3.cpp` и удаление неиспользуемого `nativeAreaDownscaleTo`.
@@ -11,6 +11,12 @@ English version: [CHANGELOG.md](CHANGELOG.md)
 
 ### Тесты
 - Добавлены `UpscaledPageCacheTest`, `DeviceCapabilitiesTest`, `PageImageEnhancerLowMemoryTest`, `NativeUpscalerTileSizeTest`, `LibraryCategoryIndexTest` и тест кэша установленных моделей в `UpscaleModelDownloaderTest`.
+
+### Артефакты и проверка
+- `versionCode`: `15` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.14-arm64-v8a.apk`: `36 231 748` байт · SHA-256: `d89cbd4ec72e3fcd77005e9b7f5274a979596b1ee96cd1f930ddaf268c7fccc4`
+- `YomU-1.0.14-universal.apk`: `79 834 155` байт · SHA-256: `5e10066b1e5e999ad331e4c1b37e38dab4bcb0726a499662bf6b3c4612588ec3`
+- SHA-256 сертификата подписи V2: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.13 — 2026-12-29
 

@@ -2,7 +2,7 @@
 
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
-## 1.0.14 (Unreleased)
+## 1.0.14 — 2026-12-31
 
 ### Optimized
 - **Native Vulkan/CPU upscaler**: added zero-copy tightly packed RGBA input (skipping full-page `memcpy`), cached global `Bitmap`/`Bitmap$Config` JNI refs, combined NEON alpha and grayscale pre-scan with early exit, persistent process-lifetime Vulkan `PipelineCache` (skipped on drivers flagging `bug_corrupted_online_pipeline_cache`), reused `VkMat` input/output buffers capped at 32 MB with lazy tile-slot allocation, Auto GPU tile size (`0` default: `384`/`256`/`192 px` by heap budget and page dimensions), hoisted per-tile binding/constant vectors out of the tile loop, kept Vulkan `use_subgroup_ops` disabled after benchmarking showed slower shader compile and inference, added a shared lazy `nice +10` thread pool (`EnhanceThreadPool`), reused per-worker scratch planes and switched vertical `boxBlur` to row-major accumulation in `guided.cpp`, added NEON `resizeOpaque`/`isFullyOpaque` in `lanczos3.cpp`, and removed unused `nativeAreaDownscaleTo`.
@@ -11,6 +11,12 @@ Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md)
 
 ### Tests
 - Added `UpscaledPageCacheTest`, `DeviceCapabilitiesTest`, `PageImageEnhancerLowMemoryTest`, `NativeUpscalerTileSizeTest`, `LibraryCategoryIndexTest`, and installed-cache coverage in `UpscaleModelDownloaderTest`.
+
+### Artifacts & Verification
+- `versionCode`: `15` · `applicationId`: `app.yomu` · `minSdk`: `26` · `targetSdk`: `35`
+- `YomU-1.0.14-arm64-v8a.apk`: `36231748` bytes · SHA-256: `d89cbd4ec72e3fcd77005e9b7f5274a979596b1ee96cd1f930ddaf268c7fccc4`
+- `YomU-1.0.14-universal.apk`: `79834155` bytes · SHA-256: `5e10066b1e5e999ad331e4c1b37e38dab4bcb0726a499662bf6b3c4612588ec3`
+- V2 signing certificate SHA-256: `1f25c59988ce44057de4014de3560209c8941fe322bcedff74a2fc1d9ca5900e`
 
 ## 1.0.13 — 2026-12-29
 
