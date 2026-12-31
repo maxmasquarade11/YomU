@@ -956,10 +956,6 @@ class MangaDetailsPresenter(
         return getCategories.await()
     }
 
-    fun getCategories(): List<Category> {
-        return runBlocking { getCategories.await() }
-    }
-
     fun confirmDeletion() {
         presenterScope.launchNonCancellableIO {
             manga.removeCover(coverCache)

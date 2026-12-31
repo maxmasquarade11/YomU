@@ -64,7 +64,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -137,8 +136,13 @@ class LibraryPresenter(
     private var sectionedLibraryItems: MutableMap<Int, List<LibraryItem>> = mutableMapOf()
     var currentCategory = -1
         private set
+    @Volatile
+    private var mangaCategoryIds: Map<Long, Set<Int>> = emptyMap()
     var allLibraryItems: List<LibraryItem> = emptyList()
-        private set
+        private set(value) {
+            field = value
+            mangaCategoryIds = buildMangaCategoryIndex(value)
+        }
     private var hiddenLibraryItems: List<LibraryItem> = emptyList()
     var forceShowAllCategories = false
     val showAllCategories
@@ -1335,12 +1339,6 @@ class LibraryPresenter(
         return ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)
     }
 
-    /** Returns first unread chapter of a manga */
-    fun getFirstUnread(manga: Manga): Chapter? {
-        val chapters = runBlocking { getChapter.awaitAll(manga) }
-        return ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)
-    }
-
     /** Update a category's sorting */
     fun sortCategory(catId: Int, order: Char) {
         val category = categories.find { catId == it.id } ?: return
@@ -1440,9 +1438,9 @@ class LibraryPresenter(
 
     /** Returns if manga is in a category by id */
     fun mangaIsInCategory(manga: LibraryManga, catId: Int?): Boolean {
-        // FIXME: Don't do blocking
-        val categories = runBlocking { getCategories.awaitByMangaId(manga.id!!) }.map { it.id }
-        return catId in categories
+        if (catId == null) return false
+        val mangaId = manga.id ?: return false
+        return catId in (mangaCategoryIds[mangaId] ?: return false)
     }
 
     fun toggleCategoryVisibility(categoryId: Int) {
@@ -1717,4 +1715,20 @@ internal fun pickTwoDistinctTags(distinctTags: List<String>, random: Random): Pa
     val poolSize = (distinctTags.size / 2 - 2).coerceAtLeast(2).coerceAtMost(distinctTags.size)
     val candidates = distinctTags.take(poolSize).shuffled(random)
     return candidates[0] to candidates[1]
+}
+
+internal fun buildMangaCategoryIndex(items: List<LibraryItem>): Map<Long, Set<Int>> {
+    val index = HashMap<Long, MutableSet<Int>>()
+    fun addItem(item: LibraryItem) {
+        val manga = item.manga
+        if (manga.isHidden()) {
+            manga.items?.forEach(::addItem)
+            return
+        }
+        if (manga.isBlank()) return
+        val mangaId = manga.id ?: return
+        index.getOrPut(mangaId) { mutableSetOf() }.add(manga.category)
+    }
+    items.forEach(::addItem)
+    return index
 }
