@@ -477,6 +477,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
                                                 displayWidth = viewportW,
                                                 displayHeight = viewportH,
                                             )
+                                            if (!isActive) {
+                                                if (out !== previewBitmap && !out.isRecycled) out.recycle()
+                                                return@withContext previewBitmap to false
+                                            }
                                             val isEnhanced =
                                                 EnhanceTimings.get(config.pageIndex)?.status ==
                                                     EnhanceTimings.Status.ENHANCED &&
@@ -494,6 +498,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
                                                 }
                                                 if (hwBitmap != null) {
                                                     if (!out.isRecycled) out.recycle()
+                                                    if (!isActive) {
+                                                        if (!hwBitmap.isRecycled) hwBitmap.recycle()
+                                                        return@withContext previewBitmap to false
+                                                    }
                                                     return@withContext hwBitmap to true
                                                 }
                                             }
@@ -531,7 +539,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
                                         val preserveState = ssiv != null &&
                                             ssiv.isReady &&
                                             oldW > 0 &&
-                                            oldCenter != null &&
                                             oldScale > oldMinScale * 1.02f
                                         if (ssiv != null && preserveState && oldCenter != null) {
                                             val ratio = enhanced.width.toFloat() / oldW.toFloat()
