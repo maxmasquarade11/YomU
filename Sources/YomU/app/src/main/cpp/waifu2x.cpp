@@ -1,3 +1,6 @@
+#include <unordered_map>
+
+#include "pipelinecache.h"
 #include "waifu2x.h"
 #include "shaders.h"
 #include "command.h"
@@ -25,6 +28,41 @@
 #define LOGE(...) YOMU_LOGE(TAG, __VA_ARGS__)
 
 namespace {
+
+constexpr uint64_t kMaxCachedGpuBufferBytes = 32u * 1024u * 1024u;
+
+ncnn::PipelineCache *getPersistentPipelineCache(ncnn::VulkanDevice *vkdev) {
+  if (!vkdev || vkdev->info.bug_corrupted_online_pipeline_cache()) {
+    return nullptr;
+  }
+  static std::mutex cache_mutex;
+  static std::unordered_map<const ncnn::VulkanDevice *, ncnn::PipelineCache *>
+      caches;
+  std::lock_guard<std::mutex> lock(cache_mutex);
+  const auto it = caches.find(vkdev);
+  if (it != caches.end()) {
+    return it->second;
+  }
+  // Intentionally retained for process lifetime alongside ncnn's VulkanDevice
+  // to avoid static-deinit ordering crashes and keep compiled pipelines warm.
+  auto *cache = new ncnn::PipelineCache(vkdev);
+  caches.emplace(vkdev, cache);
+  return cache;
+}
+
+int resolveEffectiveTileBudget(int requested_tile, uint32_t heap_budget_mb,
+                               int w, int h) {
+  if (requested_tile > 0) {
+    return std::clamp(requested_tile, 64, 512);
+  }
+  if (heap_budget_mb >= 2048u && w >= 768 && h >= 1024) {
+    return 384;
+  }
+  if (heap_budget_mb >= 768u) {
+    return 256;
+  }
+  return 192;
+}
 
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
 inline uint8x8_t floats_to_u8(float32x4_t low, float32x4_t high) {
@@ -246,6 +284,11 @@ int Waifu2x::load(const std::string &parampath, const std::string &modelpath) {
   LOGD("Vulkan subgroup ops disabled (supported mask=0x%x)",
        vkdev ? vkdev->info.support_subgroup_ops() : 0u);
 
+  ncnn::PipelineCache *pipeline_cache = getPersistentPipelineCache(vkdev);
+  net.opt.pipeline_cache = pipeline_cache;
+  LOGD("Vulkan pipeline cache %s",
+       pipeline_cache ? "enabled (persistent)" : "disabled");
+
   net.set_vulkan_device(vkdev);
 
   if (net.load_param(parampath.c_str()) != 0) {
@@ -349,46 +392,73 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
   opt.workspace_vkallocator = blob_vkallocator;
   opt.staging_vkallocator = staging_vkallocator;
 
-  if (cached_input_gpu.empty() || cached_in_w != w || cached_in_h != h) {
-    cached_input_gpu.release();
-    cached_input_gpu.create(w, h, static_cast<size_t>(4u), 1, blob_vkallocator);
-    if (cached_input_gpu.empty()) {
-      cached_in_w = 0;
-      cached_in_h = 0;
+  const uint64_t output_bytes = static_cast<uint64_t>(target_w) *
+                                static_cast<uint64_t>(target_h) * 4u;
+  const bool reuse_page_gpu_buffers = output_bytes <= kMaxCachedGpuBufferBytes;
+  ncnn::VkMat local_input_gpu;
+  ncnn::VkMat local_output_gpu;
+  ncnn::VkMat *input_gpu_ptr = nullptr;
+  ncnn::VkMat *output_gpu_ptr = nullptr;
+
+  if (reuse_page_gpu_buffers) {
+    if (cached_input_gpu.empty() || cached_in_w != w || cached_in_h != h) {
+      cached_input_gpu.release();
+      cached_input_gpu.create(w, h, static_cast<size_t>(4u), 1, blob_vkallocator);
+      if (cached_input_gpu.empty()) {
+        cached_in_w = 0;
+        cached_in_h = 0;
+        LOGE("Fused input allocation failed");
+        return -1;
+      }
+      cached_in_w = w;
+      cached_in_h = h;
+    }
+    if (cached_output_gpu.empty() || cached_out_w != target_w || cached_out_h != target_h) {
+      cached_output_gpu.release();
+      cached_output_gpu.create(target_w, target_h, static_cast<size_t>(4u), 1, blob_vkallocator);
+      if (cached_output_gpu.empty()) {
+        cached_out_w = 0;
+        cached_out_h = 0;
+        return -1;
+      }
+      cached_out_w = target_w;
+      cached_out_h = target_h;
+    }
+    input_gpu_ptr = &cached_input_gpu;
+    output_gpu_ptr = &cached_output_gpu;
+  } else {
+    local_input_gpu.create(w, h, static_cast<size_t>(4u), 1, blob_vkallocator);
+    if (local_input_gpu.empty()) {
       LOGE("Fused input allocation failed");
       return -1;
     }
-    cached_in_w = w;
-    cached_in_h = h;
-  }
-  ncnn::VkMat &input_gpu = cached_input_gpu;
-
-  if (cached_output_gpu.empty() || cached_out_w != target_w || cached_out_h != target_h) {
-    cached_output_gpu.release();
-    cached_output_gpu.create(target_w, target_h, static_cast<size_t>(4u), 1, blob_vkallocator);
-    if (cached_output_gpu.empty()) {
-      cached_out_w = 0;
-      cached_out_h = 0;
+    local_output_gpu.create(target_w, target_h, static_cast<size_t>(4u), 1, blob_vkallocator);
+    if (local_output_gpu.empty()) {
       return -1;
     }
-    cached_out_w = target_w;
-    cached_out_h = target_h;
+    input_gpu_ptr = &local_input_gpu;
+    output_gpu_ptr = &local_output_gpu;
   }
-  ncnn::VkMat &output_gpu = cached_output_gpu;
+  ncnn::VkMat &input_gpu = *input_gpu_ptr;
+  ncnn::VkMat &output_gpu = *output_gpu_ptr;
 
   ncnn::Mat packed_output(target_w, target_h, out_pixels, (size_t)4u, 1);
 
-  const int raw_xtiles = (w + tilesize - 1) / tilesize;
-  const int raw_ytiles = (h + tilesize - 1) / tilesize;
+  const uint32_t heap_budget_mb = vkdev->get_heap_budget();
+  const int effective_tile_budget =
+      resolveEffectiveTileBudget(tilesize, heap_budget_mb, w, h);
+  const int raw_xtiles = (w + effective_tile_budget - 1) / effective_tile_budget;
+  const int raw_ytiles = (h + effective_tile_budget - 1) / effective_tile_budget;
   auto alignUp16 = [](int v) -> int { return ((v + 15) / 16) * 16; };
-  const int eff_tile_w = std::clamp(alignUp16((w + raw_xtiles - 1) / raw_xtiles), 32, tilesize);
-  const int eff_tile_h = std::clamp(alignUp16((h + raw_ytiles - 1) / raw_ytiles), 32, tilesize);
+  const int eff_tile_w =
+      std::clamp(alignUp16((w + raw_xtiles - 1) / raw_xtiles), 32, effective_tile_budget);
+  const int eff_tile_h =
+      std::clamp(alignUp16((h + raw_ytiles - 1) / raw_ytiles), 32, effective_tile_budget);
   const int xtiles = (w + eff_tile_w - 1) / eff_tile_w;
   const int ytiles = (h + eff_tile_h - 1) / eff_tile_h;
   const int tile_count = xtiles * ytiles;
   const size_t tile_elemsize =
       (opt.use_fp16_storage || opt.use_fp16_packed) ? 2u : 4u;
-  const uint32_t heap_budget_mb = vkdev->get_heap_budget();
   int batch_capacity = 2;
   if (heap_budget_mb >= 768) {
     batch_capacity = 6;
@@ -409,9 +479,12 @@ int Waifu2x::process_gpu(const ncnn::Mat &packed_input, void *out_pixels,
       batch_target_hint > 0 ? std::min(batch_target_hint, initial_cap)
                             : std::min(2, initial_cap);
   LOGD("Fused Vulkan scheduling: heap_budget=%uMB batch_capacity=%d "
-       "initial_batch=%d eff_tile=%dx%d tiles=%d window_target=%lldus ceiling=%d",
-       heap_budget_mb, batch_capacity, batch_target, eff_tile_w, eff_tile_h, tile_count,
-       static_cast<long long>(kBatchWindowTargetUs), batch_target_ceiling);
+       "initial_batch=%d requested_tile=%d resolved_tile=%d eff_tile=%dx%d "
+       "tiles=%d window_target=%lldus ceiling=%d reuse_io=%d",
+       heap_budget_mb, batch_capacity, batch_target, tilesize,
+       effective_tile_budget, eff_tile_w, eff_tile_h, tile_count,
+       static_cast<long long>(kBatchWindowTargetUs), batch_target_ceiling,
+       reuse_page_gpu_buffers ? 1 : 0);
 
   const int input_tile_w = eff_tile_w + prepadding * 2;
   const int input_tile_h = eff_tile_h + prepadding * 2;
@@ -713,8 +786,9 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
   }
 
   // Tiling parameters
-  const int TILE_SIZE_X = tilesize;
-  const int TILE_SIZE_Y = tilesize;
+  const int effective_tile = resolveEffectiveTileBudget(tilesize, 0u, w, h);
+  const int TILE_SIZE_X = effective_tile;
+  const int TILE_SIZE_Y = effective_tile;
 
   // Create padded input to handle borders easily
   ncnn::Mat padded_input;
@@ -871,6 +945,41 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
             copy_w = out_tile_captured.w - src_offset_x;
 
           int j = 0;
+constexpr uint64_t kMaxCachedGpuBufferBytes = 32u * 1024u * 1024u;
+
+ncnn::PipelineCache *getPersistentPipelineCache(ncnn::VulkanDevice *vkdev) {
+  if (!vkdev || vkdev->info.bug_corrupted_online_pipeline_cache()) {
+    return nullptr;
+  }
+  static std::mutex cache_mutex;
+  static std::unordered_map<const ncnn::VulkanDevice *, ncnn::PipelineCache *>
+      caches;
+  std::lock_guard<std::mutex> lock(cache_mutex);
+  const auto it = caches.find(vkdev);
+  if (it != caches.end()) {
+    return it->second;
+  }
+  // Intentionally retained for process lifetime alongside ncnn's VulkanDevice
+  // to avoid static-deinit ordering crashes and keep compiled pipelines warm.
+  auto *cache = new ncnn::PipelineCache(vkdev);
+  caches.emplace(vkdev, cache);
+  return cache;
+}
+
+int resolveEffectiveTileBudget(int requested_tile, uint32_t heap_budget_mb,
+                               int w, int h) {
+  if (requested_tile > 0) {
+    return std::clamp(requested_tile, 64, 512);
+  }
+  if (heap_budget_mb >= 2048u && w >= 768 && h >= 1024) {
+    return 384;
+  }
+  if (heap_budget_mb >= 768u) {
+    return 256;
+  }
+  return 192;
+}
+
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
           const float32x4_t scale_255 = vdupq_n_f32(255.f);
           const float32x4_t gray_scale = vdupq_n_f32(1.f / 3.f);

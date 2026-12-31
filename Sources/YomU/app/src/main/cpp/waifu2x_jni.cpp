@@ -226,7 +226,8 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeInit(
   Waifu2x *engine = new Waifu2x(gpu_id, 0, 0, info.support_fp16_arithmetic());
   engine->scale = static_cast<int>(scale);
   engine->prepadding = std::clamp(static_cast<int>(prepadding), 0, 48);
-  engine->tilesize = std::clamp(static_cast<int>(tile_size), 64, 512);
+  engine->tilesize =
+      (tile_size <= 0) ? 0 : std::clamp(static_cast<int>(tile_size), 64, 512);
   engine->is_rgb = (is_rgb == JNI_TRUE);
   engine->disable_grayscale_check = grayscale_check != JNI_TRUE;
   engine->progress_ptr = &g_progress;
@@ -256,7 +257,8 @@ Java_eu_kanade_tachiyomi_util_upscale_NativeUpscaler_nativeUpdateTileSize(
     JNIEnv * /*env*/, jobject /*thiz*/, jint tile_size) {
   std::lock_guard<std::mutex> lock(g_engine_mutex);
   if (!g_engine) return;
-  const int clamped = std::clamp(static_cast<int>(tile_size), 64, 512);
+  const int clamped =
+      (tile_size <= 0) ? 0 : std::clamp(static_cast<int>(tile_size), 64, 512);
   if (g_engine->tilesize != clamped) {
     g_engine->tilesize = clamped;
     g_engine->batch_target_hint = 0;

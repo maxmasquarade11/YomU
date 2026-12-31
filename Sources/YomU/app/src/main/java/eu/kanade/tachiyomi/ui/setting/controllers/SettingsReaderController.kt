@@ -622,8 +622,14 @@ class SettingsReaderController : SettingsLegacyController() {
             intListPreference(activity) {
                 bindTo(readerPreferences.imageEnhancementTileSize())
                 titleRes = MR.strings.pref_image_enhancement_tile_size
-                entries = listOf("128 px", "192 px", "256 px", "384 px")
-                entryValues = listOf(128, 192, 256, 384)
+                entries = listOf(
+                    ctx.getString(MR.strings.upscale_tile_size_auto),
+                    "128 px",
+                    "192 px",
+                    "256 px",
+                    "384 px",
+                )
+                entryValues = listOf(0, 128, 192, 256, 384)
                 isEnabled = isEligible && gpuAvailable
                 readerPreferences.imageEnhancementMode().changesIn(viewScope) { mode ->
                     isVisible = isEligible && gpuAvailable && mode == ImageEnhancementMode.AI_GPU

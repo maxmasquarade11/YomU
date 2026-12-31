@@ -1329,6 +1329,7 @@
     <string name="pref_image_enhancement_manage_models">Manage downloadable models</string>
     <string name="pref_image_enhancement_manage_models_summary">Download or remove additional models with SHA-256 verification</string>
     <string name="pref_image_enhancement_tile_size">GPU tile size</string>
+    <string name="upscale_tile_size_auto">Auto</string>
     <string name="pref_image_enhancement_denoise_level">Noise reduction</string>
     <string name="upscale_denoise_off">Off</string>
     <string name="upscale_denoise_light">Light</string>

@@ -53,7 +53,10 @@ object NativeUpscaler {
     private var loadedConfig: LoadedConfig? = null
 
     @Volatile
-    private var currentTileSize: Int = 256
+    private var currentTileSize: Int = 0
+
+    internal fun normalizeTileSize(tileSize: Int): Int =
+        if (tileSize <= 0) 0 else tileSize.coerceIn(64, 512)
 
     @Volatile
     var visiblePageIndex: Int = -1
@@ -146,7 +149,7 @@ object NativeUpscaler {
                 Logger.w(e) { "$TAG: nativePreemptNonVisible failed" }
             }
         }
-        val clampedTile = tileSize.coerceIn(64, 512)
+        val clampedTile = normalizeTileSize(tileSize)
         val resolved = resolveModelFiles(context, spec) ?: return ProcessResult.Failed
         val (effectiveSpec, paramFile, binFile) = resolved
 
@@ -211,7 +214,7 @@ object NativeUpscaler {
                 ) { UpscaleModelDownloader.isInstalled(appContext, it) }
                 val spec = UpscaleModelCatalog.getOrDefault(activeId)
                 val resolved = resolveModelFiles(appContext, spec) ?: return@execute
-                val tileSize = prefs.imageEnhancementTileSize().get().coerceIn(64, 512)
+                val tileSize = normalizeTileSize(prefs.imageEnhancementTileSize().get())
                 val grayscaleCheck = prefs.imageEnhancementGrayscaleMask().get()
                 if (!inferenceLock.tryLock()) return@execute
                 try {

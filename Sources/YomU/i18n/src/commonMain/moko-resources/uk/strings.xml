@@ -1311,6 +1311,7 @@
     <string name="pref_image_enhancement_manage_models">Дозавантаження моделей</string>
     <string name="pref_image_enhancement_manage_models_summary">Завантаження та видалення додаткових моделей із перевіркою SHA-256</string>
     <string name="pref_image_enhancement_tile_size">Розмір тайлу GPU</string>
+    <string name="upscale_tile_size_auto">Авто</string>
     <string name="pref_image_enhancement_denoise_level">Шумозаглушення</string>
     <string name="upscale_denoise_off">Вимк</string>
     <string name="upscale_denoise_light">Легке</string>
