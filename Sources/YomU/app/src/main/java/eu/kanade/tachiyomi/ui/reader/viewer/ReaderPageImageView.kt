@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PointF
+import android.os.Build
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -31,6 +32,7 @@ import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Precision
 import coil3.size.ViewSizeResolver
@@ -52,7 +54,17 @@ import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.upscale.EnhanceTimings
+import eu.kanade.tachiyomi.util.upscale.PageImageEnhancer
 import eu.kanade.tachiyomi.util.upscale.UpscaledPageCache
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.BufferedSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -95,7 +107,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
      * superseded or the view is recycled.
      */
     private var imageRequestDisposable: coil3.request.Disposable? = null
-    private var progressiveUpscaleDisposable: coil3.request.Disposable? = null
+    private var progressiveUpscaleJob: Job? = null
+    private val progressiveScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var inFlightPreviewBitmap: Bitmap? = null
     private var loadGeneration: Int = 0
     private var suppressNextAutoZoom: Boolean = false
 
@@ -169,8 +183,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
         suppressNextAutoZoom = false
         imageRequestDisposable?.dispose()
         imageRequestDisposable = null
-        progressiveUpscaleDisposable?.dispose()
-        progressiveUpscaleDisposable = null
+        progressiveUpscaleJob?.cancel()
+        progressiveUpscaleJob = null
+    }
+
+    override fun onDetachedFromWindow() {
+        progressiveScope.coroutineContext.cancelChildren()
+        progressiveUpscaleJob = null
+        super.onDetachedFromWindow()
     }
 
     fun recycle() = pageView?.let {
@@ -187,7 +207,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
         ownedBitmap?.let { bitmap ->
             Logger.d { "ReaderPageImageView recycle ${bitmap.width}x${bitmap.height} recycled=${bitmap.isRecycled}" }
-            if (!bitmap.isRecycled) bitmap.recycle()
+            if (!bitmap.isRecycled && bitmap !== inFlightPreviewBitmap) bitmap.recycle()
         }
         ownedBitmap = null
         enhanceStatusView?.isVisible = false
@@ -423,96 +443,144 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 val expectedGeneration = loadGeneration
 
                 if (isProgressiveAi) {
-                    val enhanceSource: BufferedSource = if (data is okio.Buffer) {
-                        data.clone()
-                    } else {
-                        okio.Buffer().apply { writeAll(data.peek()) }
-                    }
+                    val appContext = context.applicationContext
                     val previewRequest = ImageRequest.Builder(context)
                         .data(data)
+                        .allowHardware(false)
                         .memoryCachePolicy(CachePolicy.DISABLED)
                         .diskCachePolicy(CachePolicy.DISABLED)
                         .target(
                             onSuccess = { previewResult ->
                                 imageRequestDisposable = null
-                                if (loadGeneration != expectedGeneration || !isAttachedToWindow) return@target
-                                val previewImage = previewResult as BitmapImage
-                                setOwnedBitmap(previewImage.bitmap)
+                                val previewBitmap = (previewResult as BitmapImage).bitmap
+                                if (loadGeneration != expectedGeneration || !isAttachedToWindow) {
+                                    if (!previewBitmap.isRecycled && previewBitmap !== ownedBitmap) {
+                                        previewBitmap.recycle()
+                                    }
+                                    return@target
+                                }
+                                setCachedBitmap(previewBitmap)
+                                inFlightPreviewBitmap = previewBitmap
                                 isVisible = true
 
-                                val upscaleRequest = ImageRequest.Builder(context)
-                                    .data(enhanceSource)
-                                    .memoryCachePolicy(CachePolicy.DISABLED)
-                                    .diskCachePolicy(CachePolicy.DISABLED)
-                                    .target(
-                                        onSuccess = { upResult ->
-                                            progressiveUpscaleDisposable = null
-                                            if (loadGeneration != expectedGeneration || !isAttachedToWindow) return@target
-                                            val upImage = upResult as BitmapImage
-                                            val upscaled = upImage.bitmap
-                                            val wasEnhanced = EnhanceTimings.get(config.pageIndex)?.status ==
-                                                EnhanceTimings.Status.ENHANCED
-                                            if (!wasEnhanced) {
-                                                // Upscaler skipped/interrupted; keep already-displayed preview.
-                                                updateEnhanceBadge(config)
-                                                if (!upscaled.isRecycled && upscaled !== ownedBitmap) {
-                                                    upscaled.recycle()
-                                                }
-                                                return@target
+                                progressiveUpscaleJob = progressiveScope.launch {
+                                    var enhanced: Bitmap = previewBitmap
+                                    var swapped = false
+                                    var keepPreviewAsOwned = false
+                                    try {
+                                        val resultPair = withContext(Dispatchers.Default) {
+                                            val out = PageImageEnhancer.enhance(
+                                                context = appContext,
+                                                input = previewBitmap,
+                                                prefs = readerPrefs,
+                                                pageIndex = config.pageIndex,
+                                                displayWidth = viewportW,
+                                                displayHeight = viewportH,
+                                            )
+                                            val isEnhanced =
+                                                EnhanceTimings.get(config.pageIndex)?.status ==
+                                                    EnhanceTimings.Status.ENHANCED &&
+                                                    out !== previewBitmap
+                                            if (!isEnhanced) {
+                                                return@withContext out to false
                                             }
-                                            if (cacheKey != null) {
-                                                UpscaledPageCache.put(context, cacheKey, upscaled)
-                                            }
-                                            val ssiv = pageView as? SubsamplingScaleImageView
-                                            val oldW = ssiv?.sWidth ?: 0
-                                            val oldCenter = ssiv?.center
-                                            val oldScale = ssiv?.scale ?: 0f
-                                            val oldMinScale = ssiv?.minScale ?: 0f
-                                            val preserveState = ssiv != null &&
-                                                ssiv.isReady &&
-                                                oldW > 0 &&
-                                                oldCenter != null &&
-                                                oldScale > oldMinScale * 1.02f
-                                            if (ssiv != null && preserveState && oldCenter != null) {
-                                                val ratio = upscaled.width.toFloat() / oldW.toFloat()
-                                                if (ratio > 0f) {
-                                                    val previous = ownedBitmap
-                                                    ownedBitmap = null
-                                                    suppressNextAutoZoom = true
-                                                    ssiv.setImage(
-                                                        ImageSource.cachedBitmap(upscaled),
-                                                        ImageViewState(
-                                                            oldScale / ratio,
-                                                            PointF(oldCenter.x * ratio, oldCenter.y * ratio),
-                                                        ),
-                                                    )
-                                                    if (previous != null && previous !== upscaled && !previous.isRecycled) {
-                                                        previous.recycle()
-                                                    }
-                                                } else {
-                                                    suppressNextAutoZoom = true
-                                                    setCachedBitmap(upscaled)
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                                !ImageUtil.isHardwareThresholdExceeded(out)
+                                            ) {
+                                                val hwBitmap = try {
+                                                    out.copy(Bitmap.Config.HARDWARE, false)
+                                                } catch (_: Throwable) {
+                                                    null
                                                 }
+                                                if (hwBitmap != null) {
+                                                    if (!out.isRecycled) out.recycle()
+                                                    return@withContext hwBitmap to true
+                                                }
+                                            }
+                                            out to true
+                                        }
+                                        enhanced = resultPair.first
+                                        val wasEnhanced = resultPair.second
+                                        if (!isActive || loadGeneration != expectedGeneration || !isAttachedToWindow) {
+                                            if (enhanced !== previewBitmap && !enhanced.isRecycled) {
+                                                enhanced.recycle()
+                                            }
+                                            return@launch
+                                        }
+                                        if (!wasEnhanced) {
+                                            if (enhanced !== previewBitmap && !enhanced.isRecycled) {
+                                                enhanced.recycle()
+                                            }
+                                            keepPreviewAsOwned = true
+                                            updateEnhanceBadge(config)
+                                            return@launch
+                                        }
+                                        val source = if (cacheKey != null) {
+                                            UpscaledPageCache.put(context, cacheKey, enhanced)
+                                            ownedBitmap = null
+                                            ImageSource.cachedBitmap(enhanced)
+                                        } else {
+                                            ownedBitmap = enhanced
+                                            ImageSource.bitmap(enhanced)
+                                        }
+                                        val ssiv = pageView as? SubsamplingScaleImageView
+                                        val oldW = ssiv?.sWidth ?: 0
+                                        val oldCenter = ssiv?.center
+                                        val oldScale = ssiv?.scale ?: 0f
+                                        val oldMinScale = ssiv?.minScale ?: 0f
+                                        val preserveState = ssiv != null &&
+                                            ssiv.isReady &&
+                                            oldW > 0 &&
+                                            oldCenter != null &&
+                                            oldScale > oldMinScale * 1.02f
+                                        if (ssiv != null && preserveState && oldCenter != null) {
+                                            val ratio = enhanced.width.toFloat() / oldW.toFloat()
+                                            if (ratio > 0f) {
+                                                suppressNextAutoZoom = true
+                                                ssiv.setImage(
+                                                    source,
+                                                    ImageViewState(
+                                                        oldScale / ratio,
+                                                        PointF(oldCenter.x * ratio, oldCenter.y * ratio),
+                                                    ),
+                                                )
                                             } else {
                                                 suppressNextAutoZoom = true
-                                                setCachedBitmap(upscaled)
+                                                ssiv.setImage(source)
                                             }
-                                            updateEnhanceBadge(config)
-                                        },
-                                        onError = {
-                                            progressiveUpscaleDisposable = null
-                                        },
-                                    )
-                                    .size(ViewSizeResolver(this@ReaderPageImageView))
-                                    .precision(Precision.INEXACT)
-                                    .cropBorders(config.cropBorders)
-                                    .customDecoder(true)
-                                    .enhanced(true)
-                                    .pageIndex(config.pageIndex)
-                                    .displayViewport(viewportW, viewportH)
-                                    .crossfade(false)
-                                    .build()
-                                progressiveUpscaleDisposable = context.imageLoader.enqueue(upscaleRequest)
+                                        } else if (ssiv != null) {
+                                            suppressNextAutoZoom = true
+                                            ssiv.setImage(source)
+                                        }
+                                        swapped = true
+                                        updateEnhanceBadge(config)
+                                    } catch (e: CancellationException) {
+                                        if (enhanced !== previewBitmap && !enhanced.isRecycled) {
+                                            enhanced.recycle()
+                                        }
+                                        throw e
+                                    } catch (e: Throwable) {
+                                        if (enhanced !== previewBitmap && !enhanced.isRecycled) {
+                                            enhanced.recycle()
+                                        }
+                                        keepPreviewAsOwned = true
+                                        Logger.w(e) { "ReaderPageImageView progressive enhance failed" }
+                                    } finally {
+                                        if (inFlightPreviewBitmap === previewBitmap) {
+                                            inFlightPreviewBitmap = null
+                                        }
+                                        val stillShowingPreview =
+                                            !swapped && loadGeneration == expectedGeneration
+                                        if ((keepPreviewAsOwned || stillShowingPreview) && !previewBitmap.isRecycled) {
+                                            ownedBitmap = previewBitmap
+                                        } else if (!previewBitmap.isRecycled && previewBitmap !== ownedBitmap) {
+                                            previewBitmap.recycle()
+                                        }
+                                        if (loadGeneration == expectedGeneration) {
+                                            progressiveUpscaleJob = null
+                                        }
+                                    }
+                                }
                             },
                             onError = {
                                 imageRequestDisposable = null
