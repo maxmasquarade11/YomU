@@ -945,41 +945,6 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
             copy_w = out_tile_captured.w - src_offset_x;
 
           int j = 0;
-constexpr uint64_t kMaxCachedGpuBufferBytes = 32u * 1024u * 1024u;
-
-ncnn::PipelineCache *getPersistentPipelineCache(ncnn::VulkanDevice *vkdev) {
-  if (!vkdev || vkdev->info.bug_corrupted_online_pipeline_cache()) {
-    return nullptr;
-  }
-  static std::mutex cache_mutex;
-  static std::unordered_map<const ncnn::VulkanDevice *, ncnn::PipelineCache *>
-      caches;
-  std::lock_guard<std::mutex> lock(cache_mutex);
-  const auto it = caches.find(vkdev);
-  if (it != caches.end()) {
-    return it->second;
-  }
-  // Intentionally retained for process lifetime alongside ncnn's VulkanDevice
-  // to avoid static-deinit ordering crashes and keep compiled pipelines warm.
-  auto *cache = new ncnn::PipelineCache(vkdev);
-  caches.emplace(vkdev, cache);
-  return cache;
-}
-
-int resolveEffectiveTileBudget(int requested_tile, uint32_t heap_budget_mb,
-                               int w, int h) {
-  if (requested_tile > 0) {
-    return std::clamp(requested_tile, 64, 512);
-  }
-  if (heap_budget_mb >= 2048u && w >= 768 && h >= 1024) {
-    return 384;
-  }
-  if (heap_budget_mb >= 768u) {
-    return 256;
-  }
-  return 192;
-}
-
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
           const float32x4_t scale_255 = vdupq_n_f32(255.f);
           const float32x4_t gray_scale = vdupq_n_f32(1.f / 3.f);
