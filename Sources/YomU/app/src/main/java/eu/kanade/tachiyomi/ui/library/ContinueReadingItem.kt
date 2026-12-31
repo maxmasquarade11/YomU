@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.*
+import yokai.presentation.core.util.coil.COVER_LIST_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 import yokai.util.lang.getString
 
@@ -91,7 +92,9 @@ class ContinueReadingItem : AbstractFlexibleItem<ContinueReadingItem.Holder>(), 
                 return
             }
             binding.continueReadingRoot.isVisible = true
-            binding.continueCover.loadManga(entry.manga)
+            binding.continueCover.loadManga(entry.manga) {
+                size(COVER_LIST_MAX_SIZE)
+            }
             binding.continueTitle.text = entry.manga.title
             binding.continueChapter.text = entry.chapter.preferredChapterName(
                 itemView.context,

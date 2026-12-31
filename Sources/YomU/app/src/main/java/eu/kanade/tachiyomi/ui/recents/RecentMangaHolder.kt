@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit
 import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
 import yokai.i18n.*
+import yokai.presentation.core.util.coil.COVER_LIST_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 import yokai.util.lang.getString
 import android.R as AR
@@ -276,7 +277,9 @@ class RecentMangaHolder(
         if (boundCoverKey != coverKey) {
             boundCoverKey = coverKey
             if ((context as? Activity)?.isDestroyed != true) {
-                binding.coverThumbnail.loadManga(item.mch.manga)
+                binding.coverThumbnail.loadManga(item.mch.manga) {
+                    size(COVER_LIST_MAX_SIZE)
+                }
             }
         }
         if (!item.mch.manga.isLocal()) {

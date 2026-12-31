@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.util.view.setCards
 import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
 import yokai.i18n.*
+import yokai.presentation.core.util.coil.COVER_LIST_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 import yokai.util.lang.getString
 
@@ -153,6 +154,7 @@ class LibraryListHolder(
         binding.coverThumbnail.dispose()
         if ((adapter.recyclerView.context as? Activity)?.isDestroyed == true) return
         binding.coverThumbnail.loadManga(item.manga) {
+            size(COVER_LIST_MAX_SIZE)
             listener(
                 onSuccess = { _, _ -> coverLoadSucceeded = true },
                 onError = { _, _ -> coverLoadSucceeded = false },

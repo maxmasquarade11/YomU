@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.domain.manga.models.cover
+import yokai.presentation.core.util.coil.COVER_LIST_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 
 /**
@@ -52,7 +53,9 @@ class BrowseSourceListHolder(
             binding.coverThumbnail.dispose()
         } else {
             manga.id ?: return
-            binding.coverThumbnail.loadManga(manga.cover())
+            binding.coverThumbnail.loadManga(manga.cover()) {
+                size(COVER_LIST_MAX_SIZE)
+            }
             binding.coverThumbnail.alpha = if (manga.favorite) 0.34f else 1.0f
         }
     }

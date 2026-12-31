@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.util.view.setCards
 import eu.kanade.tachiyomi.widget.AutofitRecyclerView
 import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
+import yokai.presentation.core.util.coil.COVER_GRID_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 
 /**
@@ -220,6 +221,7 @@ class LibraryGridHolder(
     private fun setCover(manga: Manga) {
         if ((adapter.recyclerView.context as? Activity)?.isDestroyed == true) return
         binding.coverThumbnail.loadManga(manga) {
+            size(COVER_GRID_MAX_SIZE)
             val hasRatio = binding.coverThumbnail.layoutParams.height != ViewGroup.LayoutParams.WRAP_CONTENT
             if (!fixedSize && !hasRatio) {
                 scale(Scale.FIT)

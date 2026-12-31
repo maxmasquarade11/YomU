@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.library.LibraryCategoryAdapter
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.domain.manga.models.cover
+import yokai.presentation.core.util.coil.COVER_GRID_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 
 /**
@@ -63,7 +64,9 @@ class BrowseSourceGridHolder(
             binding.coverThumbnail.dispose()
         } else {
             manga.id ?: return
-            binding.coverThumbnail.loadManga(manga.cover(), binding.progress)
+            binding.coverThumbnail.loadManga(manga.cover(), binding.progress) {
+                size(COVER_GRID_MAX_SIZE)
+            }
             binding.coverThumbnail.alpha = if (manga.favorite) 0.34f else 1.0f
             binding.card.strokeColorStateList?.defaultColor?.let { color ->
                 binding.card.strokeColor = ColorUtils.setAlphaComponent(color, if (manga.favorite) 87 else 255)

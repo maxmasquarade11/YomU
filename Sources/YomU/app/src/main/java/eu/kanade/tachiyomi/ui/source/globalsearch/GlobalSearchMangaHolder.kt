@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.util.view.makeShapeCorners
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.domain.manga.models.cover
 import yokai.i18n.*
+import yokai.presentation.core.util.coil.COVER_GRID_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 import yokai.util.lang.getString
 
@@ -60,7 +61,9 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
     fun setImage(manga: Manga) {
         binding.itemImage.dispose()
         if (!manga.thumbnail_url.isNullOrEmpty()) {
-            binding.itemImage.loadManga(manga.cover(), binding.progress)
+            binding.itemImage.loadManga(manga.cover(), binding.progress) {
+                size(COVER_GRID_MAX_SIZE)
+            }
         }
     }
 }

@@ -19,6 +19,9 @@ import yokai.domain.manga.models.cover
 
 private const val MAX_BITMAP_SIZE = 2048
 
+val COVER_GRID_MAX_SIZE = Size(512, 768)
+val COVER_LIST_MAX_SIZE = Size(256, 384)
+
 fun ImageView.loadManga(
     manga: Manga,
     imageLoader: ImageLoader = context.imageLoader,

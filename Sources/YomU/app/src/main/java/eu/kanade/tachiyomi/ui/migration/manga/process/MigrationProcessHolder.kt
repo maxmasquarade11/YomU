@@ -28,6 +28,7 @@ import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.models.cover
 import yokai.i18n.*
+import yokai.presentation.core.util.coil.COVER_GRID_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 import yokai.util.lang.getString
 
@@ -143,6 +144,7 @@ class MigrationProcessHolder(
         progress.isVisible = false
 
         coverThumbnail.loadManga(manga.cover(), progress) {
+            size(COVER_GRID_MAX_SIZE)
             useCustomCover(false)
         }
 

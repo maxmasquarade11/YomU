@@ -8,6 +8,7 @@ import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.view.setCards
+import yokai.presentation.core.util.coil.COVER_LIST_MAX_SIZE
 import yokai.presentation.core.util.coil.loadManga
 
 class MangaHolder(
@@ -29,6 +30,8 @@ class MangaHolder(
 
         // Update the cover.
         binding.coverThumbnail.dispose()
-        binding.coverThumbnail.loadManga(item.manga)
+        binding.coverThumbnail.loadManga(item.manga) {
+            size(COVER_LIST_MAX_SIZE)
+        }
     }
 }
